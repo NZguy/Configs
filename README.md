@@ -1,0 +1,46 @@
+# Config
+
+Skills, agent roles and (later) a small server for turning ideas into approved, tested slices of software. Game development comes first; the core is meant for any kind of software.
+
+"Dim" rather than "dark": agents work on their own between two points that always belong to a person, approving a design and accepting the result.
+
+## The flow
+
+One orchestrator (you and Opus) hands small pieces of work to Sonnet and Haiku agents.
+
+```
+orchestrate            breaks up big ideas, briefs agents, keeps tracking true
+  feature-design       research, interview, codebase, HTML design, review -> you approve
+  feature-delivery     build, tests, demo run, review, documentation      -> you accept
+
+playtest-iterate       turn playtest notes into a few changes, then play again
+small-change           bugs, tweaks and refactors that need no design
+codebase-map           short index of features and code, kept current
+catch-up               what changed, and what is waiting on you
+writing-style          plain writing rules for anything you read
+```
+
+`feature-design` and `feature-delivery` are the core. They continue the original `game-design-review` and `game-feature-delivery` skills.
+
+## Contents
+
+| Path | What it is |
+| --- | --- |
+| `docs/plan.md` | Start here: goals, decisions, phases, current status, open questions |
+| `docs/pstack-selection.md` | What was taken from pstack and the earlier skills, and what was left out |
+| `docs/writing-skills.md` | Checklist for skills, from the official guidance |
+| `docs/factory-design.md` | Draft design for the Go and SQLite server |
+| `software-skills/` | The eight skills. Each one stands on its own |
+| `agents/` | Four subagent roles, each with its model set |
+
+## Install
+
+Both Claude Code and Copilot in VS Code are documented as reading `~/.claude/skills` and `~/.claude/agents`. From this folder in PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Skills are linked, so edits here apply in new sessions. If this folder is moved or renamed, run it again to repair the links. Agent files are copied, so run it again after changing one. It leaves anything already in those folders alone, apart from agent files with the same names.
+
+Check in a fresh session that the skills are listed, and that a `scout` run really uses the small model.

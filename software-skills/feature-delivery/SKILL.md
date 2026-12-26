@@ -1,0 +1,85 @@
+---
+name: feature-delivery
+description: Implements an approved feature design and carries it through tests, an end-to-end or demo run, evidence, review and documentation to the user's acceptance. Use when a design in docs/features is approved and should be built, or when asked to implement, continue, finish or verify a feature.
+---
+
+# Feature delivery
+
+Take an approved design all the way to something the user can try and accept. The design's scope and acceptance criteria are the target: complete all of them, and do not add to them.
+
+For a game feature, read [references/game.md](references/game.md) before starting.
+
+## Gates
+
+Work through these in order. Each gate has to be true, with evidence, before the next stage starts. If something later breaks an earlier gate, go back to it.
+
+| Gate | True when |
+| --- | --- |
+| **1. Ready** | The design is approved, every criterion is mapped to work and a check, and existing tests pass |
+| **2. Built** | Every in-scope item works, and new and existing unit tests pass |
+| **3. Proven** | The end-to-end run the design names passes, and it exercises the feature and asserts its effect |
+| **4. Reviewed** | You have looked at the evidence, an independent review has run, and no confirmed finding breaks a criterion |
+| **5. Documented** | The acceptance document and every affected project document are true |
+| **6. Accepted** | The user has tried it and said they accept it |
+
+Carry on through gates 1 to 5 without asking whether to continue. The approval of the design covers this work. Stop only when no option lets it continue, then set the feature to **blocked** and record the blocker, your recommendation and the next step.
+
+If you are a subagent, stop after gate 5 and return your report. Whoever sent you presents the feature to the user.
+
+## The acceptance document
+
+At the start, copy [assets/acceptance-template.html](assets/acceptance-template.html) to `docs/features/<slug>/acceptance.html`. Keep it current as you work, because it is how the user, or another agent, sees where things stand:
+
+- which gates have passed
+- what is done and what remains
+- each criterion, its check and the actual result
+- decisions made along the way
+- failures, including ones later fixed
+- the user's feedback, one row per point, until each is dealt with
+
+Remove an item from the remaining list only when it is finished. If the user agrees to drop one, record that.
+
+## 1. Ready
+
+1. Read the design, the project's `AGENTS.md` or `CLAUDE.md`, and its test documentation. If the design is not approved, return to the user.
+2. Compare the design with the current code and Git state. Leave unrelated uncommitted work alone. Create a `feature/<slug>` branch if you are not on one.
+3. For each criterion, write down the work that delivers it, the check that proves it, the actions that check performs and what it asserts.
+4. Run the existing tests, so later failures can be told apart from old ones.
+5. Set the feature to **in progress** in `docs/tracking.md`.
+
+## 2. Built
+
+1. Build in steps that each leave the project working. Reuse existing patterns and assets, and make new ones reusable. When something is replaced, move its callers and delete the old version.
+2. Add unit tests for new logic and its edge cases as you go. Test behavior, not internals. When a test fails, fix the code, and change the test only if it was wrong about the intended behavior.
+3. Keep test-only code out of release builds, using the project's own mechanism. List it in the acceptance document, and make a release build to confirm it is left out.
+4. Hand well-defined parts to small subagents, such as exact edits, long test runs and reading logs. Check their diffs and results yourself.
+
+When the design leaves something open or turns out not to fit, compare two or three options quickly, choose the best and keep going. Record the choice in the acceptance document with the option not taken and the effort to switch, and update the design to match.
+
+## 3. Proven
+
+1. Write or extend the end-to-end check the design names. It uses the feature the way a person would, through real input, and asserts the result a person would see.
+2. Run it with the related tests. Skip long suites the project reserves for special occasions.
+3. Read the output. A run that did not finish, logged new errors, or passed without exercising the feature does not count, even if it reports success. Find the cause of a failure from logs, state or a screenshot before changing anything, and report one that passes only on a rerun as intermittent.
+4. Before trusting a new check, confirm that it fails when the behavior is broken.
+
+## 4. Reviewed
+
+1. Look at the evidence yourself: screenshots, output and logs. Compare it with the experience the design describes. Something you have not looked at is unverified, so say so.
+2. Look for what would disappoint the user, and fix what is in scope before they see it.
+3. Have a fresh read-only agent review the diff against the design. Rerun the command behind each finding, fix those that reproduce, and rerun the affected checks. Stop after two rounds of review and fixes, or sooner if a review finds nothing that matters, and list what is left under Problems. If what is left breaks a criterion, set the feature to **blocked**. If you cannot start an agent, leave this gate open and say so in your report.
+4. Try to automate each check still marked for the user. Leave them only what needs a person's judgment.
+
+## 5. Documented
+
+1. Finish the acceptance document. Copy the few screenshots it shows into `docs/features/<slug>/screenshots/`, because test output gets overwritten. Open the page, and test its instructions by following them.
+2. Update every document the change made untrue: design docs, test catalogue, commands and code index.
+3. Set the feature to **ready for review** in `docs/tracking.md`, with links. Put problems outside the feature's scope there as future work, not as unfinished parts of this feature.
+
+## 6. Accepted
+
+Give the user a short message: a link they can click to open the acceptance document, the command or steps to try the feature, the decisions worth a look, and what needs their judgment.
+
+List every point of their feedback in the acceptance document, deal with all of them, rerun the affected gates and present it again. Use the exact values they give. If they say a problem is still there, it is: look at the same screen or page they are looking at, and do not report it fixed until you have seen it fixed there. Reversing a decision is a normal change. Only their explicit acceptance passes this gate. Tests, screenshots and silence do not, and a check they have not done is never recorded as done.
+
+Then record the acceptance and date in the document and in `docs/tracking.md`. Commit, merge or push only when the user or the project's instructions say so.

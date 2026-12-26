@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[Feature name] design</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+/* Diagram: steps in order. */
+.flow{display:flex;flex-wrap:wrap;gap:12px 34px}
+.flow>div{position:relative;flex:1 1 130px;padding:12px;border:2px solid var(--acc);border-radius:8px;background:var(--acc-bg);font-size:14px}
+.flow>div:not(:last-child)::after{content:"\2192";position:absolute;right:-28px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--mute)}
+/* Diagram: outcomes of a choice, placed under a flow. */
+.branch{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:26px;position:relative}
+.branch::before{content:"\2193";position:absolute;top:-27px;left:50%;color:var(--mute)}
+.branch>div{padding:12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.branch b{display:block}
+/* Diagram: layers or systems, top calls bottom. Add class "new" to changed parts. */
+.layers{display:grid;gap:26px;min-width:420px}
+.layers>div{position:relative;display:flex;flex-wrap:wrap;gap:12px}
+.layers>div:not(:last-child)::after{content:"\2193";position:absolute;left:50%;bottom:-27px;color:var(--mute)}
+.layers span{flex:1;min-width:120px;padding:10px;text-align:center;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.layers .new{border:2px solid var(--acc);background:var(--acc-bg)}
+/* Diagram: a map. Set columns on .map, and place each area with grid-column and grid-row. */
+.map{display:grid;gap:6px;grid-auto-rows:72px;min-width:480px}
+.map>div{border:2px solid var(--line);border-radius:4px;padding:8px;font-size:13px;line-height:1.35}
+.map>.key{border-color:var(--acc);background:var(--acc-bg)}
+.map>.danger{border-color:var(--warn);background:var(--warn-bg)}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections">
+  <a href="#experience">Experience</a>
+  <a href="#prior-art">Prior art</a>
+  <a href="#decisions">Decisions</a>
+  <a href="#scope">Scope</a>
+  <a href="#behavior">How it works</a>
+  <a href="#implementation">Implementation</a>
+  <a href="#demo">Demo slice</a>
+  <a href="#criteria">Acceptance criteria</a>
+  <a href="#open">Risks and questions</a>
+</nav>
+<main>
+<header>
+  <span class="tag status">Awaiting approval</span>
+  <h1>[Feature name]</h1>
+  <p class="lead">[One or two sentences: what this is and why it is worth having.]</p>
+  <div class="note"><b>To settle before approval:</b> [open questions in a few words, or delete this box] (<a href="#open">details</a>)</div>
+</header>
+
+<!-- From the second review on. Delete until then. -->
+<section id="changes">
+<h2>Changed since the last review</h2>
+<ul><li>[What changed, and which comment it answers] (<a href="#behavior">see it</a>)</li></ul>
+</section>
+
+<section id="experience">
+<h2>Experience</h2>
+<p>[What the user or player does, sees and decides, told as one concrete example.]</p>
+<figure>
+  <div class="flow">
+    <div>[Step one]</div><div>[Step two]</div><div>[Choice or result]</div>
+  </div>
+  <div class="branch">
+    <div><b>[Outcome one]</b>[What happens]</div><div><b>[Outcome two]</b>[What happens]</div><div><b>[Failure]</b>[What happens]</div>
+  </div>
+  <figcaption>[What this shows.]</figcaption>
+</figure>
+<h3>Possibilities for fun</h3>
+<ul><li>[Games only. Where the enjoyment could come from, and how the demo slice gives the player a chance at it]</li></ul>
+</section>
+
+<section id="prior-art">
+<h2>Prior art</h2>
+<div class="scroll"><table>
+<tr><th>Example</th><th>How it handles this</th><th>What we take or avoid</th></tr>
+<tr><td><a href="[link]">[Name]</a></td><td>[Specifics]</td><td>[Lesson for this project]</td></tr>
+</table></div>
+</section>
+
+<section id="decisions">
+<h2>Decisions</h2>
+<div class="scroll"><table>
+<tr><th>Question</th><th>Chosen</th><th>Not taken</th><th>Why</th></tr>
+<tr><td>[Question]</td><td>[Choice]</td><td>[Alternative]</td><td>[Reason]</td></tr>
+</table></div>
+<p>[What the implementer may decide alone.]</p>
+</section>
+
+<section id="scope">
+<h2>Scope</h2>
+<div class="cols">
+  <div class="card"><h3>In</h3><ul><li>[Item]</li></ul></div>
+  <div class="card"><h3>Out</h3><ul><li>[Item, and where it goes instead]</li></ul></div>
+</div>
+</section>
+
+<section id="behavior">
+<h2>How it works</h2>
+<p>[Rules, states and edge cases. Add a diagram where order or state matters.]</p>
+<h3>Starting values</h3>
+<div class="scroll"><table>
+<tr><th>Value</th><th>Start</th><th>What changing it does</th></tr>
+<tr><td>[Name]</td><td>[Number and unit]</td><td>[Effect]</td></tr>
+</table></div>
+</section>
+
+<section id="implementation">
+<h2>Implementation</h2>
+<h3>Today</h3>
+<p>[How the relevant code works now, with file names.] Checked against commit <code>[hash]</code>. [Any uncommitted work this relies on.]</p>
+<h3>Changes</h3>
+<figure>
+  <div class="layers">
+    <div><span>[Caller]</span></div>
+    <div><span class="new">[New or changed part]</span><span>[Existing part]</span></div>
+    <div><span>[Data or engine]</span></div>
+  </div>
+  <figcaption>[How the parts connect. Highlighted parts are new or changed.]</figcaption>
+</figure>
+<div class="scroll"><table>
+<tr><th style="min-width:220px">File</th><th>Change</th></tr>
+<tr><td><code>[path]</code></td><td>[What changes and which existing pattern it follows]</td></tr>
+</table></div>
+<h3>Order of work</h3>
+<ol><li>[Step that leaves the project working]</li></ol>
+<h3>Tests</h3>
+<p>[Unit and integration tests to add or extend, by name.]</p>
+</section>
+
+<section id="demo">
+<h2>Demo slice</h2>
+<p>[Games only. How to reach it, the route, the pacing, and what to notice.]</p>
+<figure>
+  <div class="map" style="grid-template-columns:repeat(4,1fr)">
+    <div>[Entry]</div>
+    <div class="key" style="grid-column:span 2">[Where the feature is introduced]</div>
+    <div class="danger" style="grid-row:span 2">[Fight that uses it]</div>
+    <div style="grid-column:span 3">[Reward and way back]</div>
+  </div>
+  <figcaption>[Why things are placed where they are.]</figcaption>
+</figure>
+<h3>Areas</h3>
+<div class="scroll"><table>
+<tr><th>Area</th><th>Purpose, and what happens there</th><th>Art reused or added</th></tr>
+<tr><td>[Name]</td><td>[Only when the work builds or changes a level]</td><td>[Assets]</td></tr>
+</table></div>
+<h3>Demo run</h3>
+<div class="scroll"><table>
+<tr><th>Step</th><th>What the scenario does</th><th>What it asserts</th></tr>
+<tr><td>1</td><td>[Player action]</td><td>[State or visible result]</td></tr>
+</table></div>
+</section>
+
+<section id="criteria">
+<h2>Acceptance criteria</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>What must be true</th><th>Checked by</th><th>How</th></tr>
+<tr><td class="id">AC-01</td><td>[One observable result]</td><td><span class="tag test">Test</span></td><td>[Check name, what it does and what it asserts]</td></tr>
+<tr><td class="id">AC-02</td><td>[Something a person judges]</td><td><span class="tag you">You</span></td><td>[What to try and look for]</td></tr>
+</table></div>
+</section>
+
+<section id="open">
+<h2>Risks and questions</h2>
+<ul><li>[Risk, and how the design handles it]</li></ul>
+<div class="note">[A question to settle during review, with your recommendation.]</div>
+</section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,107 @@
+---
+name: feature-design
+description: Designs a feature with the user, from rough request to approved HTML design document, through prior-art research, a back-and-forth interview, codebase exploration and review. Use when the user describes a feature, mechanic or system they want, asks to design, plan or spec something, or wants to rework how an existing feature behaves, even if they do not say "design".
+---
+
+# Feature design
+
+Turn a rough feature request into a design the user has shaped and approved. The request is a starting point: research shows what is possible, and the interview turns that into decisions. Write no production code here.
+
+Run this in the main conversation, because subagents cannot talk to the user. Send research and code reading to small, cheap subagents (Haiku, or Sonnet where judgment is needed). Give each one a narrow scope, and have it return a short summary with sources, so this conversation keeps room for the decisions. If subagents are not available, do the work here and keep only the findings.
+
+For a game feature, read [references/game.md](references/game.md) now. For anything else, read [references/software.md](references/software.md). Each says what to research, what to ask about and what the design must add.
+
+## Steps and gates
+
+Copy this list and keep it updated. A gate has to be true before the next step starts.
+
+```
+- [ ] 1. Research prior art
+- [ ] 2. Interview the user
+      GATE: the user agrees the upgraded brief
+- [ ] 3. Explore the codebase
+- [ ] 4. Write the design document
+- [ ] 5. Check the design
+      GATE: an independent review finds nothing left to fix
+- [ ] 6. Discuss with the user
+      GATE: the user approves the design
+- [ ] 7. Record and hand over
+```
+
+## 1. Research prior art
+
+Skim the project's own design document first, so the research fits this project. Then pick out the systems and open questions in the request. Send one subagent for each, in parallel, to find how comparable products handle it or how it is commonly approached. Include any examples or links the user named, and follow the links inside them. Ask each subagent for:
+
+- two or three real examples, and how each one works in specifics
+- why it works there, and known complaints or failures
+- links, and anything it could not confirm
+
+Keep what a source says apart from what you conclude from it. If research is blocked or finds nothing useful, tell the user instead of filling the gap.
+
+Combine the results into the few approaches worth considering for this project. If the request is too vague to research, ask one question first.
+
+## 2. Interview the user
+
+The goal is a better version of the user's request, built together.
+
+Open with what the research changes: the main approaches, what each would be like here, and which you would pick. Keep it short enough to answer in one sitting, and say which topics come next. Then work through the feature a topic at a time.
+
+- Ask two to four related questions per round, starting with the ones that decide the most. Use the question tool if there is one.
+- Give concrete options drawn from the research, with your recommendation and the trade-off. "Should reloads be cancellable, as in X, or committed, as in Y?" gets a better answer than "How should reloading work?"
+- Build on each answer. Follow up when it opens a new question, and say so when it conflicts with an earlier one.
+- Challenge an idea that seems likely to disappoint, and suggest what would work better.
+- Leave out questions the code can answer. Note them for step 3.
+- If only trying it would settle a question, offer a small throwaway prototype. Say what it would answer, and build it only if the user agrees.
+
+Continue until you could explain to someone else how the feature behaves, including its edge cases, what is out of scope, and which choices the implementer may make alone. Each rule needs a starting value, even a proposed one. Then show the upgraded brief: the request rewritten with everything decided. Correct it until the user agrees.
+
+Save the agreed brief as `docs/features/<slug>/brief.md`, with the research links, and add the feature to `docs/tracking.md` as **designing**. A later session can then continue without this conversation, and the review in step 5 has something to check against.
+
+## 3. Explore the codebase
+
+Start with the project's documentation: `AGENTS.md` or `CLAUDE.md`, the docs folder, `docs/tracking.md` and any code index. Then send subagents to read the code the brief touches, one area each. Ask for current behavior, the files and types involved, patterns to follow, existing tests, and anything that would make the design hard, with `file:line` references.
+
+Read the most important files yourself. The implementation section depends on them, and summaries miss details.
+
+If the code makes a decision expensive or impossible, take it back to the user with alternatives before writing. If they are not available, write the design around your recommendation and list the question at the top of the page.
+
+## 4. Write the design document
+
+Copy [assets/design-template.html](assets/design-template.html) to `docs/features/<slug>/design.html` and fill it in. It is a standalone page with styles and ready-made HTML diagrams. Change the sections to suit the feature: delete what does not apply and add what is missing.
+
+This one document serves the user, who discusses it, and the implementer, who starts from it without this conversation. The `writing-style` skill has the wording rules.
+
+- Lead with the idea and the experience. Implementation comes after.
+- Draw flows, states, layouts and how parts connect as diagrams built from HTML and CSS. Use text for the reasoning.
+- Show the real thing where it helps: the project's own sprites, screenshots or screens.
+- Record each decision from the interview with the option not taken.
+- In the implementation section, name real files, types and values, the order of work, dependencies, risks and the tests to add. Give the commit it was checked against, and any uncommitted work it relies on.
+- Prefer parts that other features can reuse, built on what the project already has, over one-off code or assets.
+- Give each acceptance criterion an ID and one observable result, and mark who checks it:
+  - **Test:** an automated check proves it. Name the check, the actions it performs and what it asserts.
+  - **You:** a person has to judge it. Say what to try and what to look for. Use this only for judgment, such as feel or clarity. Anything a script can click, press or measure is a **Test**.
+
+Link the design in `docs/tracking.md`. A folder under `docs/features/` is for work that will be delivered. General direction and ideas for later belong in the project's main design document.
+
+## 5. Check the design
+
+Have a fresh read-only subagent review the document against the agreed brief and the code. Ask it to report only problems it can point to:
+
+- a decision in the brief that is missing or contradicted
+- an in-scope item without an acceptance criterion, or a criterion that nobody could check
+- a file, type, value or claim about current behavior that the code does not support
+- a decision the implementer would have to come back and ask about
+
+Confirm each finding, fix it, and check again after large changes. Open the page and look at it: no template text left, diagrams readable, nothing cut off.
+
+## 6. Discuss with the user
+
+Set the feature to **awaiting approval** in `docs/tracking.md`. Give the user a link they can click to open the page. If the project has a docs server, start it first.
+
+With Plannotator installed, run `plannotator annotate <path to design.html> --gate --json` so they can comment on the page and approve it. It waits for their decision, so run it in the background. Otherwise discuss it in chat.
+
+Work through their comments, update the document, and show it again. List what changed in chat and in the page's "Changed since the last review" section, with a link to each place, so the user does not have to reread it all. Continue until they approve. A closed review or a set of comments is not approval.
+
+## 7. Record and hand over
+
+Set the status to **approved**, with the date, in the document and in `docs/tracking.md`. The design is ready for the `feature-delivery` skill. The user can still adjust it later: make the change in the document and carry on.

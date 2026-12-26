@@ -1,0 +1,35 @@
+# Delivering a game feature
+
+## The demo slice
+
+The feature is done when it can be played in its demo slice. Build the slice in the same change as the feature, following the design's route, pacing and placement. It has to work in a normal build, reached the way the design describes.
+
+## Gate 3: the demo run
+
+The end-to-end check is an automated scenario that plays the demo slice from start to end. It passes this gate only if it:
+
+- follows the whole route, using player input: moving, aiming, firing, clicking and dragging
+- uses the feature itself, such as picking up the mod, fitting it and firing the changed weapon
+- asserts the effect on real game state, such as the hit landing or the enemy taking damage
+- shows the effect clearly on screen, for example by firing from far enough away to see the shots
+- would fail if the feature did nothing
+
+Aim at things the player could see and reach. A run that fires at walls or kills enemies directly proves nothing about play. Give a long route the time it needs. It does not have to defeat every enemy, as long as it completes the route and uses the feature on the way.
+
+## Gate 4: looking at it
+
+Capture screenshots of the demo run at the moments the design describes, and open them. Check that:
+
+- the feature, enemies and pickups are visible and readable
+- sprites, layers, text and effects look right at game scale
+- the slice looks like a place worth playing through
+- in the busiest moment, shots, enemies and danger stand out and face the right way
+
+Use screenshots, not video. If something looks weak or hard to read, check "Readability" or "Feedback and game feel" in the game's `docs/game-best-practices.md`. Then judge the slice against the design's possibilities for fun, and improve what is weak within scope. Report what you saw as observations. Whether it is fun is for the user to say after playing.
+
+## Trying it
+
+In the acceptance document, give both ways to see it:
+
+- the command that plays the demo run
+- the steps to play it by hand, from starting the game to the end of the route, with what to notice on the way

@@ -1,0 +1,109 @@
+# Plan
+
+For anyone, person or agent, picking up this project. Last updated 2026-12-26.
+
+## Goal
+
+Turn an idea, a design document or a round of feedback into small features that inexpensive agents can build reliably. Prove this on game projects first, starting with Shoot n Scroll (Godot, C#). Then grow it into a "dim software factory": the user and an orchestrator set the design and acceptance criteria, and agents work towards them on their own.
+
+## How it works
+
+- **One orchestration skill, on Opus.** It holds the wider context and talks to the user. Nearly everything else runs on Sonnet or Haiku in a small context, and reports back in a short summary or a Markdown document.
+- **Small features.** The user or an earlier step sizes each request so that one agent can build it. `feature-design` does not split it further.
+- **Two points belong to the user:** approving a design, which hands it to implementation, and accepting the finished feature.
+- **Agents decide and record.** When something changes along the way, the agent compares a few options, picks the best and carries on. The acceptance document lists each decision with the option not taken, so the user can make the other call.
+- **Gates.** Design has three: agreed brief, independent review, your approval. Delivery has six: ready, built, proven, reviewed, documented, accepted. Each skill lists what makes a gate true.
+- **Documents stay fresh** because every skill updates the ones it affects before it finishes.
+- **A generic core with game additions.** Games add a demo slice, a scripted run and a playtest. Other software uses unit and integration tests plus the criteria the user sets.
+
+## Phases
+
+| Phase | Result | Done when |
+| --- | --- | --- |
+| 1. Skills | The eight skills and four agents here | One small feature and one small change have gone through the whole flow in Shoot n Scroll |
+| 2. Tuning | Skills corrected from use, a codebase map for the game, one non-game project tried | Two features in a row that Haiku or Sonnet builds without help from a bigger model |
+| 3. Server | Go server with SQLite for features, slices, criteria, decisions and documents | The orchestrator and agents use it in place of `tracking.md` |
+| 4. Dim factory | Agents pick up approved features without being started by hand | An approved feature reaches "ready for review" unattended |
+
+The server comes third on purpose. The Markdown files in phase 1 carry the same fields as the planned tables, so using them tests the data model before any code depends on it.
+
+## Status
+
+- [x] Existing skills, pstack and three factory examples reviewed
+- [x] First version of skills, agents and game settings written
+- [x] Skills checked against the official guidance, and `feature-design` rewritten around research, interview, codebase and HTML design
+- [x] `feature-delivery` rebuilt from the original skill with explicit gates, using the Copilot history of the weapon features
+- [x] Useful parts of the eight older skills carried over
+- [x] Second pass against the original skills and all of the user's Copilot messages since 2026-12-22
+- [x] Popular game development skills reviewed for ideas
+- [x] Best practices doc and the related skill edits approved in Plannotator, 2026-12-26
+- [ ] Integ runner in Shoot n Scroll fails a scenario that logs engine errors
+- [ ] Older skills deleted, and the game's docs pointed at the new ones
+- [x] Skill text approved by the user in Plannotator, 2026-12-26
+- [x] Installed to `~/.claude`, 2026-12-26
+- [ ] Confirmed that each agent runs on its intended model
+- [x] Skills moved to `software-skills` and installed again, 2026-12-26
+- [ ] Published as the `config` repository
+- [ ] Codebase map created for Shoot n Scroll
+- [ ] First small change and first feature run through the flow
+
+**Next:** publish, map the game's weapon and inventory code, then take one real feature through `feature-design` and `feature-delivery`. `feature-delivery` has not been tried yet.
+
+## Decisions
+
+| Date | Decision | Not taken | Why |
+| --- | --- | --- | --- |
+| 2026-12-26 | Keep skills in their own project under `utils` | Inside the game repository | They will serve several projects |
+| 2026-12-26 | One orchestration skill on Opus, the rest on Sonnet or Haiku | Opus or panels of models as default workers | Cost, and small slices do not need them |
+| 2026-12-26 | Approval is a plain handoff. Changes are decided by the agent and logged | Hash-checked approvals and repeat reviews | Repeat reviews cost more than they caught |
+| 2026-12-26 | The approved HTML design is the implementation brief | Separate slice files or a handoff document | Features arrive already sized, so a second document would only repeat the design |
+| 2026-12-26 | `feature-design` runs in the main conversation | A designer subagent | Subagents cannot ask the user questions, and the interview is the core of the skill |
+| 2026-12-26 | Skills read each repository's own `AGENTS.md` and docs | A separate settings file per repository | The game already documents its commands, tests and rules |
+| 2026-12-26 | One delivery skill with six gates and a living acceptance document | Separate build and verify skills | It keeps the original process whole, and one document shows gates, remaining work, evidence and decisions |
+| 2026-12-26 | One reviewer, once per feature | Several reviewers | Cost, and the orchestrator already checks the work |
+| 2026-12-26 | Add `catch-up`, `writing-style` and `playtest-iterate` | Stay at six skills | Cheap, no subagents of their own, and the older game skills' iteration loop was missing |
+| 2026-12-26 | Each feature is built on its own branch | Working on the main line | User preference. Commits and merges are handled case by case for now |
+| 2026-12-26 | Retire all eight older skills | Keep some alongside | One set to choose from. See [pstack-selection.md](pstack-selection.md) |
+| 2026-12-26 | Install to `~/.claude` | `.github/skills` in each repository | Documented as read by both Claude Code and Copilot in VS Code, with one copy to maintain |
+| 2026-12-26 | Game craft advice lives in `docs/game-best-practices.md` in each game, with a starter in `feature-design/assets` | Putting it in the skills | It is advice, not a gate. Agents read one section when they need it, and each game can change its copy |
+| 2026-12-26 | At most two rounds of review and fixes per feature | No limit | Protects usage |
+| 2026-12-26 | The repository is `config`, with the skills in `software-skills` | `config/skills`, or a repository named after the skills | User preference. `config` can hold other kinds of settings later |
+
+## Open questions
+
+- The Git process beyond one branch per feature: who commits, and how branches are merged. Parallel slices and unattended work need agents to commit on feature branches.
+
+## Shoot n Scroll doc conflicts
+
+Found while reading the game's docs on 2026-12-26. Agents may trip over them until they are fixed.
+
+- `development.md` calls engine cases in `Tests/Integ/` retired, then says to add tests there.
+- The expected gun count is 19 in `development.md` and 20 in `AGENTS.md`.
+- `design.md` says `GameFeature` has only `Stealth` and `ArcadeSwarms`, then uses `HoldEnemiesInPlace`.
+
+## Lessons from earlier features
+
+From the Copilot sessions for the weapon baseline and weapon bench. The skills are written to prevent these.
+
+| What happened | Now handled by |
+| --- | --- |
+| A demo run passed while the player shot at walls, or enemies were invisible | Demo run must use the feature and assert its effect. Screenshots are looked at |
+| Agents stopped to ask whether to continue | Approval covers the work up to review |
+| Docs and the list of remaining work went stale | Living acceptance document, and a documentation gate |
+| Checks were left to the user that a script could do | Only judgment is left to the user |
+| A feature was reported complete with parts missing, or with checks the user had not done | Criterion map, independent review, explicit acceptance |
+| Stale approvals blocked work | Adjustments are made in the design without a new approval |
+| A list of playtest requests came back partly done, or with different values | Every point is a row under Feedback, done in full with the exact values |
+| A visual bug was reported fixed several times while the user still saw it | Look at the same screen or page the user sees before calling it fixed |
+| The user could not tell what had changed in a revised design | A "Changed since the last review" section |
+| The demo level was rebuilt several times because its size was never agreed | Size, areas and length are settled in the interview |
+| The user had to ask for a link, or how to start the docs server | Every document is presented as a link that opens |
+| A direction document was tracked as a feature | Feature folders are only for work to be delivered |
+
+## Trial log
+
+One row per feature or small change: what was run, whether the build passed first time, where a bigger model was needed, and what to change in the skills.
+
+| Date | Work | Passed first time | Escalations | Lesson |
+| --- | --- | --- | --- | --- |
+| 2026-12-26 | `feature-design` trial on a made-up active reload, using part of the game's code. Opening interview, then the document, by separate Sonnet agents | Yes, for both | None | Read the project's design doc before researching. Settle a value for every rule in the interview. Show open questions at the top of the page |
