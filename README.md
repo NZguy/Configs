@@ -41,6 +41,8 @@ Both Claude Code and Copilot in VS Code are documented as reading `~/.claude/ski
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
+On Linux or macOS, including a cloud session, run `bash install.sh` instead.
+
 Skills are linked, so edits here apply in new sessions. If this folder is moved or renamed, run it again to repair the links. Agent files are copied, so run it again after changing one. It leaves anything already in those folders alone, apart from agent files with the same names.
 
 Check in a fresh session that the skills are listed, and that a `scout` run really uses the small model.
