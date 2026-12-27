@@ -7,6 +7,8 @@ description: Turns playtest feedback into changes that make a game more fun, cle
 
 An agent can tell whether a mechanic works, but only a person playing can tell whether it is fun. Each round starts and ends with the user playing.
 
+Feedback arrives in chat, or as notes the user sent from a review dashboard into the feature folder (for example `docs/features/<slug>/playtest-notes.md` on its review branch). Read new notes there first. Add each one as a Feedback row, then mark it as moved in the notes file, so it is not added twice.
+
 Feedback comes in two kinds, often in one message. A **request** says what to change, such as "four rounds in the magazine" or "smoke should come out the back". An **observation** says how it felt, such as "the tracking is too subtle". List every point as its own row under Feedback in the feature's `acceptance.html`, or in the project's tracking if there is no feature.
 
 **Requests:** do all of them, with the exact values given. Do not trim the list or ask whether to continue. Then rerun the feature's demo run and check each one in the running game.

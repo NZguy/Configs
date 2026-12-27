@@ -68,6 +68,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-26 | Game craft advice lives in `docs/game-best-practices.md` in each game, with a starter in `feature-design/assets` | Putting it in the skills | It is advice, not a gate. Agents read one section when they need it, and each game can change its copy |
 | 2026-12-26 | At most two rounds of review and fixes per feature | No limit | Protects usage |
 | 2026-12-26 | The repository is `config`, with the skills in `software-skills` | `config/skills`, or a repository named after the skills | User preference. `config` can hold other kinds of settings later |
+| 2026-12-27 | Finished features are published to a `review/<slug>` branch with a manifest, by local and remote sessions alike. The user reviews them on their own machine and merges | Agents merging after their own gates, or CI builds | User rule: the main line only gets work confirmed locally with integs and a live playtest. Shoot n Scroll's Remote builds dashboard reads these branches |
 
 ## Open questions
 
@@ -106,6 +107,7 @@ One row per feature or small change: what was run, whether the build passed firs
 
 | Date | Work | Passed first time | Escalations | Lesson |
 | --- | --- | --- | --- | --- |
+| 2026-12-27 | Shoot n Scroll's Remote builds dashboard, run through `feature-design` and `feature-delivery` in a Duet cloud task | Design yes; delivery needed two review rounds (10 findings, mostly ways unpushed work could be lost) | None | Report each gate as it passes, and name what is running before any step over a minute, because the user can't see a remote box. Added the publish-for-review step and dashboard notes to the skills |
 | 2026-12-26 | `feature-design` trial on a made-up active reload, using part of the game's code. Opening interview, then the document, by separate Sonnet agents | Yes, for both | None | Read the project's design doc before researching. Settle a value for every rule in the interview. Show open questions at the top of the page |
 | 2026-12-26 | First real use of `feature-design`, on "Player can lose" in the game | Interview worked | None | The user was asked to approve `brief.md` and took it for the design. The first document they review is now the HTML page in Plannotator, and the brief is a record for agents |
 | 2026-12-26 | First real use of `feature-delivery`, on "Player can lose" in the game | In progress | None | The user found a baseline test run, tests after each step, and breaking code to prove a check fails to be wasted tokens. Tests now run only when the feature is complete: the quick suite and the feature's new tests. The user decides when to run wider regression checks |

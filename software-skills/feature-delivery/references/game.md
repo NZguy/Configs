@@ -33,3 +33,4 @@ In the acceptance document, give both ways to see it:
 
 - the command that plays the demo run
 - the steps to play it by hand, from starting the game to the end of the route, with what to notice on the way
+- how to start the game straight in the slice, such as a start room or command-line option, if the project has one. A review dashboard uses it to offer Play demo slice
