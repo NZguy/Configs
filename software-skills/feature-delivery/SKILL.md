@@ -45,6 +45,7 @@ Remove an item from the remaining list only when it is finished. If the user agr
 2. Compare the design with the current code and Git state. Leave unrelated uncommitted work alone. Create a `feature/<slug>` branch if you are not on one.
 3. For each criterion, write down the work that delivers it, the check that proves it, the actions that check performs and what it asserts.
 4. Set the feature to **in progress** in `docs/tracking.md`.
+5. If the project's docs describe a progress file, such as `docs/features/<slug>/progress.json`, write it now in the format they give. Update its stage, gates passed and next step as each gate passes, after gate 5 (ready for review), and if the work is blocked. Include it whenever you commit the work. The commit you publish for review must contain it.
 
 ## 2. Built
 

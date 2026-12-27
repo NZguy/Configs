@@ -59,6 +59,8 @@ When the interview is done, say so in a line or two, name anything you filled in
 
 Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the research links, and add the feature to `docs/tracking.md` as **designing**. A later session can then continue without this conversation, and the review in step 5 has something to check against.
 
+If the project's docs describe a progress file, such as `docs/features/<slug>/progress.json`, write it now in the format they give, with the stage for designing. Update its stage and next step when you ask the user to look at the design, when they approve it, and if the work is blocked. Include it whenever you commit the work.
+
 ## 3. Explore the codebase
 
 Start with the project's documentation: `AGENTS.md` or `CLAUDE.md`, the docs folder, `docs/tracking.md` and any code index. Then send subagents to read the code the brief touches, one area each. Ask for current behavior, the files and types involved, patterns to follow, existing tests, and anything that would make the design hard, with `file:line` references.
