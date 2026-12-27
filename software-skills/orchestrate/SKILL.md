@@ -50,7 +50,8 @@ Between approval and acceptance, keep the work moving without asking whether to 
 1. Open the acceptance document and compare it with the diff. Look at the test output and screenshots yourself, because an agent's report is not proof.
 2. If a gate is not met or an item remains, send it back with what is missing. If its independent review did not happen, start a `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Use a bigger model only after that.
-4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, then give its name. The user merges.
+4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, then give its name. The user merges, or asks you to.
+5. After a merge, check that `docs/tracking.md` shows the feature as merged with a link to its folder, and ask the user before deleting its branches.
 
 ## Game milestones
 
