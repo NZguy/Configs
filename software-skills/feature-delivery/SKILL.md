@@ -75,11 +75,14 @@ When the design leaves something open or turns out not to fit, compare two or th
 1. Finish the acceptance document. Copy the few screenshots it shows into `docs/features/<slug>/screenshots/`, because test output gets overwritten. Open the page, and test its instructions by following them.
 2. Update every document the change made untrue: design docs, test catalogue, commands and code index.
 3. Set the feature to **ready for review** in `docs/tracking.md`, with links. Put problems outside the feature's scope there as future work, not as unfinished parts of this feature.
+4. If the project's docs describe publishing for review, such as a `review/<slug>` branch with a manifest and the host's test results, publish the feature that way now. Sessions on the user's machine and remote sessions publish the same way: commit on `feature/<slug>`, then push it to the review branch with `git push origin feature/<slug>:review/<slug>`. Never merge to the main line. The user merges after confirming the feature on their own machine.
 
 ## 6. Accepted
 
-Give the user a short message: a link they can click to open the acceptance document, the command or steps to try the feature, the decisions worth a look, and what needs their judgment.
+Give the user a short message: a link they can click to open the acceptance document, the review branch if it was published, the command or steps to try the feature, the decisions worth a look, and what needs their judgment.
 
 List every point of their feedback in the acceptance document, deal with all of them, rerun the affected gates and present it again. Use the exact values they give. If they say a problem is still there, it is: look at the same screen or page they are looking at, and do not report it fixed until you have seen it fixed there. Reversing a decision is a normal change. Only their explicit acceptance passes this gate. Tests, screenshots and silence do not, and a check they have not done is never recorded as done.
 
-Then record the acceptance and date in the document and in `docs/tracking.md`. Commit, merge or push only when the user or the project's instructions say so.
+If the user's notes arrive in the feature folder, such as `playtest-notes.md` sent from a review dashboard, treat each new note as feedback in the same way.
+
+Then record the acceptance and date in the document and in `docs/tracking.md`. Commit, merge or push only when the user or the project's instructions say so. Publishing for review in gate 5 is such an instruction where the project's docs describe it. Merging to the main line stays with the user.
