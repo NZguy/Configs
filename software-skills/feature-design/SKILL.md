@@ -78,6 +78,7 @@ This one document serves the user, who discusses it, and the implementer, who st
 - Lead with the idea and the experience. Implementation comes after.
 - Draw flows, states, layouts and how parts connect as diagrams built from HTML and CSS. Use text for the reasoning.
 - Show the real thing where it helps: the project's own sprites, screenshots or screens.
+- **Mockup boards for anything visual.** Before designing art, interface, rooms or levels, make a board of two or three labelled options (A, B, C), drawn at game scale with the project's own sprites where they exist, and have the user pick or mix them in the interview. Put the boards and the choice in the design.
 - Record each decision from the interview with the option not taken.
 - In the implementation section, name real files, types and values, the order of work, dependencies, risks and the tests to add. Give the commit it was checked against, and any uncommitted work it relies on.
 - Prefer parts that other features can reuse, built on what the project already has, over one-off code or assets.
@@ -101,6 +102,8 @@ Confirm each finding, fix it, and check again after large changes. Open the page
 ## 6. Discuss with the user
 
 **Status:** awaiting approval. Give the user a link they can click to open the page. If the project has a docs server, start it first.
+
+On a remote computer the user can't open a local server, and an HTML file sent as an attachment may not open in their app. Where you can publish pages (for example as a claude.ai page), publish the design there too and send that link, with the page's images beside it. The repo copy stays the record.
 
 With Plannotator installed, run `plannotator annotate <path to design.html> --gate --json` so they can comment on the page and approve it. It waits for their decision, so run it in the background. Otherwise discuss it in chat.
 

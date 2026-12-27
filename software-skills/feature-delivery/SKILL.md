@@ -60,7 +60,12 @@ When the design leaves something open or turns out not to fit, compare two or th
 ## 3. Proven
 
 1. Write or extend the end-to-end check the design names. It uses the feature the way a person would, through real input, and asserts the result a person would see.
-2. Test once the feature is complete: the project's quick suite and the feature's new tests. Wider regression runs are the user's call.
+2. Test once the feature is complete, at the tier the change needs:
+   - **Behavior changes** (code that changes what the game or tool does): the project's quick suite, the feature's new tests, and the end-to-end checks for the areas the change touched.
+   - **Changes that don't affect behavior** (art, documents, data that only changes looks or wording): the quick suite and the checks for the touched areas only, such as a screenshot tour of the rooms whose art changed. Skip the full integration run.
+   - **The full suite** only when the user asks, or when the change reaches shared code that most areas depend on.
+
+   Say in the acceptance document which tier ran and why.
 3. Read the output. A run that did not finish, logged new errors, or passed without exercising the feature does not count, even if it reports success. Find the cause of a failure from logs, state or a screenshot before changing anything, and report one that passes only on a rerun as intermittent.
 
 ## 4. Reviewed
@@ -76,7 +81,7 @@ When the design leaves something open or turns out not to fit, compare two or th
 2. Update every document the change made untrue: design docs, test catalogue, commands and code index.
 3. Record problems outside the feature's scope where the project keeps future work, not as unfinished parts of this feature.
 4. Write the merge description from the What changed section: a one-line title, the summary, how it was checked, follow-ups, and a link to the acceptance document. It is the pull request's body, or the merge commit's message when the user merges with Git directly. Put it at the end of the acceptance document so whoever merges can copy it, and update it after each round of feedback.
-5. Publish. If the project's docs describe publishing for review, such as a `review/<slug>` branch with a manifest and the host's test results, publish the feature that way now. Sessions on the user's machine and remote sessions publish the same way: commit on `feature/<slug>`, then push it to the review branch with `git push origin feature/<slug>:review/<slug>`. **Status:** ready for review, once the manifest is written and in the commit you publish. Name the publisher in the manifest where the format allows it: local or remote, and the session's name or ID. If the review branch already belongs to another session, use a slug of your own rather than force-pushing. Do not merge to the main line on your own. The user merges after confirming the feature on their own machine, or asks you to.
+5. Publish. If the project's docs describe publishing for review, such as a `review/<slug>` branch with a manifest and the host's test results, publish the feature that way now. Sessions on the user's machine and remote sessions publish the same way: commit on `feature/<slug>`, then push it to the review branch with `git push origin feature/<slug>:review/<slug>`. **Status:** ready for review, once the manifest is written and in the commit you publish. Name the publisher in the manifest where the format allows it: local or remote, and the session's name or ID. If the review branch already belongs to another session, use a slug of your own rather than force-pushing. Do not merge to the main line on your own. The user merges after confirming the feature on their own machine, or asks you to. On a remote computer, also publish the acceptance page where the user can open it in their app (for example as a claude.ai page), as feature-design's step 6 says.
 
 ## 6. Accepted
 
