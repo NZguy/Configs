@@ -7,6 +7,10 @@ description: Handles a bug fix, tweak or contained refactor without a design doc
 
 State what is wrong or wanted, what will be true afterwards, and the check that proves it. A few lines is enough. If working that out needs a discussion about how something should behave, use the `feature-design` skill instead.
 
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`, and keep the order of features in `docs/features/backlog.md`. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+
+A change to a feature belongs to that feature: use its status and its `acceptance.html`. **Status:** building when you start, and ready for review if it is published. Any other change needs no status, unless it is published for review. Then give it its own folder with a short acceptance page, and mark it as a small change.
+
 ## Bug
 
 1. Reproduce it the way the user meets it. Look at the same screen or page they saw, not only at the source file. If that fails, say what you tried and which detail is missing.

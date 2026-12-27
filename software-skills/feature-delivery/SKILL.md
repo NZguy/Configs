@@ -9,6 +9,8 @@ Take an approved design all the way to something the user can try and accept. Th
 
 For a game feature, read [references/game.md](references/game.md) before starting.
 
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`, and keep the order of features in `docs/features/backlog.md`. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+
 ## Gates
 
 Work through these in order. Each gate has to be true, with evidence, before the next stage starts. If something later breaks an earlier gate, go back to it.
@@ -22,7 +24,7 @@ Work through these in order. Each gate has to be true, with evidence, before the
 | **5. Documented** | The acceptance document and every affected project document are true |
 | **6. Accepted** | The user has tried it and said they accept it |
 
-Carry on through gates 1 to 5 without asking whether to continue. The approval of the design covers this work. Stop only when no option lets it continue, then set the feature to **blocked** and record the blocker, your recommendation and the next step.
+Carry on through gates 1 to 5 without asking whether to continue. The approval of the design covers this work. Stop only when no option lets it continue, then set the **Status** to blocked with the reason, and record the blocker, your recommendation and the next step.
 
 If you are a subagent, stop after gate 5 and return your report. Whoever sent you presents the feature to the user.
 
@@ -44,8 +46,7 @@ Remove an item from the remaining list only when it is finished. If the user agr
 1. Read the design, the project's `AGENTS.md` or `CLAUDE.md`, and its test documentation. If the design is not approved, return to the user.
 2. Compare the design with the current code and Git state. Leave unrelated uncommitted work alone. Create a `feature/<slug>` branch if you are not on one.
 3. For each criterion, write down the work that delivers it, the check that proves it, the actions that check performs and what it asserts.
-4. Set the feature to **in progress** in `docs/tracking.md`.
-5. If the project's docs describe a progress file, such as `docs/features/<slug>/progress.json`, write it now in the format they give. Update its stage, gates passed and next step as each gate passes, after gate 5 (ready for review), and if the work is blocked. Include it whenever you commit the work. The commit you publish for review must contain it.
+4. **Status:** building. Set it again, with the gates passed and the next step, as each gate passes.
 
 ## 2. Built
 
@@ -66,27 +67,29 @@ When the design leaves something open or turns out not to fit, compare two or th
 
 1. Look at the evidence yourself: screenshots, output and logs. Compare it with the experience the design describes. Something you have not looked at is unverified, so say so.
 2. Look for what would disappoint the user, and fix what is in scope before they see it.
-3. Have a fresh read-only agent review the diff against the design. Rerun the command behind each finding, fix those that reproduce, and rerun the affected checks. Stop after two rounds of review and fixes, or sooner if a review finds nothing that matters, and list what is left under Problems. If what is left breaks a criterion, set the feature to **blocked**. If you cannot start an agent, leave this gate open and say so in your report.
+3. Have a fresh read-only agent review the diff against the design. Rerun the command behind each finding, fix those that reproduce, and rerun the affected checks. Stop after two rounds of review and fixes, or sooner if a review finds nothing that matters, and list what is left under Problems. If what is left breaks a criterion, set the **Status** to blocked with the reason. If you cannot start an agent, leave this gate open and say so in your report.
 4. Try to automate each check still marked for the user. Leave them only what needs a person's judgment.
 
 ## 5. Documented
 
 1. Finish the acceptance document. Open it with a short **What changed** section: what is different for the player or user, which parts of the code it touched, and the follow-ups left. It stays as the record of the feature in the project docs after merge, so keep it true without the branch. Copy the few screenshots it shows into `docs/features/<slug>/screenshots/`, because test output gets overwritten. Open the page, and test its instructions by following them.
 2. Update every document the change made untrue: design docs, test catalogue, commands and code index.
-3. Set the feature to **ready for review** in `docs/tracking.md`, with links. Put problems outside the feature's scope there as future work, not as unfinished parts of this feature.
+3. Record problems outside the feature's scope where the project keeps future work, not as unfinished parts of this feature.
 4. Write the merge description from the What changed section: a one-line title, the summary, how it was checked, follow-ups, and a link to the acceptance document. It is the pull request's body, or the merge commit's message when the user merges with Git directly. Put it at the end of the acceptance document so whoever merges can copy it, and update it after each round of feedback.
-5. If the project's docs describe publishing for review, such as a `review/<slug>` branch with a manifest and the host's test results, publish the feature that way now. Sessions on the user's machine and remote sessions publish the same way: commit on `feature/<slug>`, then push it to the review branch with `git push origin feature/<slug>:review/<slug>`. Name the publisher in the manifest where the format allows it: local or remote, and the session's name or ID. If the review branch already belongs to another session, use a slug of your own rather than force-pushing. Do not merge to the main line on your own. The user merges after confirming the feature on their own machine, or asks you to.
+5. Publish. If the project's docs describe publishing for review, such as a `review/<slug>` branch with a manifest and the host's test results, publish the feature that way now. Sessions on the user's machine and remote sessions publish the same way: commit on `feature/<slug>`, then push it to the review branch with `git push origin feature/<slug>:review/<slug>`. **Status:** ready for review, once the manifest is written and in the commit you publish. Name the publisher in the manifest where the format allows it: local or remote, and the session's name or ID. If the review branch already belongs to another session, use a slug of your own rather than force-pushing. Do not merge to the main line on your own. The user merges after confirming the feature on their own machine, or asks you to.
 
 ## 6. Accepted
 
+**Local approval test.** Once the unit and end-to-end tests pass, the user tries the feature on their own machine before anything is merged. Have a running version ready for them where you can, with a few short steps to follow. On a cloud computer, publish it for review and give the steps to run it locally. Merge nothing until they approve what they tried.
+
 Give the user a short message: a link they can click to open the acceptance document, the review branch if it was published, the command or steps to try the feature, the decisions worth a look, and what needs their judgment.
 
-List every point of their feedback in the acceptance document, deal with all of them, rerun the affected gates and present it again. Use the exact values they give. If they say a problem is still there, it is: look at the same screen or page they are looking at, and do not report it fixed until you have seen it fixed there. Reversing a decision is a normal change. Only their explicit acceptance passes this gate. Tests, screenshots and silence do not, and a check they have not done is never recorded as done.
+List every point of their feedback in the acceptance document, deal with all of them, rerun the affected gates and present it again. Use the exact values they give. If they say a problem is still there, it is: look at the same screen or page they are looking at, and do not report it fixed until you have seen it fixed there. Reversing a decision is a normal change. Only their explicit acceptance passes this gate, and asking you to merge after trying it is acceptance. Tests, screenshots and silence do not, and a check they have not done is never recorded as done.
 
-If the user's notes arrive in the feature folder, such as `playtest-notes.md` sent from a review dashboard, treat each new note as feedback in the same way.
+If the user's notes arrive in the feature folder, such as `playtest-notes.md` sent from a review dashboard, treat each new note as feedback in the same way. **Status:** building while you work on feedback, and ready for review when the new round is published.
 
-Then record the acceptance and date in the document and in `docs/tracking.md`. Commit, merge or push only when the user or the project's instructions say so. Publishing for review in gate 5 is such an instruction where the project's docs describe it. Merging to the main line stays with the user, unless they ask you to merge.
+Then record the acceptance and date in the document. Commit, merge or push only when the user or the project's instructions say so. Publishing for review in gate 5 is such an instruction where the project's docs describe it. Merging to the main line stays with the user, unless they ask you to merge.
 
-**Merging.** Whoever merges first sets the feature to **merged** in `docs/tracking.md` on the branch, with the date and a link to its folder, so the merge carries it and past features are found in the docs rather than in old branches. Merge the way the project's docs say, using the merge description from gate 5.
+**Merging.** With a status command, a merged feature shows as done by itself. Without one, set the **Status** to done on the branch first, with the date and a link to its folder. Merge the way the project's docs say, using the merge description from gate 5.
 
 **After merge.** Once the user agrees, delete the review branch and the feature branch, but only when every commit on them is on the main line: use `git branch -d`, never `-D`, and ask the user if that check fails, for example after a squash merge. A review dashboard cleans up its own copy.

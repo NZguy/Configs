@@ -9,7 +9,7 @@ Skills, agent roles and (later) a small server for turning ideas into approved, 
 One orchestrator (you and Opus) hands small pieces of work to Sonnet and Haiku agents.
 
 ```
-orchestrate            breaks up big ideas, briefs agents, keeps tracking true
+orchestrate            breaks up big ideas, briefs agents, keeps feature statuses true
   feature-design       research, interview, codebase, HTML design, review -> you approve
   feature-delivery     build, tests, demo run, review, documentation      -> you accept
 
