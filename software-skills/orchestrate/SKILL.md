@@ -40,14 +40,14 @@ Every feature goes through the same stages, and each has a gate. `feature-design
 
 | Stage | Document | Gate |
 | --- | --- | --- |
-| Brief | `docs/features/<slug>/brief.md` | The user agrees it, after research and the interview |
+| Brief | `docs/features/<slug>/brief.md` | The interview has settled every rule. It is a record for agents, and the user is not asked to review it |
 | Design | `docs/features/<slug>/design.html` | An independent review passes, and the user approves it |
 | Delivery | `docs/features/<slug>/acceptance.html` | Tests, the end-to-end or demo run, review and documentation all pass |
 | Acceptance | the same document | The user tries it and accepts it |
 
 Between approval and acceptance, keep the work moving without asking whether to continue. When a delivery agent returns:
 
-1. Open the acceptance document and compare it with the diff. Rerun the main check, because an agent's report is not proof.
+1. Open the acceptance document and compare it with the diff. Look at the test output and screenshots yourself, because an agent's report is not proof.
 2. If a gate is not met or an item remains, send it back with what is missing. If its independent review did not happen, start a `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Use a bigger model only after that.
 4. When gates 1 to 5 hold, present it to the user.

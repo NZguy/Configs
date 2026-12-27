@@ -15,9 +15,9 @@ Work through these in order. Each gate has to be true, with evidence, before the
 
 | Gate | True when |
 | --- | --- |
-| **1. Ready** | The design is approved, every criterion is mapped to work and a check, and existing tests pass |
-| **2. Built** | Every in-scope item works, and new and existing unit tests pass |
-| **3. Proven** | The end-to-end run the design names passes, and it exercises the feature and asserts its effect |
+| **1. Ready** | The design is approved, and every criterion is mapped to work and a check |
+| **2. Built** | Every in-scope item is built, with its tests written |
+| **3. Proven** | The quick test suite and the feature's new tests pass, and the end-to-end run the design names exercises the feature and asserts its effect |
 | **4. Reviewed** | You have looked at the evidence, an independent review has run, and no confirmed finding breaks a criterion |
 | **5. Documented** | The acceptance document and every affected project document are true |
 | **6. Accepted** | The user has tried it and said they accept it |
@@ -44,8 +44,7 @@ Remove an item from the remaining list only when it is finished. If the user agr
 1. Read the design, the project's `AGENTS.md` or `CLAUDE.md`, and its test documentation. If the design is not approved, return to the user.
 2. Compare the design with the current code and Git state. Leave unrelated uncommitted work alone. Create a `feature/<slug>` branch if you are not on one.
 3. For each criterion, write down the work that delivers it, the check that proves it, the actions that check performs and what it asserts.
-4. Run the existing tests, so later failures can be told apart from old ones.
-5. Set the feature to **in progress** in `docs/tracking.md`.
+4. Set the feature to **in progress** in `docs/tracking.md`.
 
 ## 2. Built
 
@@ -59,9 +58,8 @@ When the design leaves something open or turns out not to fit, compare two or th
 ## 3. Proven
 
 1. Write or extend the end-to-end check the design names. It uses the feature the way a person would, through real input, and asserts the result a person would see.
-2. Run it with the related tests. Skip long suites the project reserves for special occasions.
+2. Test once the feature is complete: the project's quick suite and the feature's new tests. Wider regression runs are the user's call.
 3. Read the output. A run that did not finish, logged new errors, or passed without exercising the feature does not count, even if it reports success. Find the cause of a failure from logs, state or a screenshot before changing anything, and report one that passes only on a rerun as intermittent.
-4. Before trusting a new check, confirm that it fails when the behavior is broken.
 
 ## 4. Reviewed
 

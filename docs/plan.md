@@ -107,3 +107,5 @@ One row per feature or small change: what was run, whether the build passed firs
 | Date | Work | Passed first time | Escalations | Lesson |
 | --- | --- | --- | --- | --- |
 | 2026-12-26 | `feature-design` trial on a made-up active reload, using part of the game's code. Opening interview, then the document, by separate Sonnet agents | Yes, for both | None | Read the project's design doc before researching. Settle a value for every rule in the interview. Show open questions at the top of the page |
+| 2026-12-26 | First real use of `feature-design`, on "Player can lose" in the game | Interview worked | None | The user was asked to approve `brief.md` and took it for the design. The first document they review is now the HTML page in Plannotator, and the brief is a record for agents |
+| 2026-12-26 | First real use of `feature-delivery`, on "Player can lose" in the game | In progress | None | The user found a baseline test run, tests after each step, and breaking code to prove a check fails to be wasted tokens. Tests now run only when the feature is complete: the quick suite and the feature's new tests. The user decides when to run wider regression checks |

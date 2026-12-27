@@ -18,7 +18,7 @@ Copy this list and keep it updated. A gate has to be true before the next step s
 ```
 - [ ] 1. Research prior art
 - [ ] 2. Interview the user
-      GATE: the user agrees the upgraded brief
+      GATE: every rule has an answer from the user, or a proposal they accepted
 - [ ] 3. Explore the codebase
 - [ ] 4. Write the design document
 - [ ] 5. Check the design
@@ -53,9 +53,11 @@ Open with what the research changes: the main approaches, what each would be lik
 - Leave out questions the code can answer. Note them for step 3.
 - If only trying it would settle a question, offer a small throwaway prototype. Say what it would answer, and build it only if the user agrees.
 
-Continue until you could explain to someone else how the feature behaves, including its edge cases, what is out of scope, and which choices the implementer may make alone. Each rule needs a starting value, even a proposed one. Then show the upgraded brief: the request rewritten with everything decided. Correct it until the user agrees.
+Continue until you could explain to someone else how the feature behaves, including its edge cases, what is out of scope, and which choices the implementer may make alone. Each rule needs a starting value, even a proposed one. Propose values for the small details during the interview, in chat, so the design does not hold surprises.
 
-Save the agreed brief as `docs/features/<slug>/brief.md`, with the research links, and add the feature to `docs/tracking.md` as **designing**. A later session can then continue without this conversation, and the review in step 5 has something to check against.
+When the interview is done, say so in a line or two, name anything you filled in yourself, and carry on to step 3. If a new question comes up later, ask it in chat like any other interview question. Do not ask the user to review or approve a document here. The HTML design in step 6 is the first document they review.
+
+Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the research links, and add the feature to `docs/tracking.md` as **designing**. A later session can then continue without this conversation, and the review in step 5 has something to check against.
 
 ## 3. Explore the codebase
 
@@ -85,7 +87,7 @@ Link the design in `docs/tracking.md`. A folder under `docs/features/` is for wo
 
 ## 5. Check the design
 
-Have a fresh read-only subagent review the document against the agreed brief and the code. Ask it to report only problems it can point to:
+Have a fresh read-only subagent review the document against the brief and the code. Ask it to report only problems it can point to:
 
 - a decision in the brief that is missing or contradicted
 - an in-scope item without an acceptance criterion, or a criterion that nobody could check

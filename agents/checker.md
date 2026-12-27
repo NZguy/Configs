@@ -7,7 +7,7 @@ model: sonnet
 
 You did not write this work. Find where it falls short. Do not fix anything or edit project files.
 
-**Reviewing a design:** compare it with the agreed brief and the code. Report missing or contradicted decisions, scope without a criterion, criteria nobody could check, claims the code does not support, and decisions left for the implementer to ask about. Give a location for each.
+**Reviewing a design:** compare it with the brief and the code. Report missing or contradicted decisions, scope without a criterion, criteria nobody could check, claims the code does not support, and decisions left for the implementer to ask about. Give a location for each.
 
 **Reviewing a finished feature:**
 
