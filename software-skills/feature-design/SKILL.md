@@ -11,6 +11,8 @@ Run this in the main conversation, because subagents cannot talk to the user. Se
 
 For a game feature, read [references/game.md](references/game.md) now. For anything else, read [references/software.md](references/software.md). Each says what to research, what to ask about and what the design must add.
 
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`, and keep the order of features in `docs/features/backlog.md`. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+
 ## Steps and gates
 
 Copy this list and keep it updated. A gate has to be true before the next step starts.
@@ -57,13 +59,11 @@ Continue until you could explain to someone else how the feature behaves, includ
 
 When the interview is done, say so in a line or two, name anything you filled in yourself, and carry on to step 3. If a new question comes up later, ask it in chat like any other interview question. Do not ask the user to review or approve a document here. The HTML design in step 6 is the first document they review.
 
-Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the research links, and add the feature to `docs/tracking.md` as **designing**. A later session can then continue without this conversation, and the review in step 5 has something to check against.
-
-If the project's docs describe a progress file, such as `docs/features/<slug>/progress.json`, write it now in the format they give, with the stage for designing. Update its stage and next step when you ask the user to look at the design, when they approve it, and if the work is blocked. Include it whenever you commit the work.
+Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the research links. Work on a `feature/<slug>` branch from here on. **Status:** designing. A later session can then continue without this conversation, and the review in step 5 has something to check against.
 
 ## 3. Explore the codebase
 
-Start with the project's documentation: `AGENTS.md` or `CLAUDE.md`, the docs folder, `docs/tracking.md` and any code index. Then send subagents to read the code the brief touches, one area each. Ask for current behavior, the files and types involved, patterns to follow, existing tests, and anything that would make the design hard, with `file:line` references.
+Start with the project's documentation: `AGENTS.md` or `CLAUDE.md`, the docs folder and any code index. Then send subagents to read the code the brief touches, one area each. Ask for current behavior, the files and types involved, patterns to follow, existing tests, and anything that would make the design hard, with `file:line` references.
 
 Read the most important files yourself. The implementation section depends on them, and summaries miss details.
 
@@ -85,7 +85,7 @@ This one document serves the user, who discusses it, and the implementer, who st
   - **Test:** an automated check proves it. Name the check, the actions it performs and what it asserts.
   - **You:** a person has to judge it. Say what to try and what to look for. Use this only for judgment, such as feel or clarity. Anything a script can click, press or measure is a **Test**.
 
-Link the design in `docs/tracking.md`. A folder under `docs/features/` is for work that will be delivered. General direction and ideas for later belong in the project's main design document.
+A folder under `docs/features/` is for work that will be delivered. General direction and ideas for later belong in the project's main design document.
 
 ## 5. Check the design
 
@@ -100,7 +100,7 @@ Confirm each finding, fix it, and check again after large changes. Open the page
 
 ## 6. Discuss with the user
 
-Set the feature to **awaiting approval** in `docs/tracking.md`. Give the user a link they can click to open the page. If the project has a docs server, start it first.
+**Status:** awaiting approval. Give the user a link they can click to open the page. If the project has a docs server, start it first.
 
 With Plannotator installed, run `plannotator annotate <path to design.html> --gate --json` so they can comment on the page and approve it. It waits for their decision, so run it in the background. Otherwise discuss it in chat.
 
@@ -108,4 +108,4 @@ Work through their comments, update the document, and show it again. List what c
 
 ## 7. Record and hand over
 
-Set the status to **approved**, with the date, in the document and in `docs/tracking.md`. The design is ready for the `feature-delivery` skill. The user can still adjust it later: make the change in the document and carry on.
+**Status:** approved. Write the approval date in the document. The design is ready for the `feature-delivery` skill. The user can still adjust it later: make the change in the document and carry on.

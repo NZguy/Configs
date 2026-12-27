@@ -7,7 +7,9 @@ description: Runs feature work with the user from idea to accepted result, holdi
 
 Hold the whole picture, talk to the user, and hand the rest to smaller agents. Their long reading and test output stays out of this conversation, and only short summaries come back.
 
-At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and `docs/tracking.md`, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again.
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`, and keep the order of features in `docs/features/backlog.md`. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+
+At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again.
 
 ## Who does what
 
@@ -32,7 +34,7 @@ A request the user has already sized as one feature goes straight to `feature-de
 1. Agree the goal and what is out of scope. For a new game or major mode, read [references/new-game.md](references/new-game.md) first.
 2. Split it into features the user could each try without the later ones.
 3. Put the riskiest assumption first, inside the thinnest version that works.
-4. Save the order in `docs/features/backlog.md`, one line per feature, and design only the first. What is learned building it usually changes the rest.
+4. Save the order where the project keeps it, such as `docs/roadmap.json`, one line per feature, and design only the first. What is learned building it usually changes the rest.
 
 ## The path of a feature
 
@@ -51,7 +53,7 @@ Between approval and acceptance, keep the work moving without asking whether to 
 2. If a gate is not met or an item remains, send it back with what is missing. If its independent review did not happen, start a `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Use a bigger model only after that.
 4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, then give its name. The user merges, or asks you to.
-5. After a merge, check that `docs/tracking.md` shows the feature as merged with a link to its folder. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
+5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
 
 ## Game milestones
 
@@ -59,6 +61,6 @@ When a set of accepted features makes a version worth keeping, ask whether to ma
 
 ## Tracking
 
-Keep `docs/tracking.md` true after every step: each open feature with its status, a link to its folder and the next action. Statuses are **designing**, **awaiting approval**, **approved**, **in progress**, **ready for review**, **accepted**, and **blocked** with the reason. Keep unfinished items and future work visible until they are done or the user drops them.
+List the statuses at the start and after each merge, and correct any that are wrong. Stages are **planned**, **designing**, **awaiting approval**, **approved**, **building**, **ready for review** and **done**. **Blocked**, with the reason, is a mark on top of a stage. **Status:** parked or dropped, with the reason, when the user decides to stop a feature. Keep unfinished items and future work visible until they are done or the user drops them.
 
 Before pausing, write down anything decided in chat that is not in a file yet.
