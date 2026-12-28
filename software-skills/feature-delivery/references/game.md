@@ -2,7 +2,7 @@
 
 ## The demo slice
 
-The feature is done when it can be played in its demo slice. Build the slice in the same change as the feature, following the design's route, pacing and placement. It has to work in a normal build, reached the way the design describes.
+For a game, the demo slice is a demo level with the feature ready to use, and the feature is done when it can be played there, unless the design records that it needs none. Build the slice in the same change as the feature, following the design's route, pacing and placement. It has to work in a normal build, reached the way the design describes.
 
 ## Gate 3: the demo run
 
@@ -33,4 +33,4 @@ In the acceptance document, give both ways to see it:
 
 - the command that plays the demo run
 - the steps to play it by hand, from starting the game to the end of the route, with what to notice on the way
-- how to start the game straight in the slice, such as a start room or command-line option, if the project has one. A review dashboard uses it to offer Play demo slice
+- how to start the game straight in the slice, such as a start room or command-line option. Every review needs this. If the project has no way yet, add the smallest one to the design as an in-scope item, and build it with the slice in gate 2. A review dashboard uses it to offer Play demo slice

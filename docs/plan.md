@@ -1,6 +1,6 @@
 # Plan
 
-For anyone, person or agent, picking up this project. Last updated 2026-12-26.
+For anyone, person or agent, picking up this project. Last updated 2026-12-28.
 
 ## Goal
 
@@ -70,10 +70,20 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-26 | The repository is `config`, with the skills in `software-skills` | `config/skills`, or a repository named after the skills | User preference. `config` can hold other kinds of settings later |
 | 2026-12-27 | Each feature's acceptance page opens with What changed and ends with a merge description; after merge, tracking marks it merged and its branches are deleted with the user's OK | Keeping merged branches as the record, or a separate changelog | User: the dashboard shouldn't fill up, and past features should be read in the docs viewer, not the branch list |
 | 2026-12-27 | Finished features are published to a `review/<slug>` branch with a manifest, by local and remote sessions alike. The user reviews them on their own machine and merges | Agents merging after their own gates, or CI builds | User rule: the main line only gets work confirmed locally with integs and a live playtest. Shoot n Scroll's Remote builds dashboard reads these branches |
+| 2026-12-28 | Every review comes with an integration test the user runs on their machine, and a demo slice that lands them in the change unless the user decided while designing that it isn't needed. Core skills describe both in terms that fit any software, and game detail stays in `references/game.md` | Steps to try it by hand only; a fixed exception for art or data-only changes | User: without both, they can't tell what to evaluate. The designer decides case by case, and the process is meant for all kinds of software |
+| 2026-12-28 | Merge the main line into a feature branch, and rebase only a branch with no merge commits that hasn't been pushed for review; docs-only changes outside a feature go straight to the main line when a commit is wanted | Always rebasing; a branch and review for every change | User preference from the Shoot n Scroll work. A rebase flattens earlier merges and repeats their conflicts, and backlog edits don't need a review |
+| 2026-12-28 | The backlog is epics and features in `docs/roadmap.json`, with a page per epic in `docs/epics/`, and one feature at a time goes to full design | `docs/features/backlog.md` as a flat list | Shoot n Scroll outgrew a flat list. Epics keep related ideas together, and designing only the next feature keeps design effort on work about to happen |
+
+## Ideas for the review server
+
+The review dashboard lives in Shoot n Scroll for now and is meant to become a generic local server here later. Ideas the user has raised, not yet designed:
+
+- **Phone-friendly reviews.** The user is often away from the desktop. Each review could carry a few screenshots and a short page that reads well on a phone, so a review can start before they sit down to play it.
+- **Budget and usage tracking.** Show what the agents' work is costing against a weekly allowance, check it at each delivery gate, and suggest a clean stopping point before the limit, with fewer helpers at once when it runs low.
 
 ## Open questions
 
-- The Git process beyond one branch per feature: who commits, and how branches are merged. Parallel slices and unattended work need agents to commit on feature branches.
+- The Git process beyond one branch per feature: who commits, and how branches are merged. Partly settled on 2026-12-28: see Decisions. Parallel slices and unattended work need agents to commit on feature branches.
 
 ## Shoot n Scroll doc conflicts
 
@@ -108,6 +118,7 @@ One row per feature or small change: what was run, whether the build passed firs
 
 | Date | Work | Passed first time | Escalations | Lesson |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | Two days of Shoot n Scroll features in Duet cloud tasks (art passes, inventory, procedural city) | Not recorded per feature | None | The user couldn't tell what to evaluate in a review without a test to run and a way straight in, so every review now names an integration test and a demo slice. Branch hygiene and the epic backlog written into the skills |
 | 2026-12-27 | Shoot n Scroll's Remote builds dashboard, run through `feature-design` and `feature-delivery` in a Duet cloud task | Design yes; delivery needed two review rounds (10 findings, mostly ways unpushed work could be lost) | None | Report each gate as it passes, and name what is running before any step over a minute, because the user can't see a remote box. Added the publish-for-review step and dashboard notes to the skills |
 | 2026-12-27 | Same dashboard, after merge | The skills said nothing about the merge description or the branch after merge | None | Added What changed, the merge description and an after-merge step, so the docs keep the record and branches can go |
 | 2026-12-27 | Same dashboard, before merge | The user asked how it tells local and remote sessions apart; it couldn't | None | Publishing now names the publisher (local or remote, plus session name or ID), and a second session on the same feature uses its own slug instead of force-pushing |

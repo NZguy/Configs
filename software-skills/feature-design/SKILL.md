@@ -11,7 +11,7 @@ Run this in the main conversation, because subagents cannot talk to the user. Se
 
 For a game feature, read [references/game.md](references/game.md) now. For anything else, read [references/software.md](references/software.md). Each says what to research, what to ask about and what the design must add.
 
-**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`, and keep the order of features in `docs/features/backlog.md`. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
 ## Steps and gates
 
@@ -82,11 +82,12 @@ This one document serves the user, who discusses it, and the implementer, who st
 - Record each decision from the interview with the option not taken.
 - In the implementation section, name real files, types and values, the order of work, dependencies, risks and the tests to add. Give the commit it was checked against, and any uncommitted work it relies on.
 - Prefer parts that other features can reuse, built on what the project already has, over one-off code or assets.
+- Name the integration test the user will run on their machine, and the demo slice: a runnable entry point that lands them in the change. A demo slice is the default for every feature. If the user decides in the interview that this one needs none, record that decision with the reason. `feature-delivery` publishes both for review.
 - Give each acceptance criterion an ID and one observable result, and mark who checks it:
   - **Test:** an automated check proves it. Name the check, the actions it performs and what it asserts.
   - **You:** a person has to judge it. Say what to try and what to look for. Use this only for judgment, such as feel or clarity. Anything a script can click, press or measure is a **Test**.
 
-A folder under `docs/features/` is for work that will be delivered. General direction and ideas for later belong in the project's main design document.
+A folder under `docs/features/` is for work that will be delivered. Ideas for later go in the backlog, as one line under their epic, and general direction in the project's main design document.
 
 ## 5. Check the design
 

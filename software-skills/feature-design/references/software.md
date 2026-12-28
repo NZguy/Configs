@@ -20,4 +20,6 @@ Cover the ones that matter for this feature:
 
 **End-to-end check.** Name the integration test that uses the feature the way its user will, through the real interface. List what it does and what it asserts. It is the feature's definition of done.
 
+**Demo slice.** Name the entry point that lands the reviewer in the change: a command with arguments, a URL, a fixture or sample data. Say what they should see there. Skip it only if the user decided in the interview that it isn't needed.
+
 **Acceptance criteria.** Include at least one **Test** criterion for that check, and any others the user asks for.
