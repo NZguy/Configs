@@ -28,6 +28,7 @@ retro                  what past sessions show is worth changing, when you ask
 | Path | What it is |
 | --- | --- |
 | `docs/plan.md` | Start here: goals, decisions, phases, current status, open questions |
+| `docs/roadmap.json`, `docs/epics/` | The infrastructure roadmap: dashboard, sessions, phone and work queue. Each game keeps its own |
 | `docs/pstack-selection.md` | What was taken from pstack, tstack, other packs and the earlier skills, and what was left out |
 | `docs/work-setup.md` | Note on adapting the skills for professional work |
 | `docs/writing-skills.md` | Checklist for skills, from the official guidance |

@@ -79,10 +79,11 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-28 | Keep one independent review per feature | Skipping it for lower-risk changes | Reviews were about 6% of measured usage and found problems that would have lost work |
 | 2026-12-28 | Agents commit locally on feature branches as gates pass, parts work and feedback rounds finish. Pushes to the main line and merges still wait for the user | Committing only when asked | User decision. The retro found a feature with 67 uncommitted files and no commits after its first part was approved |
 | 2026-12-28 | Where a project has a report command, the conversation the user talks to sends one note for each published round: what is different, what to look at first, and what the user needs to do. A block is worded as a question with a recommendation, and is cleared once answered | Progress notes, or a note from each agent | User: reports should shape what agents tell them, without agents reporting all the time. The status already shows stages and gates |
+| 2026-12-28 | The infrastructure roadmap is kept here, in `docs/roadmap.json` and `docs/epics/`: the dashboard, sessions, phone and work queue. Shoot n Scroll keeps the game's. Its dashboard shows both. The order now leads to working away from the PC | One roadmap in the game's repository; moving the dashboard's code here now | User decision. The tooling is meant for more projects than the game. The code moves when a second project needs it |
 
 ## Ideas for the review server
 
-The review dashboard lives in Shoot n Scroll for now and is meant to become a generic local server here later. Ideas the user has raised, not yet designed:
+The review dashboard's code lives in Shoot n Scroll for now and is meant to become a generic local server here later. Its plan is in [roadmap.json](roadmap.json), with [the order of work](epics/work-queue.md#the-order-across-the-tooling-epics). Other ideas the user has raised, not yet designed:
 
 - **Phone-friendly reviews.** The user is often away from the desktop. Each review could carry a few screenshots and a short page that reads well on a phone, so a review can start before they sit down to play it.
 - **Budget and usage tracking.** Show what the agents' work is costing against a weekly allowance, check it at each delivery gate, and suggest a clean stopping point before the limit, with fewer helpers at once when it runs low.

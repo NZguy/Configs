@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "epics": [
+    {
+      "id": "agent-sessions", "title": "Every session in the dashboard", "page": "docs/epics/agent-sessions.md",
+      "features": [
+        {"slug": "live-agent-status", "title": "Live agent status", "summary": "Every session on this PC in one list: its feature, and whether it is working, waiting for you or idle"},
+        {"slug": "read-session", "title": "Read a session", "summary": "Follow any session's conversation in the dashboard as it happens"},
+        {"slug": "message-session", "title": "Write to a session", "summary": "Send a message to any running session from the dashboard"},
+        {"slug": "answer-session", "title": "Answer questions and approvals", "summary": "When a session asks something or needs permission, answer it in the dashboard"},
+        {"slug": "start-session", "title": "Start a session from the dashboard", "summary": "Start new work, such as building an approved feature, and talk to it from the page"}
+      ]
+    },
+    {
+      "id": "phone-view", "title": "Dashboard on your phone", "page": "docs/epics/phone-view.md",
+      "features": [
+        {"slug": "phone-access", "title": "Private access from the phone", "summary": "Open the dashboard on your phone, at home or away. No other phone or person can. View only"},
+        {"slug": "phone-pages", "title": "Phone pages", "summary": "The board, each feature and its pages on a small screen, with an icon on the home screen"},
+        {"slug": "phone-actions", "title": "Chat, answer and queue from the phone", "summary": "Read and write to any session, answer what is blocked, and queue the next feature"},
+        {"slug": "closed-page-alerts", "title": "Alerts on the phone", "summary": "Know when work is ready for review or blocked, with no page open"},
+        {"slug": "session-updates", "title": "Session updates with screenshots", "summary": "A feed for each branch: what changed, what is next, and pictures"}
+      ]
+    },
+    {
+      "id": "work-queue", "title": "Work queue and database", "page": "docs/epics/work-queue.md",
+      "features": [
+        {"slug": "status-database", "title": "The database and its API", "summary": "One SQL database with every feature, its status, sessions and commits, behind a simple API. One command reports to it"},
+        {"slug": "whats-new", "title": "What's new and history pages", "summary": "What got blocked or finished since your last visit, and the full history of any feature with its sessions, commits and pictures"},
+        {"slug": "agents-use-database", "title": "Agents use the database", "summary": "The skills, commands or hooks report to the database, so the roadmap and status files are no longer needed"},
+        {"slug": "queue-claims", "title": "Queue, claims and a blocked list", "summary": "Queue the features you mark ready. One agent claims each, and questions for you wait on a blocked list while other work goes on"},
+        {"slug": "work-board", "title": "A Kanban board", "summary": "All work by stage on a board in the dashboard, with planned work dragged into order"},
+        {"slug": "queue-worker", "title": "A worker that keeps going", "summary": "A skill on a schedule takes the next queued feature to ready for review, or blocks it with a question, then takes the next"},
+        {"slug": "parallel-workers", "title": "Several workers at once", "summary": "More than one feature at a time, each in its own folder, with a limit on how many"},
+        {"slug": "cloud-reports", "title": "Reports from cloud agents", "summary": "Notes and pictures from an agent on another computer reach the same timeline"}
+      ]
+    },
+    {
+      "id": "builds-dashboard", "title": "Builds dashboard", "page": "docs/epics/builds-dashboard.md",
+      "features": [
+        {"slug": "review-dashboard", "title": "Remote builds review dashboard", "summary": "Pull, build, test and play review branches, and send notes"},
+        {"slug": "merged-branches", "title": "Merged review branches", "summary": "Merged branches are marked, with one step to clean them up"},
+        {"slug": "local-builds", "title": "Local builds in the dashboard", "summary": "Work on this PC in the list. Finished features stay, with documents, tests and demo slice"},
+        {"slug": "feature-status", "title": "One status for every feature", "summary": "One status from planned to done, set with one command, and this roadmap"},
+        {"slug": "review-in-place", "title": "Review work that is already here", "summary": "A published feature that is already built on this PC can be tested and played from its row, without Pull and build first"},
+        {"slug": "branch-folders", "title": "Folders and clean up", "summary": "Every copy of the project on this PC, with its branch and session, a warning when two clash, and one step to clear finished ones"},
+        {"slug": "clash-warnings", "title": "Clash warnings", "summary": "Each feature shows how far it is behind main, and which other features change the same files"},
+        {"slug": "play-reviews", "title": "Play reviews", "summary": "Your review after a play session, kept with the feature it is about, so agents can act on it and you can compare rounds"},
+        {"slug": "go-server", "title": "The server in Go", "summary": "The same dashboard and API as one program file, easier to use for another project"},
+        {"slug": "test-categories", "title": "Finer test categories", "summary": "Run named tests knows what each test covers, not only its suite"},
+        {"slug": "squash-merges", "title": "Squash and rebase merges shown as Done", "summary": "A branch merged that way leaves Ready for review"},
+        {"slug": "other-projects", "title": "A version for other projects", "summary": "The dashboard, kept in Configs, for a second project"}
+      ]
+    }
+  ]
+}
