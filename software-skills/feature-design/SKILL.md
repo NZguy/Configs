@@ -7,7 +7,7 @@ description: Designs a feature with the user, from rough request to approved HTM
 
 Turn a rough feature request into a design the user has shaped and approved. The request is a starting point: research shows what is possible, and the interview turns that into decisions. Write no production code here.
 
-Run this in the main conversation, because subagents cannot talk to the user. Send research and code reading to small, cheap subagents (Haiku, or Sonnet where judgment is needed). Give each one a narrow scope, and have it return a short summary with sources, so this conversation keeps room for the decisions. If subagents are not available, do the work here and keep only the findings.
+Run the interview and the discussion in the main conversation, because subagents cannot talk to the user. The user has asked for the rest to go to small, cheap agents, so start them without asking: `scout` (Haiku) for research and finding things in the code, and `designer` (Sonnet) for steps 3 and 4. Give each one a narrow scope and have it return a short summary with sources, so this conversation keeps room for the decisions. If you cannot start agents, tell the user and ask before doing that work here.
 
 For a game feature, read [references/game.md](references/game.md) now. For anything else, read [references/software.md](references/software.md). Each says what to research, what to ask about and what the design must add.
 
@@ -53,7 +53,8 @@ Open with what the research changes: the main approaches, what each would be lik
 - Build on each answer. Follow up when it opens a new question, and say so when it conflicts with an earlier one.
 - Challenge an idea that seems likely to disappoint, and suggest what would work better.
 - Leave out questions the code can answer. Note them for step 3.
-- If only trying it would settle a question, offer a small throwaway prototype. Say what it would answer, and build it only if the user agrees.
+- If only trying it would settle a question, offer a small throwaway prototype. Say what it would answer, and have a `builder` build it only if the user agrees.
+- **Mockup boards for anything visual.** Before designing art, interface, rooms or levels, have a `designer` agent make a board of two or three labelled options (A, B, C), drawn at game scale with the project's own sprites where they exist, and have the user pick or mix them. The boards and the choice go in the design.
 
 Continue until you could explain to someone else how the feature behaves, including its edge cases, what is out of scope, and which choices the implementer may make alone. Each rule needs a starting value, even a proposed one. Propose values for the small details during the interview, in chat, so the design does not hold surprises.
 
@@ -63,11 +64,13 @@ Save what was decided as `docs/features/<slug>/brief.md`, as a working record fo
 
 ## 3. Explore the codebase
 
-Start with the project's documentation: `AGENTS.md` or `CLAUDE.md`, the docs folder and any code index. Then send subagents to read the code the brief touches, one area each. Ask for current behavior, the files and types involved, patterns to follow, existing tests, and anything that would make the design hard, with `file:line` references.
+Hand steps 3 and 4 to one `designer` agent, with the path to the brief and any preference of the user's that applies. If you are that agent, carry on from here.
 
-Read the most important files yourself. The implementation section depends on them, and summaries miss details.
+Start with the project's documentation: `AGENTS.md` or `CLAUDE.md`, the docs folder and any code index. Then read the code the brief touches, or send a `scout` to each area when there are several. Find the current behavior, the files and types involved, patterns to follow, existing tests, and anything that would make the design hard, with `file:line` references.
 
-If the code makes a decision expensive or impossible, take it back to the user with alternatives before writing. If they are not available, write the design around your recommendation and list the question at the top of the page.
+The designer reads the most important files itself. The implementation section depends on them, and summaries miss details.
+
+If the code makes a decision expensive or impossible, write the design around the best alternative, list the question at the top of the page, and report it. The main conversation takes it to the user.
 
 ## 4. Write the design document
 
@@ -79,7 +82,6 @@ This one document serves the user, who discusses it, and the implementer, who st
 - Fill in the Goals table with each goal the user stated, in their words, and the part of the design that meets it. Mark a goal that is only partly met or left for later, and say so in chat when you present the design. When the user changes direction, update the table first, then check that the rest still serves it.
 - Draw flows, states, layouts and how parts connect as diagrams built from HTML and CSS. Use text for the reasoning.
 - Show the real thing where it helps: the project's own sprites, screenshots or screens.
-- **Mockup boards for anything visual.** Before designing art, interface, rooms or levels, make a board of two or three labelled options (A, B, C), drawn at game scale with the project's own sprites where they exist, and have the user pick or mix them in the interview. Put the boards and the choice in the design.
 - Record each decision from the interview with the option not taken.
 - In the implementation section, name real files, types and values, the order of work, dependencies, risks and the tests to add. Give the commit it was checked against, and any uncommitted work it relies on.
 - Prefer parts that other features can reuse, built on what the project already has, over one-off code or assets.
@@ -92,7 +94,7 @@ A folder under `docs/features/` is for work that will be delivered. Ideas for la
 
 ## 5. Check the design
 
-Have a fresh read-only subagent review the document against the brief and the code. Ask it to report only problems it can point to:
+Have a fresh `checker` agent review the document against the brief and the code. Ask it to report only problems it can point to:
 
 - a goal the user stated that the design does not meet and does not say so, or work that serves none of the goals
 - a decision in the brief that is missing or contradicted
@@ -100,7 +102,7 @@ Have a fresh read-only subagent review the document against the brief and the co
 - a file, type, value or claim about current behavior that the code does not support
 - a decision the implementer would have to come back and ask about
 
-Confirm each finding, fix it, and check again after large changes. Open the page and look at it: no template text left, diagrams readable, nothing cut off.
+Confirm each finding, have the designer fix it, and check again after large changes. Open the page and look at it: no template text left, diagrams readable, nothing cut off.
 
 ## 6. Discuss with the user
 
@@ -110,7 +112,7 @@ On a remote computer the user can't open a local server, and an HTML file sent a
 
 With Plannotator installed, run `plannotator annotate <path to design.html> --gate --json` so they can comment on the page and approve it. It waits for their decision, so run it in the background. Otherwise discuss it in chat.
 
-Work through their comments, update the document, and show it again. List what changed in chat and in the page's "Changed since the last review" section, with a link to each place, so the user does not have to reread it all. Continue until they approve. A closed review or a set of comments is not approval.
+Work through their comments, have a `designer` update the document, and show it again. List what changed in chat and in the page's "Changed since the last review" section, with a link to each place, so the user does not have to reread it all. Continue until they approve. A closed review or a set of comments is not approval.
 
 ## 7. Record and hand over
 

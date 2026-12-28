@@ -9,7 +9,9 @@ Take an approved design all the way to something the user can try and accept. Th
 
 For a game feature, read [references/game.md](references/game.md) before starting.
 
-If you are the conversation the user talks to, hand the building to a `builder` agent where you can start one, and take the role `orchestrate` describes. A long conversation is the most expensive place to build and test.
+**Who builds.** If you are the conversation the user talks to, do not write the code or run the tests. The user has asked for this work to go to `builder` agents, so start them without asking, and manage them as `orchestrate` describes under Building in parts. If you cannot start agents, tell the user and ask before building here.
+
+**If your brief names one part of the feature,** do gate 1 first if the acceptance document does not exist yet. Then build only that part with its tests, and check that the project compiles and those tests pass. Leave the other suites and the end-to-end run to the builder that finishes the feature. Commit, update what is done and what remains in the acceptance document, and return.
 
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
@@ -38,7 +40,7 @@ Work through these in order. Each gate has to be true, with evidence, before the
 
 Carry on through gates 1 to 5 without asking whether to continue. The approval of the design covers this work. Stop only when no option lets it continue, then set the **Status** to blocked with the reason, and record the blocker, your recommendation and the next step.
 
-If you are a subagent, stop after gate 5 and return your report. Whoever sent you presents the feature to the user.
+If you are a subagent, stop where your brief says, or after gate 5, and return your report. Whoever sent you presents the feature to the user.
 
 ## The acceptance document
 
@@ -65,7 +67,7 @@ Remove an item from the remaining list only when it is finished. If the user agr
 1. Build in steps that each leave the project working. Reuse existing patterns and assets, and make new ones reusable. When something is replaced, move its callers and delete the old version.
 2. Add unit tests for new logic and its edge cases as you go. Test behavior, not internals. When a test fails, fix the code, and change the test only if it was wrong about the intended behavior.
 3. Keep test-only code out of release builds, using the project's own mechanism. List it in the acceptance document, and make a release build to confirm it is left out.
-4. Hand well-defined parts to small subagents, such as exact edits, long test runs and reading logs. Check their diffs and results yourself.
+4. Send long test runs and log reading to a `mechanic` agent where you can start one, and check the results yourself.
 
 When the design leaves something open or turns out not to fit, compare two or three options quickly, choose the best and keep going. Record the choice in the acceptance document with the option not taken and the effort to switch, and update the design to match.
 

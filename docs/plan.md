@@ -8,7 +8,7 @@ Turn an idea, a design document or a round of feedback into small features that 
 
 ## How it works
 
-- **One orchestration skill, on Opus.** It holds the wider context and talks to the user. Nearly everything else runs on Sonnet or Haiku in a small context, and reports back in a short summary or a Markdown document.
+- **Opus manages and does not build.** It holds the wider context, talks to the user and writes planning records. Research, design pages, code, art and tests run on Sonnet or Haiku agents, each in a small context, which report back in a short summary or a document.
 - **Small features.** The user or an earlier step sizes each request so that one agent can build it. `feature-design` does not split it further.
 - **Two points belong to the user:** approving a design, which hands it to implementation, and accepting the finished feature.
 - **Agents decide and record.** When something changes along the way, the agent compares a few options, picks the best and carries on. The acceptance document lists each decision with the option not taken, so the user can make the other call.
@@ -20,7 +20,7 @@ Turn an idea, a design document or a round of feedback into small features that 
 
 | Phase | Result | Done when |
 | --- | --- | --- |
-| 1. Skills | The nine skills and four agents here | One small feature and one small change have gone through the whole flow in Shoot n Scroll |
+| 1. Skills | The nine skills and five agents here | One small feature and one small change have gone through the whole flow in Shoot n Scroll |
 | 2. Tuning | Skills corrected from use, a codebase map for the game, one non-game project tried | Two features in a row that Haiku or Sonnet builds without help from a bigger model |
 | 3. Server | Go server with SQLite for features, slices, criteria, decisions and documents | The orchestrator and agents use it in place of `tracking.md` |
 | 4. Dim factory | Agents pick up approved features without being started by hand | An approved feature reaches "ready for review" unattended |
@@ -75,7 +75,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-28 | Merge the main line into a feature branch, and rebase only a branch with no merge commits that hasn't been pushed for review; docs-only changes outside a feature go straight to the main line when a commit is wanted | Always rebasing; a branch and review for every change | User preference from the Shoot n Scroll work. A rebase flattens earlier merges and repeats their conflicts, and backlog edits don't need a review |
 | 2026-12-28 | The backlog is epics and features in `docs/roadmap.json`, with a page per epic in `docs/epics/`, and one feature at a time goes to full design | `docs/features/backlog.md` as a flat list | Shoot n Scroll outgrew a flat list. Epics keep related ideas together, and designing only the next feature keeps design effort on work about to happen |
 | 2026-12-28 | Take review severity, the drift check, the bug-diagnosis loop, a standards check and a `retro` skill from other packs. See [pstack-selection.md](pstack-selection.md) | Installing a pack; a pull request skill now | They overlap with these skills. Pull request skills only help at work, so they wait until then |
-| 2026-12-28 | The conversation that talks to the user does not build. Each part and each round of feedback gets a fresh `builder` | One long builder per feature, or building in the main session | Measured: long contexts are where usage goes. See the trial log |
+| 2026-12-28 | The conversation that talks to the user does not build, not even one-line fixes. A `designer` agent writes the design page, and each part and each round of feedback gets a fresh `builder`. The skills say that the user has asked for agents | One long builder per feature, building in the main session, or Opus writing the design page | User decision. Measured: long contexts are where usage goes. Claude Code tells sessions not to start agents unless the user asks, so the skills have to say it. This replaces the 2026-12-26 choice against a designer agent only for the page: the interview stays in the main conversation |
 | 2026-12-28 | Keep one independent review per feature | Skipping it for lower-risk changes | Reviews were about 6% of measured usage and found problems that would have lost work |
 | 2026-12-28 | Agents commit locally on feature branches as gates pass, parts work and feedback rounds finish. Pushes to the main line and merges still wait for the user | Committing only when asked | User decision. The retro found a feature with 67 uncommitted files and no commits after its first part was approved |
 
@@ -123,7 +123,7 @@ One row per feature or small change: what was run, whether the build passed firs
 
 | Date | Work | Passed first time | Escalations | Lesson |
 | --- | --- | --- | --- | --- |
-| 2026-12-28 | Retro over the two long local sessions, 2026-12-26 to 12-28 | Not applicable | None | Input tokens, mostly cached: about 298M in the two main Opus sessions, 158M in all subagents. Three builder runs were 105M of that, and all 21 `checker` runs were 25M. Contexts averaged about 210k to 250k tokens per step. From 12-27 09:00 the main sessions built features themselves. Now `orchestrate` and `feature-delivery` hand building to fresh builders |
+| 2026-12-28 | Retro over the two long local sessions, 2026-12-26 to 12-28 | Not applicable | None | Input tokens, mostly cached: about 298M in the two main Opus sessions, 158M in all subagents. Three builder runs were 105M of that, and all 21 `checker` runs were 25M. Contexts averaged about 210k to 250k tokens per step. From 12-27 09:00 the main sessions built features themselves. All 7 general-purpose agents ran on Opus. Now the skills hand building to fresh builders and always name an agent |
 | 2026-12-28 | Same retro: Level plans and Rooms by name | The user had to ask three times whether the work still served the original goal | None | Designs open with a Goals table in the user's words, and the reviewer checks it |
 | 2026-12-28 | Same retro: status | The user asked at least four times what was running or where things stood | None | `orchestrate` says what each agent is doing when it starts |
 | 2026-12-28 | Same retro: demo runs | Test advice given on 12-26 was saved in memory, which builders cannot see | None | The advice is now in `feature-delivery/references/game.md`, and briefs carry the user's preferences |

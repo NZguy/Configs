@@ -6,7 +6,7 @@ Skills, agent roles and (later) a small server for turning ideas into approved, 
 
 ## The flow
 
-One orchestrator (you and Opus) hands small pieces of work to Sonnet and Haiku agents.
+One orchestrator (you and Opus) manages the work and hands every piece of it to Sonnet and Haiku agents. It writes planning records, and no code, tests or design pages.
 
 ```
 orchestrate            breaks up big ideas, briefs agents, keeps feature statuses true
@@ -29,10 +29,11 @@ retro                  what past sessions show is worth changing, when you ask
 | --- | --- |
 | `docs/plan.md` | Start here: goals, decisions, phases, current status, open questions |
 | `docs/pstack-selection.md` | What was taken from pstack, tstack, other packs and the earlier skills, and what was left out |
+| `docs/work-setup.md` | Note on adapting the skills for professional work |
 | `docs/writing-skills.md` | Checklist for skills, from the official guidance |
 | `docs/factory-design.md` | Draft design for the Go and SQLite server |
 | `software-skills/` | The nine skills. Each one stands on its own |
-| `agents/` | Four subagent roles, each with its model set |
+| `agents/` | Five subagent roles, each with its model set |
 
 ## Install
 
