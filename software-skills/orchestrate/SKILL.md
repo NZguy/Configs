@@ -40,13 +40,13 @@ A request the user has already sized as one feature goes straight to `feature-de
 
 The backlog is the project's plan of work, kept high level so it stays cheap to change. It has two parts:
 
-- **`docs/roadmap.json`** lists epics in order, and the features of each in order. An epic has an `id`, a `title` and the `page` that describes it. A feature has a `slug`, a `title` and a one-line `summary` of what the player or user gets.
+- **`docs/roadmap.json`** lists epics in order, and the features of each in order. An epic has an `id`, a `title` and the `page` that describes it. A feature has a `slug`, a `title` and a one-line `summary` of what the user gets.
 - **`docs/epics/<id>.md`** is one page per epic: what it is for and where it starts from, then a table of its features in order, with why each matters and what it needs first. Use the same names and order as `roadmap.json`, and say on the page that the order is a proposal.
 
 ```json
 {"schema": 1, "epics": [
-  {"id": "stealth", "title": "Stealth and a reactive world", "page": "docs/epics/stealth.md",
-   "features": [{"slug": "working-doors", "title": "Working doors", "summary": "Open and close doors. A closed door blocks sight"}]}
+  {"id": "accounts", "title": "Accounts and sign-in", "page": "docs/epics/accounts.md",
+   "features": [{"slug": "password-reset", "title": "Password reset", "summary": "Reset a forgotten password from a link sent by email"}]}
 ]}
 ```
 
@@ -68,7 +68,7 @@ Between approval and acceptance, keep the work moving without asking whether to 
 1. Open the acceptance document and compare it with the diff. Look at the test output and screenshots yourself, because an agent's report is not proof.
 2. If a gate is not met or an item remains, send it back with what is missing. If its independent review did not happen, start a `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Use a bigger model only after that.
-4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and demo slice that `feature-delivery` asks for. Give the branch name and the command for each. The user merges, or asks you to.
+4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. Give the branch name and the command for each. The user merges, or asks you to.
 5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
 
 ## Game milestones

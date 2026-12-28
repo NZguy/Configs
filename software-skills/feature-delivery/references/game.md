@@ -2,7 +2,7 @@
 
 ## The demo slice
 
-The feature is done when it can be played in its demo slice. Build the slice in the same change as the feature, following the design's route, pacing and placement. It has to work in a normal build, reached the way the design describes.
+For a game, the demo slice is a demo level with the feature ready to use, and the feature is done when it can be played there, unless the design records that it needs none. Build the slice in the same change as the feature, following the design's route, pacing and placement. It has to work in a normal build, reached the way the design describes.
 
 ## Gate 3: the demo run
 

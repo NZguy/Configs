@@ -9,7 +9,7 @@ State what is wrong or wanted, what will be true afterwards, and the check that 
 
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
-A change to a feature belongs to that feature: use its status and its `acceptance.html`. **Status:** building when you start, and ready for review if it is published. Any other change needs no status, unless it is published for review. Then give it its own folder with a short acceptance page, mark it as a small change, and give it the integration test and demo slice that `feature-delivery` asks of every review.
+A change to a feature belongs to that feature: use its status and its `acceptance.html`. **Status:** building when you start, and ready for review if it is published. Any other change needs no status, unless it is published for review. Then give it its own folder with a short acceptance page, mark it as a small change, and give it the integration test that `feature-delivery` asks of a review, with a demo slice unless the user says it isn't needed.
 
 ## Bug
 

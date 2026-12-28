@@ -23,7 +23,7 @@ Work through these in order. Each gate has to be true, with evidence, before the
 | **2. Built** | Every in-scope item is built, with its tests written |
 | **3. Proven** | The quick test suite and the feature's new tests pass, and the end-to-end run the design names exercises the feature and asserts its effect |
 | **4. Reviewed** | You have looked at the evidence, an independent review has run, and no confirmed finding breaks a criterion |
-| **5. Documented** | The acceptance document and every affected project document are true, and the review has its integration test and demo slice |
+| **5. Documented** | The acceptance document and every affected project document are true, and the review has its integration test, and its demo slice unless the design skips it |
 | **6. Accepted** | The user has tried it and said they accept it |
 
 Carry on through gates 1 to 5 without asking whether to continue. The approval of the design covers this work. Stop only when no option lets it continue, then set the **Status** to blocked with the reason, and record the blocker, your recommendation and the next step.
@@ -79,12 +79,12 @@ When the design leaves something open or turns out not to fit, compare two or th
 
 ## 5. Documented
 
-**What the user reviews.** Every feature reaches the user with two things, because without them they cannot tell what to evaluate:
+**What the user reviews.** A feature reaches the user with two things, because without them they cannot tell what to evaluate:
 
 - **An integration test** they can run on their own machine with one command. It exercises the change end to end and reports pass or fail. Usually it is the end-to-end run from gate 3.
-- **A demo slice** that starts them straight in the change, with nothing to set up or walk to first. For a game it is a demo level with the feature ready to use. For other software it is a command, start page or sample data that opens on the changed part.
+- **A demo slice:** a runnable entry point, such as a command, URL, fixture or sample data, that lands them in the changed part with nothing to set up first. The design says what it is. The user may decide while designing that a feature needs none, and the design then records that choice.
 
-Do not publish for review without both. Name both in the acceptance document's Try it section and in the review report, with the exact command for each.
+Do not publish for review without the integration test, or without the demo slice unless the design records that it is not needed. Name each in the acceptance document's Try it section and in the review report, with the exact command, or say that the design skipped the demo slice.
 
 1. Finish the acceptance document. Open it with a short **What changed** section: what is different for the player or user, which parts of the code it touched, and the follow-ups left. It stays as the record of the feature in the project docs after merge, so keep it true without the branch. Copy the few screenshots it shows into `docs/features/<slug>/screenshots/`, because test output gets overwritten. Open the page, and test its instructions by following them.
 2. Update every document the change made untrue: design docs, test catalogue, commands and code index.
@@ -96,7 +96,7 @@ Do not publish for review without both. Name both in the acceptance document's T
 
 **Local approval test.** Once the unit and end-to-end tests pass, the user tries the feature on their own machine before anything is merged. Have a running version ready for them where you can, with a few short steps to follow. On a cloud computer, publish it for review and give the steps to run it locally. Merge nothing until they approve what they tried.
 
-Give the user a short message: a link they can click to open the acceptance document, the review branch if it was published, the command for the integration test, how to open the demo slice, the decisions worth a look, and what needs their judgment.
+Give the user a short message: a link they can click to open the acceptance document, the review branch if it was published, the command for the integration test, how to open the demo slice if there is one, the decisions worth a look, and what needs their judgment.
 
 List every point of their feedback in the acceptance document, deal with all of them, rerun the affected gates and present it again. Use the exact values they give. If they say a problem is still there, it is: look at the same screen or page they are looking at, and do not report it fixed until you have seen it fixed there. Reversing a decision is a normal change. Only their explicit acceptance passes this gate, and asking you to merge after trying it is acceptance. Tests, screenshots and silence do not, and a check they have not done is never recorded as done.
 
