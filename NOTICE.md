@@ -6,6 +6,12 @@ Ideas and starting values in `software-skills/feature-design/assets/game-best-pr
 - gamedev-craft (https://github.com/ndragun92/gamedev-craft), MIT, read at commit 7a85bc1
 - gamestack (https://github.com/rondorkerin/gamestack), MIT, read at commit 0419358
 
+Some procedures in `software-skills/` and `agents/` are adapted, with the text rewritten, from these projects under the MIT License, whose terms are the same as those printed below for pstack. `docs/pstack-selection.md` lists which.
+
+- tstack (https://github.com/t3dotgg/tstack), Copyright (c) 2026 Theo Browne, read at commit b4260d8
+- skills (https://github.com/mattpocock/skills), Copyright (c) 2026 Matt Pocock, read at commit 558baad
+- compound-engineering-plugin (https://github.com/EveryInc/compound-engineering-plugin), Copyright (c) 2025 Every, read at commit 7528e55
+
 Some procedures in `software-skills/` and `agents/` are adapted from pstack (https://github.com/cursor/plugins/tree/main/pstack), read at commit 3f7f415a493a0d5d42c8a178469f0146e8e7f6a1. `docs/pstack-selection.md` lists which. pstack is used under this license:
 
 MIT License

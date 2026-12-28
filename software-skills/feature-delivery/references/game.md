@@ -16,6 +16,10 @@ The end-to-end check is an automated scenario that plays the demo slice from sta
 
 Aim at things the player could see and reach. A run that fires at walls or kills enemies directly proves nothing about play. Give a long route the time it needs. It does not have to defeat every enemy, as long as it completes the route and uses the feature on the way.
 
+Check that the feature works, not how it is tuned. Dodge timing, hit rates and balance belong in a separate tuning test or the user's playtest. If a step fails on timing, make its setup steadier, such as by fixing an enemy's aim, and keep the player's movement real.
+
+The user watches these runs. Use few scenarios that do not repeat each other's checks, cut stretches where nothing happens, and show on screen what each step does and what to expect. To retry a failure, run only the failing step where the project can, then the whole scenario once at the end.
+
 ## Gate 4: looking at it
 
 Capture screenshots of the demo run at the moments the design describes, and open them. Check that:

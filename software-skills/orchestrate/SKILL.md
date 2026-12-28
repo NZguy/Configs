@@ -7,25 +7,43 @@ description: Runs feature work with the user from idea to accepted result, holdi
 
 Hold the whole picture, talk to the user, and hand the rest to smaller agents. Their long reading and test output stays out of this conversation, and only short summaries come back.
 
+**You manage; you do not build.** The user has asked for agents to be used for all research, design pages, code, art and tests, so start them without asking. In this conversation, write only planning records: briefs, the backlog, epic pages, statuses, and the user's feedback and acceptance in the acceptance document. This holds for one-line fixes too, because each step here rereads the whole conversation on the most expensive model. If you cannot start agents, tell the user and ask before doing the work here.
+
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described under The backlog below, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
-At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again.
+At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again. If the main line has moved past an unfinished branch, decide whether to update, rework or close it, as `feature-delivery` describes, before sending an agent to continue it.
 
 ## Who does what
 
 | Work | Skill | Runs in |
 | --- | --- | --- |
-| Design a feature | `feature-design` | this conversation, because it interviews the user |
+| Interview the user and agree a design | `feature-design` | this conversation |
+| Read the code and write the design page | `feature-design`, steps 3 and 4 | `designer` agent, Sonnet |
 | Look something up, in code or on the web | none | `scout` agent, Haiku |
-| Build an approved feature through to review | `feature-delivery` | `builder` agent, Sonnet |
+| Build an approved feature, part by part, through to review | `feature-delivery` | `builder` agents, Sonnet |
 | Review a design or a finished feature independently | none | `checker` agent, Sonnet |
 | Exact edits, long test runs | none | `mechanic` agent, Haiku |
 | Bug, tweak or refactor | `small-change` | `builder` agent, Sonnet |
-| Act on playtest notes | `playtest-iterate` | this conversation, then `builder` |
+| Act on playtest notes | `playtest-iterate` | this conversation for the discussion, `builder` for the changes |
 | Index the code | `codebase-map` | `scout` and `mechanic` agents, Haiku |
 | Tell the user where things stand | `catch-up` | this conversation |
 
-Tell each agent the goal, which skill to use, which files to read and what to return. Check any claim that a decision depends on.
+Tell each agent the goal, which skill to use, which files to read and what to return. Agents do not see the user's saved memories or this conversation, so include any preference of theirs that applies. Check any claim that a decision depends on.
+
+**Keep contexts short.** An agent rereads its whole context at every step, so one long run costs far more than several short ones.
+
+- Name one of the agents above every time. An unnamed or general-purpose agent, or a fork, runs on this conversation's model.
+- Use Haiku when the brief leaves nothing to decide, and Sonnet when the work needs judgment.
+- Start a fresh agent for each part of a feature and each round of feedback. Point it at the design and the acceptance document, which hold the state. Continue an existing agent only for a short correction to what it is doing now.
+- Once a design is approved, and again once a feature is accepted, everything the next step needs is in files. Suggest that the user continue in a new conversation, and give them the line to start it with.
+
+**Building in parts.** Split the design's order of work into parts that one agent can finish without its context filling up, usually a few related files with their tests. A small feature is one part. Run one builder at a time in a folder. Each builds its part, commits it and updates the acceptance document. The first one also does gate 1. After the last part:
+
+1. A fresh builder takes the whole feature through gate 3 and returns.
+2. Start a `checker` for the independent review.
+3. A fresh builder gets the findings, judges and fixes them as gate 4 describes, and finishes gates 4 and 5. If a second review is needed, start the `checker` again.
+
+**Say what is running.** When you start an agent or a long run, tell the user in a line what it is doing, why, and what comes back. When they ask about progress, lead with what is done, what is running and what they need to do.
 
 ## Large ideas
 
@@ -65,9 +83,9 @@ Every feature goes through the same stages, and each has a gate. `feature-design
 
 Between approval and acceptance, keep the work moving without asking whether to continue. When a delivery agent returns:
 
-1. Open the acceptance document and compare it with the diff. Look at the test output and screenshots yourself, because an agent's report is not proof.
-2. If a gate is not met or an item remains, send it back with what is missing. If its independent review did not happen, start a `checker`.
-3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Use a bigger model only after that.
+1. Check its report against the evidence, because a report is not proof: the acceptance document, the list of changed files, the test summary and the key screenshots. Read only the parts of the diff a claim rests on. If something needs rerunning, send a `mechanic`.
+2. If a gate is not met or an item remains, start a builder with what is missing. If its independent review did not happen, start a `checker`.
+3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Only after that, start one agent on a bigger model for that one problem.
 4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. Give the branch name and the command for each. The user merges, or asks you to.
 5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
 
