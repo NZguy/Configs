@@ -1,13 +1,13 @@
 ---
 name: orchestrate
-description: Runs feature work with the user from idea to accepted result, holding the wider context while smaller agents do the reading, building and testing. Use when the user wants to start, plan, continue, pause or check on development work, brings a large idea or design document to break up, or asks what to do next on a project.
+description: Runs feature work with the user from idea to accepted result, holding the wider context while smaller agents do the reading, building and testing. Use when the user wants to start, plan, continue, pause or check on development work, brings a large idea or design document to break up, wants to add to or reorder the backlog of epics and features, or asks what to do next on a project.
 ---
 
 # Orchestrate
 
 Hold the whole picture, talk to the user, and hand the rest to smaller agents. Their long reading and test output stays out of this conversation, and only short summaries come back.
 
-**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`, and keep the order of features in `docs/features/backlog.md`. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
 At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again.
 
@@ -34,7 +34,23 @@ A request the user has already sized as one feature goes straight to `feature-de
 1. Agree the goal and what is out of scope. For a new game or major mode, read [references/new-game.md](references/new-game.md) first.
 2. Split it into features the user could each try without the later ones.
 3. Put the riskiest assumption first, inside the thinnest version that works.
-4. Save the order where the project keeps it, such as `docs/roadmap.json`, one line per feature, and design only the first. What is learned building it usually changes the rest.
+4. Add them to the backlog, below, and design only the first. What is learned building it usually changes the rest.
+
+## The backlog
+
+The backlog is the project's plan of work, kept high level so it stays cheap to change. It has two parts:
+
+- **`docs/roadmap.json`** lists epics in order, and the features of each in order. An epic has an `id`, a `title` and the `page` that describes it. A feature has a `slug`, a `title` and a one-line `summary` of what the player or user gets.
+- **`docs/epics/<id>.md`** is one page per epic: what it is for and where it starts from, then a table of its features in order, with why each matters and what it needs first. Use the same names and order as `roadmap.json`, and say on the page that the order is a proposal.
+
+```json
+{"schema": 1, "epics": [
+  {"id": "stealth", "title": "Stealth and a reactive world", "page": "docs/epics/stealth.md",
+   "features": [{"slug": "working-doors", "title": "Working doors", "summary": "Open and close doors. A closed door blocks sight"}]}
+]}
+```
+
+Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take one feature at a time into full design with `feature-design`, usually the next in order, and pick the next one from the backlog once it is delivered. That keeps design effort on work that is about to happen. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits are documents only, so they go straight to the main line, as `small-change` says.
 
 ## The path of a feature
 
@@ -52,7 +68,7 @@ Between approval and acceptance, keep the work moving without asking whether to 
 1. Open the acceptance document and compare it with the diff. Look at the test output and screenshots yourself, because an agent's report is not proof.
 2. If a gate is not met or an item remains, send it back with what is missing. If its independent review did not happen, start a `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Use a bigger model only after that.
-4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, then give its name. The user merges, or asks you to.
+4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and demo slice that `feature-delivery` asks for. Give the branch name and the command for each. The user merges, or asks you to.
 5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
 
 ## Game milestones
