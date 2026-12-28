@@ -38,7 +38,7 @@ Work through these in order. Each gate has to be true, with evidence, before the
 | **5. Documented** | The acceptance document and every affected project document are true, and the review has its integration test, and its demo slice unless the design skips it |
 | **6. Accepted** | The user has tried it and said they accept it |
 
-Carry on through gates 1 to 5 without asking whether to continue. The approval of the design covers this work. Stop only when no option lets it continue, then set the **Status** to blocked with the reason, and record the blocker, your recommendation and the next step.
+Carry on through gates 1 to 5 without asking whether to continue. The approval of the design covers this work. Stop only when no option lets it continue, then set the **Status** to blocked, and record the blocker, your recommendation and the next step. Word the reason as a question the user can answer without opening anything else, with your recommendation. Once they answer, set the **Status** to its stage again, which clears the block.
 
 If you are a subagent, stop where your brief says, or after gate 5, and return your report. Whoever sent you presents the feature to the user.
 
@@ -113,6 +113,8 @@ Do not publish for review without the integration test, or without the demo slic
 **Local approval test.** Once the unit and end-to-end tests pass, the user tries the feature on their own machine before anything is merged. Have a running version ready for them where you can, with a few short steps to follow. On a cloud computer, publish it for review and give the steps to run it locally. Merge nothing until they approve what they tried.
 
 Give the user a short message: a link they can click to open the acceptance document, the review branch if it was published, the command for the integration test, how to open the demo slice if there is one, the decisions worth a look, and what needs their judgment.
+
+**Note.** If the project's docs give a report command, the conversation the user talks to also sends one note for each published round, once it has checked the result: what is different now, what to look at first, with a picture if it can be seen, and what the user needs to do. Send no progress notes, because the status already shows those. If you are a subagent, send none and put it in your report.
 
 List every point of their feedback in the acceptance document, deal with all of them, rerun the affected gates and present it again. Use the exact values they give. If they say a problem is still there, it is: look at the same screen or page they are looking at, and do not report it fixed until you have seen it fixed there. Reversing a decision is a normal change. Only their explicit acceptance passes this gate, and asking you to merge after trying it is acceptance. Tests, screenshots and silence do not, and a check they have not done is never recorded as done.
 

@@ -28,7 +28,7 @@ At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the
 | Index the code | `codebase-map` | `scout` and `mechanic` agents, Haiku |
 | Tell the user where things stand | `catch-up` | this conversation |
 
-Tell each agent the goal, which skill to use, which files to read and what to return. Agents do not see the user's saved memories or this conversation, so include any preference of theirs that applies. Check any claim that a decision depends on.
+Tell each agent the goal, which skill to use, which files to read and what to return. Agents do not see the user's saved memories or this conversation, so include any preference of theirs that applies. Where the status command records a session, give them this conversation's name to use, so the user can find the conversation behind the work. Where there is a report command, tell them to send no notes, because this conversation sends one for each round. Check any claim that a decision depends on.
 
 **Keep contexts short.** An agent rereads its whole context at every step, so one long run costs far more than several short ones.
 
@@ -86,7 +86,7 @@ Between approval and acceptance, keep the work moving without asking whether to 
 1. Check its report against the evidence, because a report is not proof: the acceptance document, the list of changed files, the test summary and the key screenshots. Read only the parts of the diff a claim rests on. If something needs rerunning, send a `mechanic`.
 2. If a gate is not met or an item remains, start a builder with what is missing. If its independent review did not happen, start a `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Only after that, start one agent on a bigger model for that one problem.
-4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. Give the branch name and the command for each. The user merges, or asks you to.
+4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. Give the branch name and the command for each, and send the round's note as `feature-delivery` describes under gate 6. The user merges, or asks you to.
 5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
 
 ## Game milestones
@@ -95,6 +95,6 @@ When a set of accepted features makes a version worth keeping, ask whether to ma
 
 ## Tracking
 
-List the statuses at the start and after each merge, and correct any that are wrong. Stages are **planned**, **designing**, **awaiting approval**, **approved**, **building**, **ready for review** and **done**. **Blocked**, with the reason, is a mark on top of a stage. **Status:** parked or dropped, with the reason, when the user decides to stop a feature. Keep unfinished items and future work visible until they are done or the user drops them.
+List the statuses at the start and after each merge, and correct any that are wrong. Stages are **planned**, **designing**, **awaiting approval**, **approved**, **building**, **ready for review** and **done**. **Blocked** is a mark on top of a stage. Its reason is a question the user can answer, with a recommendation. When they answer, set the stage again to clear it, and carry on. **Status:** parked or dropped, with the reason, when the user decides to stop a feature. Keep unfinished items and future work visible until they are done or the user drops them.
 
 Before pausing, write down anything decided in chat that is not in a file yet.
