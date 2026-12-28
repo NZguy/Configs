@@ -31,6 +31,8 @@ Make sure tests cover the current behavior first. Work in steps that each leave 
 
 A change that touches only documents outside any feature, such as the backlog, guides or notes, needs no feature branch or review. When the user or the project's instructions say to commit, commit it straight to the main line. The backlog counts as documents even where a dashboard reads it. A feature's own documents stay on its branch, and anything that changes code, assets or other data the program reads goes on a branch as usual.
 
+When the user wants to look over a change before it lands, documents included, put it where they review work. If the project has a review page or dashboard, give the change its own `docs/features/<slug>/` folder with a short `acceptance.html`, and mark it as a small change, before you ask them to look. Check that it shows there, and give them that link. A documents-only change needs no integration test or demo slice.
+
 If the change came from an open feature, record it under Feedback in that feature's `acceptance.html`. Commit only when the user or the project's instructions say so.
 
 Check what else uses the code or data that changed, and update documents that are no longer true. Report what changed, the check before and after, and any choice the user might have made differently, with the option not taken. If this kind of mistake keeps happening, suggest a type, lint rule or test that would prevent it.
