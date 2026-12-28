@@ -37,4 +37,4 @@ When the user wants to look over a change before it lands, documents included, p
 
 If the change came from an open feature, record it under Feedback in that feature's `acceptance.html`. On a feature branch, commit it locally once its check passes, adding only the files you changed. Anywhere else, commit only when the user or the project's instructions say so.
 
-Check what else uses the code or data that changed, and update documents that are no longer true. Report what changed, the check before and after, and any choice the user might have made differently, with the option not taken. If this kind of mistake keeps happening, suggest a type, lint rule or test that would prevent it.
+Check what else uses the code or data that changed, and update documents that are no longer true. Report what changed, the check before and after, and any choice the user might have made differently, with the option not taken. If the change was published for review, the conversation the user talks to sends one note for it, as `feature-delivery` describes under gate 6. If this kind of mistake keeps happening, suggest a type, lint rule or test that would prevent it.

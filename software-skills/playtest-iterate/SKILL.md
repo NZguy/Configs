@@ -23,7 +23,7 @@ Feedback comes in two kinds, often in one message. A **request** says what to ch
 2. **Add numbers** if they would help, such as fight length, deaths or hit rate, from what the project already records. Have a `builder` build and run anything this needs. For a balance question, read [references/balance-sim.md](references/balance-sim.md). To find out why an AI did something, read [references/match-replay.md](references/match-replay.md).
 3. **Agree a goal** that can be checked, such as "a fight in the compound takes one to two minutes and the player has to move". Record it with the feedback.
 4. **Find the cause of each observation** and propose changes. Keep your own proposals to a few per round, so their effects can be told apart. For ideas, read the section of the game's `docs/game-best-practices.md` that matches the complaint.
-5. **Have them built** by a fresh `builder` agent, one per round, with `feature-delivery` as its skill. It reruns the feature's demo run, commits, publishes the round and sets the **Status**. Look at its key screenshots yourself.
+5. **Have them built** by a fresh `builder` agent, one per round, with `feature-delivery` as its skill. It reruns the feature's demo run, commits, publishes the round and sets the **Status**. Look at its key screenshots yourself, then send the round's note as `feature-delivery` describes under gate 6.
 6. **Compare.** Rerun the same numbers and have the user play the same part. Keep what helped, have a builder take out what did not, and record both. Add anything that would hold for future features to "Lessons from this game" in the best practices doc.
 
 If the same complaint survives repeated rounds, the design is the likely cause. Return to the `feature-design` skill with the notes.
