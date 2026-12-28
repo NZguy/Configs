@@ -20,7 +20,7 @@ Turn an idea, a design document or a round of feedback into small features that 
 
 | Phase | Result | Done when |
 | --- | --- | --- |
-| 1. Skills | The eight skills and four agents here | One small feature and one small change have gone through the whole flow in Shoot n Scroll |
+| 1. Skills | The nine skills and four agents here | One small feature and one small change have gone through the whole flow in Shoot n Scroll |
 | 2. Tuning | Skills corrected from use, a codebase map for the game, one non-game project tried | Two features in a row that Haiku or Sonnet builds without help from a bigger model |
 | 3. Server | Go server with SQLite for features, slices, criteria, decisions and documents | The orchestrator and agents use it in place of `tracking.md` |
 | 4. Dim factory | Agents pick up approved features without being started by hand | An approved feature reaches "ready for review" unattended |
@@ -43,11 +43,12 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 - [x] Installed to `~/.claude`, 2026-12-26
 - [ ] Confirmed that each agent runs on its intended model
 - [x] Skills moved to `software-skills` and installed again, 2026-12-26
-- [ ] Published as the `config` repository
-- [ ] Codebase map created for Shoot n Scroll
-- [ ] First small change and first feature run through the flow
+- [x] Published as the `config` repository (GitHub `Configs`), 2026-12-26
+- [x] Codebase map created for Shoot n Scroll, 2026-12-26
+- [x] First features run through the flow: Player can lose and Estate guards
+- [x] tstack and comparable packs reviewed, `retro` added and run on the first two long sessions, 2026-12-28
 
-**Next:** publish, map the game's weapon and inventory code, then take one real feature through `feature-design` and `feature-delivery`. `feature-delivery` has not been tried yet.
+**Next:** run the next features with building handed to fresh `builder` agents, then use `retro` to compare usage with the baseline in the trial log.
 
 ## Decisions
 
@@ -73,6 +74,10 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-28 | Every review comes with an integration test the user runs on their machine, and a demo slice that lands them in the change unless the user decided while designing that it isn't needed. Core skills describe both in terms that fit any software, and game detail stays in `references/game.md` | Steps to try it by hand only; a fixed exception for art or data-only changes | User: without both, they can't tell what to evaluate. The designer decides case by case, and the process is meant for all kinds of software |
 | 2026-12-28 | Merge the main line into a feature branch, and rebase only a branch with no merge commits that hasn't been pushed for review; docs-only changes outside a feature go straight to the main line when a commit is wanted | Always rebasing; a branch and review for every change | User preference from the Shoot n Scroll work. A rebase flattens earlier merges and repeats their conflicts, and backlog edits don't need a review |
 | 2026-12-28 | The backlog is epics and features in `docs/roadmap.json`, with a page per epic in `docs/epics/`, and one feature at a time goes to full design | `docs/features/backlog.md` as a flat list | Shoot n Scroll outgrew a flat list. Epics keep related ideas together, and designing only the next feature keeps design effort on work about to happen |
+| 2026-12-28 | Take review severity, the drift check, the bug-diagnosis loop, a standards check and a `retro` skill from other packs. See [pstack-selection.md](pstack-selection.md) | Installing a pack; a pull request skill now | They overlap with these skills. Pull request skills only help at work, so they wait until then |
+| 2026-12-28 | The conversation that talks to the user does not build. Each part and each round of feedback gets a fresh `builder` | One long builder per feature, or building in the main session | Measured: long contexts are where usage goes. See the trial log |
+| 2026-12-28 | Keep one independent review per feature | Skipping it for lower-risk changes | Reviews were about 6% of measured usage and found problems that would have lost work |
+| 2026-12-28 | Agents commit locally on feature branches as gates pass, parts work and feedback rounds finish. Pushes to the main line and merges still wait for the user | Committing only when asked | User decision. The retro found a feature with 67 uncommitted files and no commits after its first part was approved |
 
 ## Ideas for the review server
 
@@ -83,7 +88,7 @@ The review dashboard lives in Shoot n Scroll for now and is meant to become a ge
 
 ## Open questions
 
-- The Git process beyond one branch per feature: who commits, and how branches are merged. Partly settled on 2026-12-28: see Decisions. Parallel slices and unattended work need agents to commit on feature branches.
+- The Git process beyond one branch per feature: who commits, and how branches are merged. Partly settled on 2026-12-28: see Decisions. Still open: how branches from parallel slices are merged.
 
 ## Shoot n Scroll doc conflicts
 
@@ -118,6 +123,10 @@ One row per feature or small change: what was run, whether the build passed firs
 
 | Date | Work | Passed first time | Escalations | Lesson |
 | --- | --- | --- | --- | --- |
+| 2026-12-28 | Retro over the two long local sessions, 2026-12-26 to 12-28 | Not applicable | None | Input tokens, mostly cached: about 298M in the two main Opus sessions, 158M in all subagents. Three builder runs were 105M of that, and all 21 `checker` runs were 25M. Contexts averaged about 210k to 250k tokens per step. From 12-27 09:00 the main sessions built features themselves. Now `orchestrate` and `feature-delivery` hand building to fresh builders |
+| 2026-12-28 | Same retro: Level plans and Rooms by name | The user had to ask three times whether the work still served the original goal | None | Designs open with a Goals table in the user's words, and the reviewer checks it |
+| 2026-12-28 | Same retro: status | The user asked at least four times what was running or where things stood | None | `orchestrate` says what each agent is doing when it starts |
+| 2026-12-28 | Same retro: demo runs | Test advice given on 12-26 was saved in memory, which builders cannot see | None | The advice is now in `feature-delivery/references/game.md`, and briefs carry the user's preferences |
 | 2026-12-28 | Two days of Shoot n Scroll features in Duet cloud tasks (art passes, inventory, procedural city) | Not recorded per feature | None | The user couldn't tell what to evaluate in a review without a test to run and a way straight in, so every review now names an integration test and a demo slice. Branch hygiene and the epic backlog written into the skills |
 | 2026-12-27 | Shoot n Scroll documentation update, done in chat | The review was handed over as loose files, and the user expected it on the Builds page | None | `small-change` now says that a change the user wants to look over goes on the project's review page, documents included. Documents they don't ask to review still go straight to the main line |
 | 2026-12-27 | Shoot n Scroll's Remote builds dashboard, run through `feature-design` and `feature-delivery` in a Duet cloud task | Design yes; delivery needed two review rounds (10 findings, mostly ways unpushed work could be lost) | None | Report each gate as it passes, and name what is running before any step over a minute, because the user can't see a remote box. Added the publish-for-review step and dashboard notes to the skills |

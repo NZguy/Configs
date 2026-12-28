@@ -1,4 +1,4 @@
-# What was taken from pstack and the earlier skills
+# What was taken from other skill packs and the earlier skills
 
 Source: [pstack](https://github.com/cursor/plugins/tree/main/pstack/skills), MIT, read at commit `3f7f415`. It has about 60 skills, including some two dozen short principles.
 
@@ -36,7 +36,19 @@ Its default worker for code and writing is Opus at very high effort, and Opus at
 | Explaining and history | `teach`, `why`, `recall` | Ask directly. The design, acceptance document and tracking hold the reasons and state |
 | Style mining and pruning | `automate-me`, `no-prose`, `no-comments` | Several agents or many runs for little gain |
 
-Worth another look later: `maintain-verification-skill` when the codebase map starts to drift, and `reflect` for turning the trial log into skill changes.
+Worth another look later: `maintain-verification-skill` when the codebase map starts to drift. `reflect` became part of `retro` on 2026-12-28.
+
+## tstack and other packs, reviewed 2026-12-28
+
+| Source | Idea kept | Now in |
+| --- | --- | --- |
+| [tstack](https://github.com/t3dotgg/tstack) `sol-loop` | Severity levels, a second round that checks only open findings, stopping when review fixes grow the change, asking for a test only with a named regression | `checker`, `feature-delivery` |
+| tstack `modernize` | Decide whether an old branch should be updated, reworked or closed | `feature-delivery`, `orchestrate` |
+| [Matt Pocock's skills](https://github.com/mattpocock/skills) `diagnosing-bugs` | One command that fails on the user's symptom before any theory | `small-change` |
+| Matt Pocock's `code-review` | Check against the repository's own documented standards | `checker` |
+| Matt Pocock's `retro`, pstack `reflect`, [compound-engineering](https://github.com/EveryInc/compound-engineering-plugin) `ce-compound` | Look back over sessions, prefer a check over a rule, and a bar for what is worth keeping | `retro` |
+
+**For work, later:** tstack `file-pr`, `babysit-pr`, `leaving-pr-comments`, `full-stop` and `takeover`. Its `babysit-pr` script needs Linux or macOS and the GitHub CLI. **Left out:** `full-send`, which merges unattended, `council`, which costs three models, and its `catch-up`, which closes and rebases work. Do not copy tstack over `~/.claude/skills`: its `catch-up` would overwrite the one here through the link.
 
 ## The two existing Shoot n Scroll skills
 

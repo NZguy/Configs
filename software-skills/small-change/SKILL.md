@@ -13,11 +13,11 @@ A change to a feature belongs to that feature: use its status and its `acceptanc
 
 ## Bug
 
-1. Reproduce it the way the user meets it. Look at the same screen or page they saw, not only at the source file. If that fails, say what you tried and which detail is missing.
-2. List the plausible causes and rule them out with evidence from running code, starting with the check that eliminates the most.
-3. Write a test that fails for the right reason, if a cheap and stable one is possible. Otherwise use the closest repeatable check.
+1. Reproduce it the way the user meets it. Look at the same screen or page they saw, not only at the source file.
+2. Turn that into one command that fails on the user's exact symptom, before forming a theory. It can be a test, a script, a scenario or a screenshot of the same screen. Make it quick and repeatable, and cut it down to what is needed to fail. For a bug that comes and goes, repeat the trigger until it fails often enough to test against. If you cannot make one, say what you tried and which detail is missing, instead of guessing.
+3. List the plausible causes, each with what you would see if it were true. Rule them out with evidence from running code, one change at a time, starting with the check that eliminates the most. Keep the command from step 2 as a test if it is cheap and stable.
 4. Fix the cause. A new guard, retry or clamp often hides the symptom instead. If two fixes have failed, write down what both assumed and test that.
-5. Repeat the original reproduction, then run the related tests. Remove anything added for a theory that turned out wrong. If the user says it is still broken, go back to step 1 and look where they are looking.
+5. Run the command from step 2 again, look at the original screen or page, then run the related tests. Remove anything added for a theory that turned out wrong. If the user says it is still broken, go back to step 1 and look where they are looking.
 
 ## Tweak
 
@@ -33,6 +33,6 @@ A change that touches only documents outside any feature, such as the backlog, g
 
 When the user wants to look over a change before it lands, documents included, put it where they review work. If the project has a review page or dashboard, give the change its own `docs/features/<slug>/` folder with a short `acceptance.html`, and mark it as a small change, before you ask them to look. Check that it shows there, and give them that link. A documents-only change needs no integration test or demo slice.
 
-If the change came from an open feature, record it under Feedback in that feature's `acceptance.html`. Commit only when the user or the project's instructions say so.
+If the change came from an open feature, record it under Feedback in that feature's `acceptance.html`. On a feature branch, commit it locally once its check passes, adding only the files you changed. Anywhere else, commit only when the user or the project's instructions say so.
 
 Check what else uses the code or data that changed, and update documents that are no longer true. Report what changed, the check before and after, and any choice the user might have made differently, with the option not taken. If this kind of mistake keeps happening, suggest a type, lint rule or test that would prevent it.

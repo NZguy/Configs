@@ -18,6 +18,7 @@ small-change           bugs, tweaks and refactors that need no design
 codebase-map           short index of features and code, kept current
 catch-up               what changed, and what is waiting on you
 writing-style          plain writing rules for anything you read
+retro                  what past sessions show is worth changing, when you ask
 ```
 
 `feature-design` and `feature-delivery` are the core. They continue the original `game-design-review` and `game-feature-delivery` skills.
@@ -27,10 +28,10 @@ writing-style          plain writing rules for anything you read
 | Path | What it is |
 | --- | --- |
 | `docs/plan.md` | Start here: goals, decisions, phases, current status, open questions |
-| `docs/pstack-selection.md` | What was taken from pstack and the earlier skills, and what was left out |
+| `docs/pstack-selection.md` | What was taken from pstack, tstack, other packs and the earlier skills, and what was left out |
 | `docs/writing-skills.md` | Checklist for skills, from the official guidance |
 | `docs/factory-design.md` | Draft design for the Go and SQLite server |
-| `software-skills/` | The eight skills. Each one stands on its own |
+| `software-skills/` | The nine skills. Each one stands on its own |
 | `agents/` | Four subagent roles, each with its model set |
 
 ## Install

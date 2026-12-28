@@ -59,7 +59,7 @@ Continue until you could explain to someone else how the feature behaves, includ
 
 When the interview is done, say so in a line or two, name anything you filled in yourself, and carry on to step 3. If a new question comes up later, ask it in chat like any other interview question. Do not ask the user to review or approve a document here. The HTML design in step 6 is the first document they review.
 
-Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the research links. Work on a `feature/<slug>` branch from here on. **Status:** designing. A later session can then continue without this conversation, and the review in step 5 has something to check against.
+Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the user's goals in their own words and the research links. Work on a `feature/<slug>` branch from here on. **Status:** designing. A later session can then continue without this conversation, and the review in step 5 has something to check against.
 
 ## 3. Explore the codebase
 
@@ -76,6 +76,7 @@ Copy [assets/design-template.html](assets/design-template.html) to `docs/feature
 This one document serves the user, who discusses it, and the implementer, who starts from it without this conversation. The `writing-style` skill has the wording rules.
 
 - Lead with the idea and the experience. Implementation comes after.
+- Fill in the Goals table with each goal the user stated, in their words, and the part of the design that meets it. Mark a goal that is only partly met or left for later, and say so in chat when you present the design. When the user changes direction, update the table first, then check that the rest still serves it.
 - Draw flows, states, layouts and how parts connect as diagrams built from HTML and CSS. Use text for the reasoning.
 - Show the real thing where it helps: the project's own sprites, screenshots or screens.
 - **Mockup boards for anything visual.** Before designing art, interface, rooms or levels, make a board of two or three labelled options (A, B, C), drawn at game scale with the project's own sprites where they exist, and have the user pick or mix them in the interview. Put the boards and the choice in the design.
@@ -93,6 +94,7 @@ A folder under `docs/features/` is for work that will be delivered. Ideas for la
 
 Have a fresh read-only subagent review the document against the brief and the code. Ask it to report only problems it can point to:
 
+- a goal the user stated that the design does not meet and does not say so, or work that serves none of the goals
 - a decision in the brief that is missing or contradicted
 - an in-scope item without an acceptance criterion, or a criterion that nobody could check
 - a file, type, value or claim about current behavior that the code does not support

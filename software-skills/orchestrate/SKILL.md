@@ -9,7 +9,7 @@ Hold the whole picture, talk to the user, and hand the rest to smaller agents. T
 
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described under The backlog below, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
-At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again.
+At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again. If the main line has moved past an unfinished branch, decide whether to update, rework or close it, as `feature-delivery` describes, before sending an agent to continue it.
 
 ## Who does what
 
@@ -25,7 +25,14 @@ At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the
 | Index the code | `codebase-map` | `scout` and `mechanic` agents, Haiku |
 | Tell the user where things stand | `catch-up` | this conversation |
 
-Tell each agent the goal, which skill to use, which files to read and what to return. Check any claim that a decision depends on.
+Tell each agent the goal, which skill to use, which files to read and what to return. Agents do not see the user's saved memories or this conversation, so include any preference of theirs that applies. Check any claim that a decision depends on.
+
+**Keep contexts short.** An agent rereads its whole context at every step, so one long run costs far more than several short ones.
+
+- Do not build in this conversation. Make an edit here only when it is smaller than the brief for it would be, or when the user is choosing at every step, as with art options.
+- Start a fresh `builder` for each round of feedback, and for each separate part of a large feature. Point it at the design and the acceptance document, which hold the state. Continue an existing agent only for a short correction to what it is doing now.
+
+**Say what is running.** When you start an agent or a long run, tell the user in a line what it is doing, why, and what comes back. When they ask about progress, lead with what is done, what is running and what they need to do.
 
 ## Large ideas
 
