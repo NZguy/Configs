@@ -11,7 +11,7 @@ Run this in the main conversation, because subagents cannot talk to the user. Se
 
 For a game feature, read [references/game.md](references/game.md) now. For anything else, read [references/software.md](references/software.md). Each says what to research, what to ask about and what the design must add.
 
-**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
 ## Steps and gates
 

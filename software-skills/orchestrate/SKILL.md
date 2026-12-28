@@ -7,7 +7,7 @@ description: Runs feature work with the user from idea to accepted result, holdi
 
 Hold the whole picture, talk to the user, and hand the rest to smaller agents. Their long reading and test output stays out of this conversation, and only short summaries come back.
 
-**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described under The backlog below, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
 At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again.
 
@@ -50,7 +50,7 @@ The backlog is the project's plan of work, kept high level so it stays cheap to 
 ]}
 ```
 
-Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take one feature at a time into full design with `feature-design`, usually the next in order, and pick the next one from the backlog once it is delivered. That keeps design effort on work that is about to happen. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits are documents only, so they go straight to the main line, as `small-change` says.
+Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take one feature at a time into full design with `feature-design`, usually the next in order, and pick the next one from the backlog once it is delivered. That keeps design effort on work that is about to happen. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits need no branch: commit them as `small-change` says for documents.
 
 ## The path of a feature
 

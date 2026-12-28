@@ -7,7 +7,7 @@ description: Tells the user what changed since they last looked and what is wait
 
 Read only. Do not change files or start work, and run this in the current session rather than in a subagent, which cannot see the conversation.
 
-**Status.** Each feature has one status. Where the project's docs give a status command, use it to list them. Otherwise read `docs/tracking.md`. Read the order from the backlog in `docs/roadmap.json`.
+**Status.** Each feature has one status. Where the project's docs give a status command, use it to list them. Otherwise read `docs/tracking.md`. Read the order from the backlog in `docs/roadmap.json`, or wherever the project's docs say it is kept.
 
 Cover the time since the user's last message. In a new session, use the statuses, the open features' folders, and recent Git history, and say how far back that goes. Check the current state before reporting it, because notes and agent reports can be out of date.
 

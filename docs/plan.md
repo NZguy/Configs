@@ -69,10 +69,10 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-26 | At most two rounds of review and fixes per feature | No limit | Protects usage |
 | 2026-12-26 | The repository is `config`, with the skills in `software-skills` | `config/skills`, or a repository named after the skills | User preference. `config` can hold other kinds of settings later |
 | 2026-12-27 | Each feature's acceptance page opens with What changed and ends with a merge description; after merge, tracking marks it merged and its branches are deleted with the user's OK | Keeping merged branches as the record, or a separate changelog | User: the dashboard shouldn't fill up, and past features should be read in the docs viewer, not the branch list |
-| 2026-12-28 | Every review comes with an integration test the user runs on their machine and a demo slice that starts them in the change | Steps to try it by hand only | User: without both he doesn't know what to evaluate |
-| 2026-12-28 | Merge the main line into a feature branch once it holds merge commits, rather than rebasing; docs-only changes go straight to the main line | Always rebasing; a branch and review for every change | User preference from the Shoot n Scroll work. A rebase flattens earlier merges and repeats their conflicts, and backlog edits don't need a review |
-| 2026-12-28 | The backlog is epics and features in `docs/roadmap.json`, with a page per epic in `docs/epics/`, and one feature at a time goes to full design | `docs/features/backlog.md` as a flat list | Shoot n Scroll outgrew a flat list. Epics keep related ideas together, and designing only the next feature keeps design effort on work about to happen |
 | 2026-12-27 | Finished features are published to a `review/<slug>` branch with a manifest, by local and remote sessions alike. The user reviews them on their own machine and merges | Agents merging after their own gates, or CI builds | User rule: the main line only gets work confirmed locally with integs and a live playtest. Shoot n Scroll's Remote builds dashboard reads these branches |
+| 2026-12-28 | Every review comes with an integration test the user runs on their machine and a demo slice that starts them in the change | Steps to try it by hand only | User: without both, they can't tell what to evaluate |
+| 2026-12-28 | Merge the main line into a feature branch, and rebase only a branch with no merge commits that hasn't been pushed for review; docs-only changes outside a feature go straight to the main line when a commit is wanted | Always rebasing; a branch and review for every change | User preference from the Shoot n Scroll work. A rebase flattens earlier merges and repeats their conflicts, and backlog edits don't need a review |
+| 2026-12-28 | The backlog is epics and features in `docs/roadmap.json`, with a page per epic in `docs/epics/`, and one feature at a time goes to full design | `docs/features/backlog.md` as a flat list | Shoot n Scroll outgrew a flat list. Epics keep related ideas together, and designing only the next feature keeps design effort on work about to happen |
 
 ## Ideas for the review server
 
@@ -83,7 +83,7 @@ The review dashboard lives in Shoot n Scroll for now and is meant to become a ge
 
 ## Open questions
 
-- The Git process beyond one branch per feature: who commits, and how branches are merged. Parallel slices and unattended work need agents to commit on feature branches.
+- The Git process beyond one branch per feature: who commits, and how branches are merged. Partly settled on 2026-12-28: see Decisions. Parallel slices and unattended work need agents to commit on feature branches.
 
 ## Shoot n Scroll doc conflicts
 

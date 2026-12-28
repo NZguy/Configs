@@ -9,9 +9,9 @@ Take an approved design all the way to something the user can try and accept. Th
 
 For a game feature, read [references/game.md](references/game.md) before starting.
 
-**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
+**Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
-**Bringing in the main line.** Rebase a feature branch onto the main line only while it has no merge commits. Once it holds one, merge the main line into it instead, because a rebase flattens the earlier merges and makes you resolve their conflicts again, commit by commit.
+**Bringing in the main line.** Merge the main line into the feature branch. Rebase only a branch that has no merge commits and has not been pushed for review, because a rebase flattens earlier merges, makes you resolve their conflicts again, and needs a force-push.
 
 ## Gates
 
@@ -81,7 +81,7 @@ When the design leaves something open or turns out not to fit, compare two or th
 
 **What the user reviews.** Every feature reaches the user with two things, because without them they cannot tell what to evaluate:
 
-- **An integration test** they can run on their own machine with one command. It exercises the change end to end and reports pass or fail. Usually it is the end-to-end check from gate 3.
+- **An integration test** they can run on their own machine with one command. It exercises the change end to end and reports pass or fail. Usually it is the end-to-end run from gate 3.
 - **A demo slice** that starts them straight in the change, with nothing to set up or walk to first. For a game it is a demo level with the feature ready to use. For other software it is a command, start page or sample data that opens on the changed part.
 
 Do not publish for review without both. Name both in the acceptance document's Try it section and in the review report, with the exact command for each.
