@@ -1,0 +1,14 @@
+{
+  "tests": [
+    {
+      "scenario": "windows_scratch_install_and_rerun",
+      "passed": true,
+      "ticks": null,
+      "failures": []
+    }
+  ],
+  "errors": [],
+  "details": "Ran the PowerShell integration check in acceptance.html. Both runs verified nine readable skills per host, five byte-identical Claude role copies, and all expected Claude and Codex worker model assignments. The second run reused the generated Codex roles and all skill links.",
+  "source": "Windows working tree with uncommitted changes based on 0be4a7e69de683c7ccb6c1617644102633e3325b.",
+  "ranAt": "2026-12-29T09:16:51Z"
+}

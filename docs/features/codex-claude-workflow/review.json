@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "slug": "codex-claude-workflow",
+  "title": "Codex and Claude workflow",
+  "acceptancePage": "docs/features/codex-claude-workflow/acceptance.html",
+  "acceptanceTests": [],
+  "host": {
+    "commit": "0be4a7e69de683c7ccb6c1617644102633e3325b",
+    "ranAt": "2026-12-29T09:16:51Z",
+    "results": "docs/features/codex-claude-workflow/review/host-results.json",
+    "source": "Windows working tree with uncommitted changes. The commit identifies the base HEAD."
+  }
+}

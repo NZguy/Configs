@@ -49,3 +49,19 @@ On Linux or macOS, including a cloud session, run `bash install.sh` instead.
 Skills are linked, so edits here apply in new sessions. If this folder is moved or renamed, run it again to repair the links. Agent files are copied, so run it again after changing one. It leaves anything already in those folders alone, apart from agent files with the same names.
 
 Check in a fresh session that the skills are listed, and that a `scout` run really uses the small model.
+
+### Install for Codex alongside Claude
+
+Add `-Codex` in PowerShell or `--codex` in Bash. This option requires Python 3.11 or newer.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Codex
+```
+
+```bash
+bash install.sh --codex
+```
+
+The installer links the shared skills into `~/.codex/skills` and generates TOML roles in `~/.codex/agents`. It uses `CODEX_HOME` if set. To choose test destinations, pass `-Destination` and `-CodexDestination` in PowerShell, or a positional Claude destination and `--codex-destination` in Bash.
+
+Both clients use the role descriptions and instructions in `agents/*.md`. Codex uses `gpt-6-luna` for Haiku roles and `gpt-6.2-sol` for Sonnet roles. Run the installer again after changing a role. It refreshes generated Codex roles, adds the model to matching older copies that have no model, and skips existing custom roles and skill links. After moving this repository, remove any stale Codex links to the old location before reinstalling.

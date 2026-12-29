@@ -1,33 +1,72 @@
 #!/usr/bin/env bash
-# Links the skills and copies the agent files into ~/.claude, the Linux and macOS twin of install.ps1.
-# Usage: bash install.sh [destination]   (default: ~/.claude)
+# Installs the shared skills and roles for Claude, with optional Codex support.
+# Usage: bash install.sh [destination] [--codex [--codex-destination path]]
 set -euo pipefail
 
 src="$(cd "$(dirname "$0")" && pwd)"
-dest="${1:-$HOME/.claude}"
-mkdir -p "$dest/skills" "$dest/agents"
-
-for dir in "$src"/software-skills/*/; do
-    name="$(basename "$dir")"
-    link="$dest/skills/$name"
-    target="${dir%/}"
-    if [ -L "$link" ]; then
-        if [ "$(readlink "$link")" = "$target" ]; then
-            echo "Already linked: $name"
-            continue
-        fi
-        if [ ! -e "$link" ]; then
-            # The link points at a folder that has moved. This removes only the link.
-            rm "$link"
-        fi
-    fi
-    if [ -e "$link" ] || [ -L "$link" ]; then
-        echo "Skipped $name: something else is already at $link" >&2
-    else
-        ln -s "$target" "$link"
-        echo "Linked: $name"
-    fi
+dest=""
+codex=false
+codex_dest="${CODEX_HOME:-$HOME/.codex}"
+while [ "$#" -gt 0 ]; do
+    case "$1" in
+        --codex) codex=true ;;
+        --codex-destination)
+            if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+                echo "--codex-destination needs a path" >&2
+                exit 2
+            fi
+            codex_dest="$2"
+            shift
+            ;;
+        -*)
+            echo "Unknown option: $1" >&2
+            exit 2
+            ;;
+        *)
+            if [ -n "$dest" ]; then
+                echo "Only one Claude destination may be specified" >&2
+                exit 2
+            fi
+            dest="$1"
+            ;;
+    esac
+    shift
 done
+dest="${dest:-$HOME/.claude}"
 
+install_skill_links() {
+    local root="$1" repair_broken_links="$2"
+    local dir name link target
+    mkdir -p "$root/skills"
+    for dir in "$src"/software-skills/*/; do
+        name="$(basename "$dir")"
+        link="$root/skills/$name"
+        target="${dir%/}"
+        if [ -L "$link" ]; then
+            if [ "$(readlink "$link")" = "$target" ]; then
+                echo "Already linked: $name"
+                continue
+            fi
+            if [ "$repair_broken_links" = true ] && [ ! -e "$link" ]; then
+                # This removes only the symlink, whose target no longer exists.
+                rm "$link"
+            fi
+        fi
+        if [ -e "$link" ] || [ -L "$link" ]; then
+            echo "Skipped $name: something else is already at $link" >&2
+        else
+            ln -s "$target" "$link"
+            echo "Linked: $name"
+        fi
+    done
+}
+
+if [ "$codex" = true ]; then
+    python3 "$src/install_codex_agents.py" "$src/agents" "$codex_dest/agents"
+    install_skill_links "$codex_dest" false
+fi
+
+install_skill_links "$dest" true
+mkdir -p "$dest/agents"
 cp "$src"/agents/*.md "$dest/agents/"
 echo "Copied agents to $dest/agents"

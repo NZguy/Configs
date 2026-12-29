@@ -7,7 +7,7 @@ description: Designs a feature with the user, from rough request to approved HTM
 
 Turn a rough feature request into a design the user has shaped and approved. The request is a starting point: research shows what is possible, and the interview turns that into decisions. Write no production code here.
 
-Run the interview and the discussion in the main conversation, because subagents cannot talk to the user. The user has asked for the rest to go to small, cheap agents, so start them without asking: `scout` (Haiku) for research and finding things in the code, and `designer` (Sonnet) for steps 3 and 4. Give each one a narrow scope and have it return a short summary with sources, so this conversation keeps room for the decisions. If you cannot start agents, tell the user and ask before doing that work here.
+Run the interview and the discussion in the main conversation, because subagents cannot talk to the user. Delegate research and code exploration to a `scout`, and steps 3 and 4 to a `designer`. Give each one a narrow scope and have it return a short summary with sources, so this conversation keeps room for the decisions. If you cannot start agents, tell the user and ask before doing that work here.
 
 For a game feature, read [references/game.md](references/game.md) now. For anything else, read [references/software.md](references/software.md). Each says what to research, what to ask about and what the design must add.
 
@@ -110,7 +110,7 @@ Confirm each finding, have the designer fix it, and check again after large chan
 
 **Status:** awaiting approval. Give the user a link they can click to open the page. If the project has a docs server, start it first.
 
-On a remote computer the user can't open a local server, and an HTML file sent as an attachment may not open in their app. Where you can publish pages (for example as a claude.ai page), publish the design there too and send that link, with the page's images beside it. The repo copy stays the record.
+On a remote computer the user can't open a local server, and an HTML file sent as an attachment may not open in their app. Where you can publish pages (for example, through the host's page publishing tool), publish the design there too and send that link, with the page's images beside it. The repo copy stays the record.
 
 With Plannotator installed, run `plannotator annotate <path to design.html> --gate --json` so they can comment on the page and approve it. It waits for their decision, so run it in the background. Otherwise discuss it in chat.
 

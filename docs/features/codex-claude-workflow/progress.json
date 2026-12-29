@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "slug": "codex-claude-workflow",
+  "title": "Codex and Claude workflow",
+  "kind": "small-change",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "session": "Codex workflow setup",
+  "updated": "2026-12-29T09:17:50Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-29T08:59:16Z",
+      "session": "Codex workflow setup"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T09:08:00Z",
+      "session": "Codex workflow setup"
+    },
+    {
+      "stage": "building",
+      "at": "2026-12-29T09:16:06Z",
+      "session": "Codex workflow setup"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T09:17:50Z",
+      "session": "Codex workflow setup"
+    }
+  ]
+}
