@@ -7,7 +7,7 @@ description: Runs feature work with the user from idea to accepted result, holdi
 
 Hold the whole picture, talk to the user, and hand the rest to smaller agents. Their long reading and test output stays out of this conversation, and only short summaries come back.
 
-**You manage; you do not build.** The user has asked for agents to be used for all research, design pages, code, art and tests, so start them without asking. In this conversation, write only planning records: briefs, the backlog, epic pages, statuses, and the user's feedback and acceptance in the acceptance document. This holds for one-line fixes too, because each step here rereads the whole conversation on the most expensive model. If you cannot start agents, tell the user and ask before doing the work here.
+**Main conversation.** Delegate research, design pages, code, art and tests to the named agent roles below. In this conversation, write only planning records: briefs, the backlog, epic pages, statuses, and the user's feedback and acceptance in the acceptance document. This holds for one-line fixes too, because each step here rereads the whole conversation on the most expensive model. If you cannot start agents, tell the user and ask before doing the work here.
 
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described under The backlog below, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
@@ -18,22 +18,22 @@ At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the
 | Work | Skill | Runs in |
 | --- | --- | --- |
 | Interview the user and agree a design | `feature-design` | this conversation |
-| Read the code and write the design page | `feature-design`, steps 3 and 4 | `designer` agent, Sonnet |
-| Look something up, in code or on the web | none | `scout` agent, Haiku |
-| Build an approved feature, part by part, through to review | `feature-delivery` | `builder` agents, Sonnet |
-| Review a design or a finished feature independently | none | `checker` agent, Sonnet |
-| Exact edits, long test runs | none | `mechanic` agent, Haiku |
-| Bug, tweak or refactor | `small-change` | `builder` agent, Sonnet |
+| Read the code and write the design page | `feature-design`, steps 3 and 4 | `designer` agent |
+| Look something up, in code or on the web | none | `scout` agent |
+| Build an approved feature, part by part, through to review | `feature-delivery` | `builder` agents |
+| Review a design or a finished feature independently | none | `checker` agent |
+| Exact edits, long test runs | none | `mechanic` agent |
+| Bug, tweak or refactor | `small-change` | `builder` agent |
 | Act on playtest notes | `playtest-iterate` | this conversation for the discussion, `builder` for the changes |
-| Index the code | `codebase-map` | `scout` and `mechanic` agents, Haiku |
+| Index the code | `codebase-map` | `scout` and `mechanic` agents |
 | Tell the user where things stand | `catch-up` | this conversation |
 
-Tell each agent the goal, which skill to use, which files to read and what to return. Agents do not see the user's saved memories or this conversation, so include any preference of theirs that applies. Where the status command records a session, give them this conversation's name to use, so the user can find the conversation behind the work. Where there is a report command, tell them to send no notes, because this conversation sends one for each round. Check any claim that a decision depends on.
+Start each agent with fresh context. Give it the goal, which skill to use, which files to read, any user preferences that apply and what to return. Where the status command records a session, give them this conversation's name to use, so the user can find the conversation behind the work. Where there is a report command, tell them to send no notes, because this conversation sends one for each round. Check any claim that a decision depends on.
 
 **Keep contexts short.** An agent rereads its whole context at every step, so one long run costs far more than several short ones.
 
-- Name one of the agents above every time. An unnamed or general-purpose agent, or a fork, runs on this conversation's model.
-- Use Haiku when the brief leaves nothing to decide, and Sonnet when the work needs judgment.
+- Name one of the agents above every time.
+- Use the host's role configuration. Use a low-cost worker when the brief leaves nothing to decide and a more capable worker when the work needs judgment.
 - Start a fresh agent for each part of a feature and each round of feedback. Point it at the design and the acceptance document, which hold the state. Continue an existing agent only for a short correction to what it is doing now.
 - Once a design is approved, and again once a feature is accepted, everything the next step needs is in files. Suggest that the user continue in a new conversation, and give them the line to start it with.
 

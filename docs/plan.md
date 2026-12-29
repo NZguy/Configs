@@ -1,6 +1,6 @@
 # Plan
 
-For anyone, person or agent, picking up this project. Last updated 2026-12-28.
+For anyone, person or agent, picking up this project. Last updated 2026-12-29.
 
 ## Goal
 
@@ -8,7 +8,7 @@ Turn an idea, a design document or a round of feedback into small features that 
 
 ## How it works
 
-- **Opus manages and does not build.** It holds the wider context, talks to the user and writes planning records. Research, design pages, code, art and tests run on Sonnet or Haiku agents, each in a small context, which report back in a short summary or a document.
+- **The main conversation manages.** It holds the wider context, talks to the user and writes planning records. Research, design pages, code, art and tests go to fresh workers. Host configuration maps each role to its model.
 - **Small features.** The user or an earlier step sizes each request so that one agent can build it. `feature-design` does not split it further.
 - **Two points belong to the user:** approving a design, which hands it to implementation, and accepting the finished feature.
 - **Agents decide and record.** When something changes along the way, the agent compares a few options, picks the best and carries on. The acceptance document lists each decision with the option not taken, so the user can make the other call.
@@ -21,7 +21,7 @@ Turn an idea, a design document or a round of feedback into small features that 
 | Phase | Result | Done when |
 | --- | --- | --- |
 | 1. Skills | The nine skills and five agents here | One small feature and one small change have gone through the whole flow in Shoot n Scroll |
-| 2. Tuning | Skills corrected from use, a codebase map for the game, one non-game project tried | Two features in a row that Haiku or Sonnet builds without help from a bigger model |
+| 2. Tuning | Skills corrected from use, a codebase map for the game, one non-game project tried | Two features in a row that a builder finishes without model escalation |
 | 3. Server | Go server with SQLite for features, slices, criteria, decisions and documents | The orchestrator and agents use it in place of `tracking.md` |
 | 4. Dim factory | Agents pick up approved features without being started by hand | An approved feature reaches "ready for review" unattended |
 
@@ -41,7 +41,8 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 - [ ] Older skills deleted, and the game's docs pointed at the new ones
 - [x] Skill text approved by the user in Plannotator, 2026-12-26
 - [x] Installed to `~/.claude`, 2026-12-26
-- [ ] Confirmed that each agent runs on its intended model
+- [x] Shared skill routing and transcript guidance updated for Claude Code and Codex, 2026-12-29
+- [ ] Confirm that each agent runs on its intended model in fresh sessions on both hosts
 - [x] Skills moved to `software-skills` and installed again, 2026-12-26
 - [x] Published as the `config` repository (GitHub `Configs`), 2026-12-26
 - [x] Codebase map created for Shoot n Scroll, 2026-12-26
@@ -81,6 +82,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-28 | Where a project has a report command, the conversation the user talks to sends one note for each published round: what is different, what to look at first, and what the user needs to do. A block is worded as a question with a recommendation, and is cleared once answered | Progress notes, or a note from each agent | User: reports should shape what agents tell them, without agents reporting all the time. The status already shows stages and gates |
 | 2026-12-28 | The infrastructure roadmap is kept here, in `docs/roadmap.json` and `docs/epics/`: the dashboard, sessions, phone and work queue. Shoot n Scroll keeps the game's. Its dashboard shows both. The order now leads to working away from the PC | One roadmap in the game's repository; moving the dashboard's code here now | User decision. The tooling is meant for more projects than the game. The code moves when a second project needs it |
 | 2026-12-28 | Agents report a feature when they start on it. Approved means that a design can be handed to an implementation agent, not that building starts. Several can be approved before any is built | A hook that reports by itself, a new "designed" status, and a skill section that builds everything approved | A hook knows only the folder, not the feature. Approved already means designed and accepted. User decision: building approved work by itself belongs to the factory, later |
+| 2026-12-29 | Keep one set of shared skills and route roles across Claude Code and Codex; host configuration selects each role's model | Per-host copies of the workflow | The role, brief and delivery gates are shared across hosts |
 
 ## Ideas for the review server
 
@@ -126,6 +128,7 @@ One row per feature or small change: what was run, whether the build passed firs
 
 | Date | Work | Passed first time | Escalations | Lesson |
 | --- | --- | --- | --- | --- |
+| 2026-12-29 | Shared skills and role routing across Claude Code and Codex | Shared skill routing and transcript guidance were updated; fresh-session role routing remains to be tried | None recorded | Keep the workflow shared and let host configuration choose each role's model |
 | 2026-12-28 | `level-map` in Shoot n Scroll, designed from a running session | Not applicable | None | For the whole interview the dashboard showed nothing for it, and showed the session on an older fix, because `feature-design` set the status only when the brief was saved. It now sets it first |
 | 2026-12-28 | Shoot n Scroll's work database, checked against every skill before its merge | Not yet: the skills are only read against it, not tried | None | No skill said how to clear a block, or which agent speaks for a round, so a builder and the main conversation could both have sent the same note. Watch the next feature for too many notes |
 | 2026-12-28 | Retro over the two long local sessions, 2026-12-26 to 12-28 | Not applicable | None | Input tokens, mostly cached: about 298M in the two main Opus sessions, 158M in all subagents. Three builder runs were 105M of that, and all 21 `checker` runs were 25M. Contexts averaged about 210k to 250k tokens per step. From 12-27 09:00 the main sessions built features themselves. All 7 general-purpose agents ran on Opus. Now the skills hand building to fresh builders and always name an agent |
