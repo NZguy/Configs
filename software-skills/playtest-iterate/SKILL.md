@@ -9,7 +9,7 @@ An agent can tell whether a mechanic works, but only a person playing can tell w
 
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described in the `orchestrate` skill, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
-**Status:** building when you start on the notes, and ready for review when the new round is published. Each published round keeps the feature's integration test and demo slice working, where it has one.
+**Status:** building when you start on the notes, and ready for review when the new round is committed and proven. Each published round keeps the feature's integration test and demo slice working, where it has one.
 
 Feedback arrives in chat, or as notes the user sent from a review dashboard into the feature folder (for example `docs/features/<slug>/playtest-notes.md` on its review branch). Read new notes there first. Add each one as a Feedback row, then mark it as moved in the notes file, so it is not added twice.
 
