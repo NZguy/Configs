@@ -20,7 +20,7 @@ Keep the names and order here the same as in [roadmap.json](../roadmap.json). Du
 | 3 | Agents use the database | Change the skills, commands or hooks over, so the roadmap and status files are no longer needed, and a project without Git can use the same flow | 1 |
 | 4 | Queue, claims and a blocked list | Queue the features Duncan marks ready. An agent claims one, so no two take the same. A question for Duncan goes on the blocked list, and its answer puts the feature back in the queue | 3 |
 | 5 | A Kanban board | See all work by stage in the dashboard, and drag planned work into order | 3. Better with 4 |
-| 6 | A worker that keeps going | A skill on a schedule takes the next feature, delivers it to ready for review or blocks it, then takes the next | 4 |
+| 6 | A worker that keeps going | A timer, such as a cron job, wakes one long-running orchestrating agent. It takes approved features one at a time, delivers each to ready for review or blocks it, compacts its conversation, then takes the next, until all approved work is done | 4 |
 | 7 | Several workers at once | More than one feature at a time, each in its own folder, with a limit on how many | 6, and clash warnings from the dashboard epic |
 | 8 | Reports from cloud agents | Notes and pictures from an agent on another computer reach the same timeline. Today only its stage changes and blocks do, through Git | 1 |
 
@@ -31,9 +31,9 @@ Changed on 2026-12-28. The goal is that Duncan can follow and steer agents while
 | Step | Feature | Size | Why here |
 | --- | --- | --- | --- |
 | **1. The base** | The database and its API | Medium | Done on 2026-12-28. Everything below needs it |
-| | Review work that is already here | Small | Built, and waiting for Duncan to try it. Saves a pull and a build at each review |
-| **2. Every session, on the PC** | Live agent status | Small | **Next.** One list of what each session is doing, and which one needs Duncan |
-| | Read a session | Medium | Follow any session in the same page as its feature |
+| | Review work that is already here | Small | Done on 2026-12-28. Saves a pull and a build at each review |
+| **2. Every session, on the PC** | Live agent status | Small | Done on 2026-12-28. One list of what each session is doing, and which one needs Duncan |
+| | Read a session | Medium | **Next.** Follow any session in the same page as its feature |
 | | Write to a session | Medium | Talk to any session from one place. The [trial](agent-sessions.md#how-our-server-can-do-it) runs while Live agent status is designed |
 | | Answer questions and approvals | Medium | A waiting session goes on without opening the app |
 | **3. The phone** | Private access from the phone | Medium | Only Duncan's phone gets in, to view only. Needs a private network on both devices |
@@ -92,6 +92,15 @@ The Python on this PC has SQLite 3.43.1. In its write-ahead mode, that version h
 | The server starts [`claude -p`](https://code.claude.com/docs/en/headless) | Starts as soon as work is queued. Can have a spending limit | We build and guard it ourselves. How it is billed is not confirmed |
 
 Proposal: the scheduled task first.
+
+**Duncan's picture, 2026-12-28:** a timer pokes one long-running orchestrating agent, which works through all approved features one at a time and compacts between them. Until this is built, approved only means that a design can be handed to an implementation agent, and Duncan decides when.
+
+**From two paper trials on 2026-12-28,** where a fresh agent only chose the work. The design of this feature has to settle these:
+
+- Half-built features come before new ones, including those whose question has been answered. The agent has to know that nobody else is on them.
+- A feature that needs another one waits until that one is on the main line, because ready for review is not enough.
+- Skills say "ask the user" in several places. With nobody there, that has to become a block with a question.
+- A status can be wrong. Two designs marked approved could not have been built to the end.
 
 ## What others do
 

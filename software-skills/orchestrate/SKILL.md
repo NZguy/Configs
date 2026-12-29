@@ -52,7 +52,7 @@ A request the user has already sized as one feature goes straight to `feature-de
 1. Agree the goal and what is out of scope. For a new game or major mode, read [references/new-game.md](references/new-game.md) first.
 2. Split it into features the user could each try without the later ones.
 3. Put the riskiest assumption first, inside the thinnest version that works.
-4. Add them to the backlog, below, and design only the first. What is learned building it usually changes the rest.
+4. Add them to the backlog, below, and design the first. Design more ahead only where building it won't change them.
 
 ## The backlog
 
@@ -68,7 +68,7 @@ The backlog is the project's plan of work, kept high level so it stays cheap to 
 ]}
 ```
 
-Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take one feature at a time into full design with `feature-design`, usually the next in order, and pick the next one from the backlog once it is delivered. That keeps design effort on work that is about to happen. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits need no branch: commit them as `small-change` says for documents.
+Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take features into full design with `feature-design` one at a time, usually the next in order. The user can approve several designs before any is built. Leave out a feature whose design depends on what building another one will teach. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits need no branch: commit them as `small-change` says for documents.
 
 ## The path of a feature
 
