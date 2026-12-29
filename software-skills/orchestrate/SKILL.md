@@ -93,7 +93,7 @@ Between approval and acceptance, keep the work moving without asking whether to 
 
 When the user asks for the approved features to be built, work through them without asking in between:
 
-1. List the statuses. First finish any feature that an earlier run left building, if it is not blocked and no other session is on it. Then take the first approved one in backlog order that is not blocked and does not need a feature that is not on the main line yet.
+1. List the statuses. First finish any feature that an earlier run left building, if it is not blocked and no other folder holds uncommitted or recent work on it. Then take the first approved one in backlog order that is not blocked and does not need a feature that is not on the main line yet.
 2. Switch to its `feature/<slug>` branch, or create it from the main line, and take it to ready for review as above. Leave a folder with someone else's uncommitted work alone, and use a worktree instead.
 3. If it can't continue, or a rule says to ask the user, set it to blocked with the question, commit what is there, and go on.
 4. Take the next one. Stop when none is left, then tell the user what is ready to try, what is waiting for an answer, and what is waiting for a merge.
