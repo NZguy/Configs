@@ -28,20 +28,21 @@ At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the
 | Index the code | `codebase-map` | `scout` and `mechanic` agents |
 | Tell the user where things stand | `catch-up` | this conversation |
 
-Start each agent with fresh context. Give it the goal, which skill to use, which files to read, any user preferences that apply and what to return. Where the status command records a session, give them this conversation's name to use, so the user can find the conversation behind the work. Where there is a report command, tell them to send no notes, because this conversation sends one for each round. Check any claim that a decision depends on.
+Brief each agent with the goal, scope, acceptance criteria, skill, files to read, relevant decisions and user preferences, and what evidence to return. Where the status command records a session, give the agent this conversation's name to use. Where there is a report command, tell the agent that this conversation sends the round's note.
 
-**Keep contexts short.** An agent rereads its whole context at every step, so one long run costs far more than several short ones.
+**Keep contexts short.** Keep each brief to the work and evidence the agent needs.
 
 - Name one of the agents above every time.
 - Use the host's role configuration. Use a low-cost worker when the brief leaves nothing to decide and a more capable worker when the work needs judgment.
-- Start a fresh agent for each part of a feature and each round of feedback. Point it at the design and the acceptance document, which hold the state. Continue an existing agent only for a short correction to what it is doing now.
+- Give each investigation one owner. Check the evidence for claims a decision depends on, then pass the findings and source references to whoever needs them. Run work in parallel only when the tasks can proceed independently and their edits will not overlap.
+- Keep related work and corrections with the same agent while its context is manageable. If the context has grown too large, hand off with a short summary and point the next agent at the design, acceptance document and evidence.
 - Once a design is approved, and again once a feature is accepted, everything the next step needs is in files. Suggest that the user continue in a new conversation, and give them the line to start it with.
 
-**Building in parts.** Split the design's order of work into parts that one agent can finish without its context filling up, usually a few related files with their tests. A small feature is one part. Run one builder at a time in a folder. Each builds its part, commits it and updates the acceptance document. The first one also does gate 1. After the last part:
+**Building in parts.** Give one `builder` a coherent part of the design and its tests. A small feature is one part. Run one builder at a time in a folder. The builder completes gate 1 before the first part, then builds, commits and updates the acceptance document as each part finishes. After the last part:
 
-1. A fresh builder takes the whole feature through gate 3 and returns.
-2. Start a `checker` for the independent review.
-3. A fresh builder gets the findings, judges and fixes them as gate 4 describes, and finishes gates 4 and 5. If a second review is needed, start the `checker` again.
+1. Have the builder take the whole feature through gate 3.
+2. Start a fresh read-only `checker` for the independent review.
+3. Send the findings to the builder to judge and fix as gate 4 describes, then finish gates 4 and 5. If a second review is needed, ask the `checker` to review the fixes.
 
 **Say what is running.** When you start an agent or a long run, tell the user in a line what it is doing, why, and what comes back. When they ask about progress, lead with what is done, what is running and what they need to do.
 
@@ -83,8 +84,8 @@ Every feature goes through the same stages, and each has a gate. `feature-design
 
 Between approval and acceptance, keep the work moving without asking whether to continue. When a delivery agent returns:
 
-1. Check its report against the evidence, because a report is not proof: the acceptance document, the list of changed files, the test summary and the key screenshots. Read only the parts of the diff a claim rests on. If something needs rerunning, send a `mechanic`.
-2. If a gate is not met or an item remains, start a builder with what is missing. If its independent review did not happen, start a `checker`.
+1. Verify the report against the acceptance document, changed files, test summary and key screenshots. Read the parts of the diff that support a gate or decision. Rerun only checks whose evidence is missing or inconclusive, using a `mechanic` when needed.
+2. If a gate is not met or an item remains, send the builder what is missing. If its independent review did not happen, start a fresh `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Only after that, start one agent on a bigger model for that one problem.
 4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. Give the branch name and the command for each, and send the round's note as `feature-delivery` describes under gate 6. The user merges, or asks you to.
 5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
