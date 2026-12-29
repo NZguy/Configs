@@ -9,7 +9,7 @@ Take an approved design all the way to something the user can try and accept. Th
 
 For a game feature, read [references/game.md](references/game.md) before starting.
 
-**Who builds.** In the main conversation, delegate implementation and tests to fresh `builder` agents as `orchestrate` describes under Building in parts. If you cannot start agents, tell the user and ask before building here.
+**Who builds.** In the main conversation, delegate implementation and tests to `builder` agents as `orchestrate` describes under Building in parts. If you cannot start agents, tell the user and ask before building here.
 
 **If your brief names one part of the feature,** do gate 1 first if the acceptance document does not exist yet. Then build only that part with its tests, and check that the project compiles and those tests pass. Leave the other suites and the end-to-end run to the builder that finishes the feature. Commit, update what is done and what remains in the acceptance document, and return.
 

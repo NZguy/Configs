@@ -8,7 +8,7 @@ Turn an idea, a design document or a round of feedback into small features that 
 
 ## How it works
 
-- **The main conversation manages.** It holds the wider context, talks to the user and writes planning records. Research, design pages, code, art and tests go to fresh workers. Host configuration maps each role to its model.
+- **The main conversation manages.** It holds the wider context, talks to the user and writes planning records. Research, design pages, code, art and tests go to workers with clear ownership. Related work stays with the same worker while its context is manageable. Host configuration maps each role to its model.
 - **Small features.** The user or an earlier step sizes each request so that one agent can build it. `feature-design` does not split it further.
 - **Two points belong to the user:** approving a design, which hands it to implementation, and accepting the finished feature.
 - **Agents decide and record.** When something changes along the way, the agent compares a few options, picks the best and carries on. The acceptance document lists each decision with the option not taken, so the user can make the other call.
@@ -42,6 +42,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 - [x] Skill text approved by the user in Plannotator, 2026-12-26
 - [x] Installed to `~/.claude`, 2026-12-26
 - [x] Shared skill routing and transcript guidance updated for Claude Code and Codex, 2026-12-29
+- [x] Shared orchestration guidance updated to reduce overlapping investigations and repeated handoffs, 2026-12-29
 - [ ] Confirm that each agent runs on its intended model in fresh sessions on both hosts
 - [x] Skills moved to `software-skills` and installed again, 2026-12-26
 - [x] Published as the `config` repository (GitHub `Configs`), 2026-12-26
@@ -49,7 +50,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 - [x] First features run through the flow: Player can lose and Estate guards
 - [x] tstack and comparable packs reviewed, `retro` added and run on the first two long sessions, 2026-12-28
 
-**Next:** run the next features with building handed to fresh `builder` agents, then use `retro` to compare usage with the baseline in the trial log.
+**Next:** run the next features with one owner per investigation and reuse builders for related work. Use `retro` to compare usage on work of similar scope.
 
 ## Decisions
 
@@ -83,6 +84,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-28 | The infrastructure roadmap is kept here, in `docs/roadmap.json` and `docs/epics/`: the dashboard, sessions, phone and work queue. Shoot n Scroll keeps the game's. Its dashboard shows both. The order now leads to working away from the PC | One roadmap in the game's repository; moving the dashboard's code here now | User decision. The tooling is meant for more projects than the game. The code moves when a second project needs it |
 | 2026-12-28 | Agents report a feature when they start on it. Approved means that a design can be handed to an implementation agent, not that building starts. Several can be approved before any is built | A hook that reports by itself, a new "designed" status, and a skill section that builds everything approved | A hook knows only the folder, not the feature. Approved already means designed and accepted. User decision: building approved work by itself belongs to the factory, later |
 | 2026-12-29 | Keep one set of shared skills and route roles across Claude Code and Codex; host configuration selects each role's model | Per-host copies of the workflow | The role, brief and delivery gates are shared across hosts |
+| 2026-12-29 | Give each investigation one owner and reuse workers for related work and corrections while their context is manageable. Keep a fresh independent checker and verify the evidence for each gate | Starting a new builder for each part, gate or correction | The compatibility task had overlapping investigations and repeated handoff fixes. This revises the fresh-builder rule from 2026-12-28 |
 
 ## Ideas for the review server
 
@@ -128,6 +130,7 @@ One row per feature or small change: what was run, whether the build passed firs
 
 | Date | Work | Passed first time | Escalations | Lesson |
 | --- | --- | --- | --- | --- |
+| 2026-12-29 | Delegation guidance update after the compatibility task | Guidance smoke trial only | None recorded | The compatibility task took 17 agent launches, 247 execution calls and 625k fresh input tokens, with overlapping investigations and repeated handoff fixes. This smaller task is a smoke trial. Compare usage on a future task of similar scope |
 | 2026-12-29 | Shared skills and role routing across Claude Code and Codex | Shared skill routing and transcript guidance were updated; fresh-session role routing remains to be tried | None recorded | Keep the workflow shared and let host configuration choose each role's model |
 | 2026-12-28 | `level-map` in Shoot n Scroll, designed from a running session | Not applicable | None | For the whole interview the dashboard showed nothing for it, and showed the session on an older fix, because `feature-design` set the status only when the brief was saved. It now sets it first |
 | 2026-12-28 | Shoot n Scroll's work database, checked against every skill before its merge | Not yet: the skills are only read against it, not tried | None | No skill said how to clear a block, or which agent speaks for a round, so a builder and the main conversation could both have sent the same note. Watch the next feature for too many notes |
