@@ -15,7 +15,7 @@ For a game feature, read [references/game.md](references/game.md) now. For anyth
 
 ## Steps and gates
 
-As soon as you know which feature this is, and before any research, create or switch to its `feature/<slug>` branch. **Status:** designing. The user follows the work from the status, so a design that has not reported looks like no work at all.
+As soon as you know which feature this is, and before any research, switch to its `feature/<slug>` branch, or create it from the main line. If the folder holds someone else's work, use a worktree. **Status:** designing. The user follows the work from the status, so a design that has not reported looks like no work at all.
 
 Copy this list and keep it updated. A gate has to be true before the next step starts.
 
@@ -118,6 +118,6 @@ Work through their comments, have a `designer` update the document, and show it 
 
 ## 7. Record and hand over
 
-Before you record the approval, check that the design has no open questions, and that it names any feature that has to be finished first, or says there is none.
+Before you record the approval, check that the design has no open questions, and that it names any feature that has to be on the main line first, or says there is none.
 
-**Status:** approved. Write the approval date in the document and commit it. Approved means that any agent may build it with `feature-delivery` without asking the user again, perhaps in a session that never saw this conversation. The user can still adjust it later: make the change in the document and carry on.
+**Status:** approved. Write the approval date in the document and commit the feature's folder. Approved means that any agent may build it with `feature-delivery` without asking the user again. The user can still adjust it later: make the change in the document and carry on.

@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Runs feature work with the user from idea to accepted result, holding the wider context while smaller agents do the reading, building and testing. Use when the user wants to start, plan, continue, pause or check on development work, brings a large idea or design document to break up, wants to add to or reorder the backlog of epics and features, or asks what to do next on a project.
+description: Runs feature work with the user from idea to accepted result, holding the wider context while smaller agents do the reading, building and testing. Use when the user wants to start, plan, continue, pause or check on development work, brings a large idea or design document to break up, wants to add to or reorder the backlog of epics and features, says to build what's approved, or asks what to do next on a project.
 ---
 
 # Orchestrate
@@ -52,7 +52,7 @@ A request the user has already sized as one feature goes straight to `feature-de
 1. Agree the goal and what is out of scope. For a new game or major mode, read [references/new-game.md](references/new-game.md) first.
 2. Split it into features the user could each try without the later ones.
 3. Put the riskiest assumption first, inside the thinnest version that works.
-4. Add them to the backlog, below, and design only the first. What is learned building it usually changes the rest.
+4. Add them to the backlog, below, and design the first. Design more ahead only where building it won't change them.
 
 ## The backlog
 
@@ -68,7 +68,7 @@ The backlog is the project's plan of work, kept high level so it stays cheap to 
 ]}
 ```
 
-Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take features into full design with `feature-design` one at a time, usually the next in order. The user can approve several designs before any is built. Leave out a feature whose design depends on what building another one will teach, because its design would have to be redone. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits need no branch: commit them as `small-change` says for documents.
+Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take features into full design with `feature-design` one at a time, usually the next in order. The user can approve several designs before any is built. Leave out a feature whose design depends on what building another one will teach. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits need no branch: commit them as `small-change` says for documents.
 
 ## The path of a feature
 
@@ -93,12 +93,12 @@ Between approval and acceptance, keep the work moving without asking whether to 
 
 When the user asks for the approved features to be built, work through them without asking in between:
 
-1. List the statuses. Take the first approved feature in backlog order that is not blocked and does not need an unfinished feature first.
+1. List the statuses. First finish any feature that an earlier run left building, if it is not blocked and no other session is on it. Then take the first approved one in backlog order that is not blocked and does not need a feature that is not on the main line yet.
 2. Switch to its `feature/<slug>` branch, or create it from the main line, and take it to ready for review as above. Leave a folder with someone else's uncommitted work alone, and use a worktree instead.
-3. If it can't continue, set it to blocked with the question, commit what is there, and go on.
-4. Take the next one. Stop when none is left, then tell the user what is ready to try and what is waiting for an answer.
+3. If it can't continue, or a rule says to ask the user, set it to blocked with the question, commit what is there, and go on.
+4. Take the next one. Stop when none is left, then tell the user what is ready to try, what is waiting for an answer, and what is waiting for a merge.
 
-One feature at a time. Never merge, and never approve a design yourself.
+Never merge into the main line, and never approve a design yourself.
 
 ## Game milestones
 
