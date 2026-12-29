@@ -29,7 +29,7 @@
         {"slug": "agents-use-database", "title": "Agents use the database", "summary": "The skills, commands or hooks report to the database, so the roadmap and status files are no longer needed"},
         {"slug": "queue-claims", "title": "Queue, claims and a blocked list", "summary": "Queue the features you mark ready. One agent claims each, and questions for you wait on a blocked list while other work goes on"},
         {"slug": "work-board", "title": "A Kanban board", "summary": "All work by stage on a board in the dashboard, with planned work dragged into order"},
-        {"slug": "queue-worker", "title": "A worker that keeps going", "summary": "A skill on a schedule takes the next queued feature to ready for review, or blocks it with a question, then takes the next"},
+        {"slug": "queue-worker", "title": "A worker that keeps going", "summary": "A timer wakes one long-running agent. It takes approved features one at a time to ready for review, or blocks them with a question, and compacts between them"},
         {"slug": "parallel-workers", "title": "Several workers at once", "summary": "More than one feature at a time, each in its own folder, with a limit on how many"},
         {"slug": "cloud-reports", "title": "Reports from cloud agents", "summary": "Notes and pictures from an agent on another computer reach the same timeline"}
       ]

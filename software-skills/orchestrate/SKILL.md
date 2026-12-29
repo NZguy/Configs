@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: Runs feature work with the user from idea to accepted result, holding the wider context while smaller agents do the reading, building and testing. Use when the user wants to start, plan, continue, pause or check on development work, brings a large idea or design document to break up, wants to add to or reorder the backlog of epics and features, says to build what's approved, or asks what to do next on a project.
+description: Runs feature work with the user from idea to accepted result, holding the wider context while smaller agents do the reading, building and testing. Use when the user wants to start, plan, continue, pause or check on development work, brings a large idea or design document to break up, wants to add to or reorder the backlog of epics and features, or asks what to do next on a project.
 ---
 
 # Orchestrate
@@ -88,17 +88,6 @@ Between approval and acceptance, keep the work moving without asking whether to 
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Only after that, start one agent on a bigger model for that one problem.
 4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. Give the branch name and the command for each, and send the round's note as `feature-delivery` describes under gate 6. The user merges, or asks you to.
 5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
-
-## Build what's approved
-
-When the user asks for the approved features to be built, work through them without asking in between:
-
-1. List the statuses. First finish any feature that an earlier run left building, if it is not blocked and no other folder holds uncommitted or recent work on it. Then take the first approved one in backlog order that is not blocked and does not need a feature that is not on the main line yet.
-2. Switch to its `feature/<slug>` branch, or create it from the main line, and take it to ready for review as above. Leave a folder with someone else's uncommitted work alone, and use a worktree instead.
-3. If it can't continue, or a rule says to ask the user, set it to blocked with the question, commit what is there, and go on.
-4. Take the next one. Stop when none is left, then tell the user what is ready to try, what is waiting for an answer, and what is waiting for a merge.
-
-Never merge into the main line, and never approve a design yourself.
 
 ## Game milestones
 

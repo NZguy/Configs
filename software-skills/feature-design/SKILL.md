@@ -120,4 +120,4 @@ Work through their comments, have a `designer` update the document, and show it 
 
 Before you record the approval, check that the design has no open questions, and that it names any feature that has to be on the main line first, or says there is none.
 
-**Status:** approved. Write the approval date in the document and commit the feature's folder. Approved means that any agent may build it with `feature-delivery` without asking the user again. The user can still adjust it later: make the change in the document and carry on.
+**Status:** approved. Write the approval date in the document and commit the feature's folder. Approved means that it can be handed to an implementation agent, which uses `feature-delivery`. When that happens is the user's decision. The user can still adjust it later: make the change in the document and carry on.
