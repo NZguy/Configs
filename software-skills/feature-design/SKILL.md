@@ -15,6 +15,8 @@ For a game feature, read [references/game.md](references/game.md) now. For anyth
 
 ## Steps and gates
 
+As soon as you know which feature this is, and before any research, create or switch to its `feature/<slug>` branch. **Status:** designing. The user follows the work from the status, so a design that has not reported looks like no work at all.
+
 Copy this list and keep it updated. A gate has to be true before the next step starts.
 
 ```
@@ -60,7 +62,7 @@ Continue until you could explain to someone else how the feature behaves, includ
 
 When the interview is done, say so in a line or two, name anything you filled in yourself, and carry on to step 3. If a new question comes up later, ask it in chat like any other interview question. Do not ask the user to review or approve a document here. The HTML design in step 6 is the first document they review.
 
-Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the user's goals in their own words and the research links. Work on a `feature/<slug>` branch from here on. **Status:** designing. A later session can then continue without this conversation, and the review in step 5 has something to check against.
+Save what was decided as `docs/features/<slug>/brief.md`, as a working record for agents, with the user's goals in their own words and the research links. Commit it. A later session can then continue without this conversation, and the review in step 5 has something to check against.
 
 ## 3. Explore the codebase
 
@@ -116,4 +118,6 @@ Work through their comments, have a `designer` update the document, and show it 
 
 ## 7. Record and hand over
 
-**Status:** approved. Write the approval date in the document. The design is ready for the `feature-delivery` skill. The user can still adjust it later: make the change in the document and carry on.
+Before you record the approval, check that the design has no open questions, and that it names any feature that has to be finished first, or says there is none.
+
+**Status:** approved. Write the approval date in the document and commit it. Approved means that any agent may build it with `feature-delivery` without asking the user again, perhaps in a session that never saw this conversation. The user can still adjust it later: make the change in the document and carry on.

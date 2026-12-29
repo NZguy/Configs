@@ -68,7 +68,7 @@ The backlog is the project's plan of work, kept high level so it stays cheap to 
 ]}
 ```
 
-Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take one feature at a time into full design with `feature-design`, usually the next in order, and pick the next one from the backlog once it is delivered. That keeps design effort on work that is about to happen. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits need no branch: commit them as `small-change` says for documents.
+Keep entries to a line each. A new idea goes into the epic it fits, or a new epic, and gets no design yet. Take features into full design with `feature-design` one at a time, usually the next in order. The user can approve several designs before any is built. Leave out a feature whose design depends on what building another one will teach, because its design would have to be redone. When the project has a status command, the backlog holds the order and the status command holds the stage. Backlog edits need no branch: commit them as `small-change` says for documents.
 
 ## The path of a feature
 
@@ -88,6 +88,17 @@ Between approval and acceptance, keep the work moving without asking whether to 
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Only after that, start one agent on a bigger model for that one problem.
 4. When gates 1 to 5 hold, present it to the user. If the project publishes features for review, check that the review branch was pushed and holds the latest work, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. Give the branch name and the command for each, and send the round's note as `feature-delivery` describes under gate 6. The user merges, or asks you to.
 5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
+
+## Build what's approved
+
+When the user asks for the approved features to be built, work through them without asking in between:
+
+1. List the statuses. Take the first approved feature in backlog order that is not blocked and does not need an unfinished feature first.
+2. Switch to its `feature/<slug>` branch, or create it from the main line, and take it to ready for review as above. Leave a folder with someone else's uncommitted work alone, and use a worktree instead.
+3. If it can't continue, set it to blocked with the question, commit what is there, and go on.
+4. Take the next one. Stop when none is left, then tell the user what is ready to try and what is waiting for an answer.
+
+One feature at a time. Never merge, and never approve a design yourself.
 
 ## Game milestones
 
