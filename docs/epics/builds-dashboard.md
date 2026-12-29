@@ -2,7 +2,7 @@
 
 One place to see and steer all work on the game, from idea to finished feature, wherever an agent is doing it. How to use it: `docs/remote-builds.md` in Shoot n Scroll, where the code lives for now.
 
-The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadmap) page (agents: `python tools/feature.py`). Keep the names and order here the same as in [roadmap.json](../roadmap.json). Features 4, 5, 6, 8 and 9 were asked for by Duncan. The order of the rest is a proposal.
+The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadmap) page (agents: `python tools/feature.py`). Keep the names and order here the same as in [roadmap.json](../roadmap.json). Features 4 to 7, 9 and 10 were asked for by Duncan. The order of the rest is a proposal.
 
 ## Features in order
 
@@ -13,19 +13,43 @@ The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadm
 | 3 | Local builds in the dashboard | Local work in the list. Finished features stay, with documents, tests and demo slice. [Record](http://127.0.0.1:8000/docs/features/local-builds/acceptance.html) | |
 | 4 | One status for every feature | Status was spread over two tables, a file for each feature, and Git. [Record](http://127.0.0.1:8000/docs/features/feature-status/acceptance.html) | |
 | 5 | Review work that is already here | A published feature asks for Pull and build even when its own folder on this PC has the same commit, built. Asked for by Duncan on 2026-12-27 |  |
-| 6 | Folders and clean up | Each pulled branch has its own folder, cleaned up one at a time by hand, and nothing lists every copy across the PC. It warns when a branch is in two folders or two sessions share one | The database |
-| 7 | Clash warnings | Estate guards and the art refresh changed 11 of the same files, and nothing said so before the merge |  |
-| 8 | Play reviews | Duncan plans to write reviews after play sessions, to make the game more fun. The format is not settled | The database, and one or two real reviews to base it on |
-| 9 | The server in Go | One program file for another PC or project, and more mistakes found before it runs. Duncan chose on 2026-12-27 to do it later. The comparison is in the brief of the database feature, `docs/features/status-database/brief.md` | Installing Go |
-| 10 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in `tools/Integ/Registry.cs` |
-| 11 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
-| 12 | A version for other projects | Kept in Configs. The settings are already in one file | A second project that wants it |
+| 6 | Any project on the dashboard | **Next.** ShootScroll is built in, and other projects are view only. Duncan will also use this with different tools at work. [Notes](#any-project-on-the-dashboard) | |
+| 7 | Folders and clean up | Each pulled branch has its own folder, cleaned up one at a time by hand, and nothing lists every copy across the PC. It warns when a branch is in two folders or two sessions share one | The database |
+| 8 | Clash warnings | Estate guards and the art refresh changed 11 of the same files, and nothing said so before the merge |  |
+| 9 | Play reviews | Duncan plans to write reviews after play sessions, to make the game more fun. The format is not settled | The database, and one or two real reviews to base it on |
+| 10 | The server in Go | One program file for another PC or project, and more mistakes found before it runs. Duncan chose on 2026-12-27 to do it later. The comparison is in the brief of the database feature, `docs/features/status-database/brief.md` | Installing Go |
+| 11 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in `tools/Integ/Registry.cs` |
+| 12 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
+| 13 | Filter by project | Show one project's work at a time. Duncan, 2026-12-29: a label on each build is enough for now | Any project on the dashboard, and more than one project in daily use |
 
 What to build first, across the tooling epics, is in [the order](work-queue.md#the-order-across-the-tooling-epics).
 
 The database, a Kanban board and queued work are in the [work queue](work-queue.md) epic. Seeing and talking to live sessions is in the [sessions](agent-sessions.md) epic. Alerts and everything else for a phone are in the [phone view](phone-view.md) epic.
 
 A real main menu for Play from the start is game work, not part of this epic.
+
+## Any project on the dashboard
+
+Asked for by Duncan on 2026-12-29, as the next feature. Not designed yet: these are notes for the interview.
+
+**What Duncan asked for**
+
+- A list of projects, each with its folders. The dashboard follows all agents and changes in them.
+- Every page treats all projects the same.
+- The server moves out of Shoot n Scroll and lives in Configs.
+
+**How it is on 2026-12-29**
+
+- One project is set up in `tools/review.config.json`. Other folders are found only after an agent reports from them, and their work is view only.
+- Branch names and the test, build and play commands are already settings. Running anything still needs Godot, a demo has to be a Godot scene, and test results are read in the game's own format.
+- The dashboard, `feature.py` and `report.py` are in Shoot n Scroll, so other projects have to call them from there. Every change to the dashboard also goes through the game's repository.
+
+**To decide in the design**
+
+- What a project has to give, and what is optional: a folder, a name, commands for test, run and demo.
+- Whether to move the server first or make it general first. Moving a running server is the riskiest part.
+- How the server at work gets its own list of projects, so nothing about work is kept in this repository.
+- Whether [the server in Go](#features-in-order) should still come before a second project.
 
 ## Rules to keep
 

@@ -17,12 +17,23 @@ Keep the names and order here the same as in [roadmap.json](../roadmap.json). Du
 | --- | --- | --- | --- |
 | 1 | The database and its API | One place that knows every feature, its status, sessions, commits and the updates agents post, with one command to report. The status files stay in step for now | One status for every feature (done) |
 | 2 | What's new and history pages | What got blocked or finished since Duncan's last visit, and everything that happened to one feature | 1 |
-| 3 | Agents use the database | Change the skills, commands or hooks over, so the roadmap and status files are no longer needed, and a project without Git can use the same flow | 1 |
-| 4 | Queue, claims and a blocked list | Queue the features Duncan marks ready. An agent claims one, so no two take the same. A question for Duncan goes on the blocked list, and its answer puts the feature back in the queue | 3 |
-| 5 | A Kanban board | See all work by stage in the dashboard, and drag planned work into order | 3. Better with 4 |
-| 6 | A worker that keeps going | A timer, such as a cron job, wakes one long-running orchestrating agent. It takes approved features one at a time, delivers each to ready for review or blocks it, compacts its conversation, then takes the next, until all approved work is done | 4 |
-| 7 | Several workers at once | More than one feature at a time, each in its own folder, with a limit on how many | 6, and clash warnings from the dashboard epic |
-| 8 | Reports from cloud agents | Notes and pictures from an agent on another computer reach the same timeline. Today only its stage changes and blocks do, through Git | 1 |
+| 3 | Roadmap changes go straight to the database | Today an item added on a branch stays invisible until that branch merges. One command puts it in the database, and it shows at once. The file stays as a fallback, and an item found only in a file is marked with its branch and session, because that session may need correcting. Duncan parked it on 2026-12-28, see [what is decided](#roadmap-changes-what-is-decided) | 1 |
+| 4 | Agents use the database | Change the skills, commands or hooks over, so the roadmap and status files are no longer needed, and a project without Git can use the same flow | 1 |
+| 5 | Queue, claims and a blocked list | Queue the features Duncan marks ready. An agent claims one, so no two take the same. A question for Duncan goes on the blocked list, and its answer puts the feature back in the queue | 4 |
+| 6 | A Kanban board | See all work by stage in the dashboard, and drag planned work into order | 4. Better with 5 |
+| 7 | A worker that keeps going | A timer, such as a cron job, wakes one long-running orchestrating agent. It takes approved features one at a time, delivers each to ready for review or blocks it, compacts its conversation, then takes the next, until all approved work is done | 5 |
+| 8 | Several workers at once | More than one feature at a time, each in its own folder, with a limit on how many | 7, and clash warnings from the dashboard epic |
+| 9 | Reports from cloud agents | Notes and pictures from an agent on another computer reach the same timeline. Today only its stage changes and blocks do, through Git | 1 |
+
+## Roadmap changes: what is decided
+
+Duncan, 2026-12-28, after two items added on a feature branch didn't show on the Roadmap page:
+
+- The database is the real roadmap, and a change shows right away from any branch.
+- The file stays as a fallback.
+- An item that is in a file but not in the database is marked on the page. It may mean a session needs to be corrected.
+
+Proposed, not yet agreed: the command also writes the file, so the fallback stays current. The server looks at the files on branches too, and counts only what a branch changed itself, because an old copy is not a change. The file never overwrites the database. If the database can't be read, the page shows the file and says so. The full brief is on the local branch `feature/roadmap-in-database` in Shoot n Scroll.
 
 ## The order across the tooling epics
 
@@ -32,8 +43,9 @@ Changed on 2026-12-28. The goal is that Duncan can follow and steer agents while
 | --- | --- | --- | --- |
 | **1. The base** | The database and its API | Medium | Done on 2026-12-28. Everything below needs it |
 | | Review work that is already here | Small | Done on 2026-12-28. Saves a pull and a build at each review |
+| | Any project on the dashboard | Large | **Next**, chosen by Duncan on 2026-12-29. Later steps are then built for every project, not only the game |
 | **2. Every session, on the PC** | Live agent status | Small | Done on 2026-12-28. One list of what each session is doing, and which one needs Duncan |
-| | Read a session | Medium | **Next.** Follow any session in the same page as its feature |
+| | Read a session | Medium | Follow any session in the same page as its feature |
 | | Write to a session | Medium | Talk to any session from one place. The [trial](agent-sessions.md#how-our-server-can-do-it) runs while Live agent status is designed |
 | | Answer questions and approvals | Medium | A waiting session goes on without opening the app |
 | **3. The phone** | Private access from the phone | Medium | Only Duncan's phone gets in, to view only. Needs a private network on both devices |
@@ -42,7 +54,8 @@ Changed on 2026-12-28. The goal is that Duncan can follow and steer agents while
 | | Alerts on the phone | Small | A question is seen soon, so work waits less |
 | **4. Tidy up** | What's new and history pages | Small | What changed since the last visit. Working remotely doesn't depend on it |
 | | Folders and clean up | Medium | Stops branches getting in each other's way during reviews |
-| **5. The factory** | Agents use the database | Medium | The queue needs one record that agents keep up to date |
+| **5. The factory** | Roadmap changes go straight to the database | Small | Can come sooner if missing roadmap items get in the way |
+| | Agents use the database | Medium | The queue needs one record that agents keep up to date |
 | | Queue, claims and a blocked list | Medium | Work can be lined up, and questions wait in one place |
 | | A Kanban board | Medium | Shows the queue, and orders it by dragging |
 | | A worker that keeps going | Large | The goal: work goes on while Duncan is away |
@@ -55,11 +68,11 @@ Changed on 2026-12-28. The goal is that Duncan can follow and steer agents while
 
 | Feature | When |
 | --- | --- |
-| The server in Go | Before a second project uses this. Look at it again after step 2, because it gets bigger with each step |
+| The server in Go | Not settled. It was planned before a second project uses this, so decide it in the design of [Any project on the dashboard](builds-dashboard.md#any-project-on-the-dashboard) |
 | Play reviews | When Duncan has written one or two reviews to base the format on |
 | Reports from cloud agents | When Duncan next relies on cloud agents, or when the phone gets private access. How they report is an open question (see below) |
 | Clash warnings, several workers at once | When one worker does well alone |
-| Finer test categories, squash and rebase merges, a version for other projects | When someone needs them |
+| Finer test categories, squash and rebase merges | When someone needs them |
 
 ## Proposed rules
 
