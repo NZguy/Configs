@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the shared skills and roles for Claude, with optional Codex support.
+# Links the shared skills and copies checked-in host-native agent files.
 # Usage: bash install.sh [destination] [--codex [--codex-destination path]]
 set -euo pipefail
 
@@ -62,11 +62,13 @@ install_skill_links() {
 }
 
 if [ "$codex" = true ]; then
-    python3 "$src/install_codex_agents.py" "$src/agents" "$codex_dest/agents"
     install_skill_links "$codex_dest" false
+    mkdir -p "$codex_dest/agents"
+    cp "$src"/.codex/agents/*.toml "$codex_dest/agents/"
+    echo "Copied Codex agents to $codex_dest/agents"
 fi
 
 install_skill_links "$dest" true
 mkdir -p "$dest/agents"
-cp "$src"/agents/*.md "$dest/agents/"
+cp "$src"/.claude/agents/*.md "$dest/agents/"
 echo "Copied agents to $dest/agents"

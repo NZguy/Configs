@@ -1,6 +1,6 @@
 # Plan
 
-For anyone, person or agent, picking up this project. Last updated 2026-12-29.
+For anyone, person or agent, picking up this project. Last updated 2026-12-30.
 
 ## Goal
 
@@ -43,6 +43,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 - [x] Installed to `~/.claude`, 2026-12-26
 - [x] Shared skill routing and transcript guidance updated for Claude Code and Codex, 2026-12-29
 - [x] Shared orchestration guidance updated to reduce overlapping investigations and repeated handoffs, 2026-12-29
+- [x] Shared skill text and checked-in host-native agent files for Claude Code and Codex, 2026-12-30
 - [ ] Confirm that each agent runs on its intended model in fresh sessions on both hosts
 - [x] Skills moved to `software-skills` and installed again, 2026-12-26
 - [x] Published as the `config` repository (GitHub `Configs`), 2026-12-26
@@ -84,6 +85,7 @@ The server comes third on purpose. The Markdown files in phase 1 carry the same 
 | 2026-12-28 | The infrastructure roadmap is kept here, in `docs/roadmap.json` and `docs/epics/`: the dashboard, sessions, phone and work queue. Shoot n Scroll keeps the game's. Its dashboard shows both. The order now leads to working away from the PC | One roadmap in the game's repository; moving the dashboard's code here now | User decision. The tooling is meant for more projects than the game. The code moves when a second project needs it |
 | 2026-12-28 | Agents report a feature when they start on it. Approved means that a design can be handed to an implementation agent, not that building starts. Several can be approved before any is built | A hook that reports by itself, a new "designed" status, and a skill section that builds everything approved | A hook knows only the folder, not the feature. Approved already means designed and accepted. User decision: building approved work by itself belongs to the factory, later |
 | 2026-12-29 | Keep one set of shared skills and route roles across Claude Code and Codex; host configuration selects each role's model | Per-host copies of the workflow | The role, brief and delivery gates are shared across hosts |
+| 2026-12-30 | Keep identical shared skill text and check in Claude Markdown and Codex TOML role files directly | Generate Codex roles from Claude role files during installation | Native files make each host model and configuration visible in version control and remove a conversion step |
 | 2026-12-29 | Give each investigation one owner and reuse workers for related work and corrections while their context is manageable. Keep a fresh independent checker and verify the evidence for each gate | Starting a new builder for each part, gate or correction | The compatibility task had overlapping investigations and repeated handoff fixes. This revises the fresh-builder rule from 2026-12-28 |
 | 2026-12-29 | The dashboard server, its commands, tests, documents and records move here from Shoot n Scroll, ahead of a second project. The game keeps only its own settings and records | Waiting until a second project needs it (the choice of 2026-12-28, which this replaces) | User decision |
 

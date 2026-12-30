@@ -6,7 +6,7 @@ Skills, agent roles and a small local server, the dashboard, for turning ideas i
 
 ## The flow
 
-One orchestrator (you and Opus) manages the work and hands every piece of it to Sonnet and Haiku agents. It writes planning records, and no code, tests or design pages.
+One orchestrator manages the work and hands implementation, research and review to specialized agents. It writes planning records, and no code, tests or design pages.
 
 ```
 orchestrate            breaks up big ideas, briefs agents, keeps feature statuses true
@@ -37,7 +37,7 @@ retro                  what past sessions show is worth changing, when you ask
 | `tools/`, `docs/index.html`, `docs/review/` | The dashboard's server, commands and pages |
 | `docs/features/` | Records of the dashboard's and this repo's features |
 | `software-skills/` | The nine skills. Each one stands on its own |
-| `agents/` | Five subagent roles, each with its model set |
+| `.claude/agents/`, `.codex/agents/` | The same five roles in each host's native format, with explicit model settings |
 
 ## Dashboard
 
@@ -69,6 +69,6 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Codex
 bash install.sh --codex
 ```
 
-The installer links the shared skills into `~/.codex/skills` and generates TOML roles in `~/.codex/agents`. It uses `CODEX_HOME` if set. To choose test destinations, pass `-Destination` and `-CodexDestination` in PowerShell, or a positional Claude destination and `--codex-destination` in Bash.
+The installer links the shared skills into `~/.codex/skills` and copies the checked-in TOML roles into `~/.codex/agents`. It uses `CODEX_HOME` if set. To choose test destinations, pass `-Destination` and `-CodexDestination` in PowerShell, or a positional Claude destination and `--codex-destination` in Bash.
 
-Both clients use the role descriptions and instructions in `agents/*.md`. Codex uses `gpt-6-luna` for Haiku roles and `gpt-6.2-sol` for Sonnet roles. Run the installer again after changing a role. It refreshes generated Codex roles, adds the model to matching older copies that have no model, and skips existing custom roles and skill links. After moving this repository, remove any stale Codex links to the old location before reinstalling.
+Role definitions are checked in separately as `.claude/agents/*.md` and `.codex/agents/*.toml`. Their instructions describe the same work, while each file states its host's model setting. Codex uses `gpt-6-luna` for scout and mechanic, and `gpt-6.2-sol` for builder, checker and designer. Run the installer again after changing an agent file. After moving this repository, remove any stale skill links to the old location before reinstalling.

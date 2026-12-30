@@ -31,7 +31,7 @@ Put these in each repository's `AGENTS.md`, so the same skills run both ways. Pe
 | Review rounds | Up to 2 | Up to 3, or 5 for risky code |
 | Tests | Quick suite and touched areas | Full suite before the pull request |
 
-The models are set in `agents/*.md`, so `orchestrate` needs a line that lets the repository's settings override them.
+The role files live in `.claude/agents/*.md` and `.codex/agents/*.toml`. Set each host's model in its native file, and let repository instructions override the defaults when needed.
 
 ## Check first
 

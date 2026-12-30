@@ -1,4 +1,4 @@
-# Installs the shared skills and roles for Claude, with optional Codex support.
+# Links the shared skills and copies checked-in host-native agent files.
 param(
     [string]$Destination = (Join-Path $HOME '.claude'),
     [switch]$Codex,
@@ -35,15 +35,15 @@ function Install-SkillLinks([string]$Root, [bool]$RepairBrokenLinks) {
 }
 
 if ($Codex) {
-    & python (Join-Path $PSScriptRoot 'install_codex_agents.py') (Join-Path $PSScriptRoot 'agents') (Join-Path $CodexDestination 'agents')
-    if ($LASTEXITCODE -ne 0) {
-        throw 'Could not generate Codex agents. The Codex option requires Python 3.11 or newer.'
-    }
     Install-SkillLinks $CodexDestination $false
+    $codexAgents = Join-Path $CodexDestination 'agents'
+    New-Item -ItemType Directory -Force -Path $codexAgents | Out-Null
+    Copy-Item (Join-Path $PSScriptRoot '.codex\agents\*.toml') $codexAgents -Force
+    Write-Host "Copied Codex agents to $codexAgents"
 }
 
 Install-SkillLinks $Destination $true
 $agents = Join-Path $Destination 'agents'
 New-Item -ItemType Directory -Force -Path $agents | Out-Null
-Copy-Item (Join-Path $PSScriptRoot 'agents\*.md') $agents -Force
+Copy-Item (Join-Path $PSScriptRoot '.claude\agents\*.md') $agents -Force
 Write-Host "Copied agents to $agents"

@@ -65,7 +65,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 
 <section id="changed">
 <h2>What changed</h2>
-<p class="lead">One checkout supplies nine shared skills and five worker roles to Claude Code and Codex. The optional Codex install links the skills and generates role TOMLs from the Claude role definitions.</p>
+<p class="lead">One checkout supplies nine shared skills and five worker roles to Claude Code and Codex. The skill instructions are shared, and each host's native agent files are checked in directly.</p>
 <p>The main conversation handles orchestration. Shared skills name the worker roles directly, and each host's configuration determines which model runs each role. The original approval, acceptance, reporting and usage rules apply.</p>
 </section>
 
@@ -85,7 +85,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 
 <section id="try">
 <h2>Try it</h2>
-<p>Run this integration check in PowerShell from the Config repository with Python 3.11 or newer. It installs twice into disposable directories, verifies the shared skill inventory and both hosts' role assignments, and prints the scratch path.</p>
+<p>Run this integration check in PowerShell from the Config repository. It installs twice into disposable directories, checks shared skill availability, confirms each installed agent matches its checked-in host file, and verifies matching role instructions and model assignments.</p>
 <pre><code>&amp; {
   $ErrorActionPreference = 'Stop'
   $scratch = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
@@ -129,7 +129,7 @@ expected_claude = {
     "builder": "sonnet",
     "checker": "sonnet",
 }
-source_roles = {path.name: path for path in pathlib.Path("agents").glob("*.md")}
+source_roles = {path.name: path for path in pathlib.Path(".claude/agents").glob("*.md")}
 installed_roles = {
     path.name: path for path in (pathlib.Path(sys.argv[2]) / "agents").glob("*.md")
 }
@@ -151,6 +151,17 @@ for path in (pathlib.Path(sys.argv[1]) / "agents").glob("*.toml"):
         actual[path.stem] = tomllib.load(role_file)["model"]
 if actual != expected_codex:
     raise SystemExit(f"Unexpected Codex roles: {actual}")
+for role in expected_claude:
+    claude_text = source_roles[f"{role}.md"].read_text(encoding="utf-8")
+    claude_instructions = claude_text.split("---", 2)[2].strip()
+    codex_path = pathlib.Path(".codex/agents") / f"{role}.toml"
+    with codex_path.open("rb") as role_file:
+        codex_instructions = tomllib.load(role_file)["developer_instructions"]
+    if claude_instructions != codex_instructions:
+        raise SystemExit(f"Instructions differ between hosts for {role}")
+    installed_codex = pathlib.Path(sys.argv[1]) / "agents" / f"{role}.toml"
+    if installed_codex.read_bytes() != codex_path.read_bytes():
+        raise SystemExit(f"Installed Codex role differs from checked-in file: {role}")
 "@ | python - $codex $claude
     if ($LASTEXITCODE -ne 0) { throw "Role check failed on run $run" }
   }
@@ -161,7 +172,7 @@ if actual != expected_codex:
 
 <section id="evidence">
 <h2>Evidence</h2>
-<p>The Windows scratch install and rerun passed. Both hosts had nine readable skills and their expected role models. The five installed Claude role files matched their sources byte for byte. <a href="review/host-results.json">Host test results</a></p>
+<p>The Windows scratch install and rerun passed. Both hosts had nine readable skills. Each installed agent matched its checked-in native file, and paired roles had identical instructions with the expected host-specific model settings. <a href="review/host-results.json">Host test results</a></p>
 <p>Earlier installer checks preserved custom Codex entries and migrated matching legacy roles. A fresh Codex scout ran on Luna in an earlier round. Live Claude Code model selection and native Unix symlinks remain unverified.</p>
 </section>
 
@@ -183,7 +194,7 @@ if actual != expected_codex:
 <section id="merge">
 <h2>Merge description</h2>
 <h3>Share workflow skills and roles across Claude Code and Codex</h3>
-<p>Add optional Codex installation, assign models in host configuration, use role names in shared instructions, and document both transcript locations. Verified the Windows scratch install and rerun. Live Claude Code model selection and native Unix symlinks remain unverified. Review record in <code>docs/features/codex-claude-workflow/acceptance.html</code>.</p>
+<p>Check in native Claude and Codex agent files with matching role instructions, keep skill text shared, and install the static host files. Verified the Windows scratch install and rerun. Live Claude Code model selection and native Unix symlinks remain unverified. Review record in <code>docs/features/codex-claude-workflow/acceptance.html</code>.</p>
 </section>
 </main>
 </div>
