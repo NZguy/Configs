@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # Links the shared skills and copies checked-in host-native agent files.
-# Usage: bash install.sh [destination] [--codex [--codex-destination path]]
+# Usage: bash install.sh [destination] [--codex [--codex-destination path]] [--gemini [--gemini-destination path]]
 set -euo pipefail
 
 src="$(cd "$(dirname "$0")" && pwd)"
 dest=""
 codex=false
 codex_dest="${CODEX_HOME:-$HOME/.codex}"
+gemini=false
+gemini_dest="${GEMINI_HOME:-$HOME/.gemini/config}"
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --codex) codex=true ;;
@@ -16,6 +18,15 @@ while [ "$#" -gt 0 ]; do
                 exit 2
             fi
             codex_dest="$2"
+            shift
+            ;;
+        --gemini) gemini=true ;;
+        --gemini-destination)
+            if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+                echo "--gemini-destination needs a path" >&2
+                exit 2
+            fi
+            gemini_dest="$2"
             shift
             ;;
         -*)
@@ -66,6 +77,13 @@ if [ "$codex" = true ]; then
     mkdir -p "$codex_dest/agents"
     cp "$src"/.codex/agents/*.toml "$codex_dest/agents/"
     echo "Copied Codex agents to $codex_dest/agents"
+fi
+
+if [ "$gemini" = true ]; then
+    install_skill_links "$gemini_dest" false
+    mkdir -p "$gemini_dest/agents"
+    cp "$src"/.gemini/agents/*.md "$gemini_dest/agents/"
+    echo "Copied Gemini agents to $gemini_dest/agents"
 fi
 
 install_skill_links "$dest" true

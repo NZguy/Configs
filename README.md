@@ -37,7 +37,7 @@ retro                  what past sessions show is worth changing, when you ask
 | `tools/`, `docs/index.html`, `docs/review/` | The dashboard's server, commands and pages |
 | `docs/features/` | Records of the dashboard's and this repo's features |
 | `software-skills/` | The nine skills. Each one stands on its own |
-| `.claude/agents/`, `.codex/agents/` | The same five roles in each host's native format, with explicit model settings |
+| `.claude/agents/`, `.codex/agents/`, `.gemini/agents/` | The same five roles in each host's native format, with explicit model settings |
 
 ## Dashboard
 
@@ -71,4 +71,20 @@ bash install.sh --codex
 
 The installer links the shared skills into `~/.codex/skills` and copies the checked-in TOML roles into `~/.codex/agents`. It uses `CODEX_HOME` if set. To choose test destinations, pass `-Destination` and `-CodexDestination` in PowerShell, or a positional Claude destination and `--codex-destination` in Bash.
 
-Role definitions are checked in separately as `.claude/agents/*.md` and `.codex/agents/*.toml`. Their instructions describe the same work, while each file states its host's model setting. Codex uses `gpt-6-luna` for scout and mechanic, and `gpt-6.2-sol` for builder, checker and designer. Run the installer again after changing an agent file. After moving this repository, remove any stale skill links to the old location before reinstalling.
+Role definitions are checked in separately as `.claude/agents/*.md`, `.codex/agents/*.toml` and `.gemini/agents/*.md`. Their instructions describe the same work, while each file states its host's model setting and tool permissions. Codex uses `gpt-6-luna` for scout and mechanic, and `gpt-6.2-sol` for builder, checker and designer. Run the installer again after changing an agent file. After moving this repository, remove any stale skill links to the old location before reinstalling.
+
+### Install for Gemini (Antigravity) alongside Claude
+
+Add `-Gemini` in PowerShell or `--gemini` in Bash (these can be combined with `-Codex` / `--codex`):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Gemini
+```
+
+```bash
+bash install.sh --gemini
+```
+
+The installer links the shared skills into `~/.gemini/config/skills` and copies the checked-in Markdown roles into `~/.gemini/config/agents`. It uses `GEMINI_HOME` if set. To choose a test destination, pass `-GeminiDestination` in PowerShell or `--gemini-destination` in Bash.
+
+Gemini uses `Gemini Helium (Low)` for scout and mechanic, and `Gemini Neon (Medium)` for builder, checker and designer (with `Gemini Neon (High)` recommended for the main orchestrator conversation).

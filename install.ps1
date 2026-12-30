@@ -2,7 +2,9 @@
 param(
     [string]$Destination = (Join-Path $HOME '.claude'),
     [switch]$Codex,
-    [string]$CodexDestination = $(if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' })
+    [string]$CodexDestination = $(if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }),
+    [switch]$Gemini,
+    [string]$GeminiDestination = $(if ($env:GEMINI_HOME) { $env:GEMINI_HOME } else { Join-Path $HOME '.gemini\config' })
 )
 $ErrorActionPreference = 'Stop'
 
@@ -40,6 +42,14 @@ if ($Codex) {
     New-Item -ItemType Directory -Force -Path $codexAgents | Out-Null
     Copy-Item (Join-Path $PSScriptRoot '.codex\agents\*.toml') $codexAgents -Force
     Write-Host "Copied Codex agents to $codexAgents"
+}
+
+if ($Gemini) {
+    Install-SkillLinks $GeminiDestination $false
+    $geminiAgents = Join-Path $GeminiDestination 'agents'
+    New-Item -ItemType Directory -Force -Path $geminiAgents | Out-Null
+    Copy-Item (Join-Path $PSScriptRoot '.gemini\agents\*.md') $geminiAgents -Force
+    Write-Host "Copied Gemini agents to $geminiAgents"
 }
 
 Install-SkillLinks $Destination $true
