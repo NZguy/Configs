@@ -30,26 +30,46 @@ A real main menu for Play from the start is game work, not part of this epic.
 
 ## Any project on the dashboard
 
-Asked for by Duncan on 2026-12-29, as the next feature. Not designed yet: these are notes for the interview.
+Asked for by Duncan on 2026-12-29, as the next feature. Not designed yet. Duncan will follow up with changes based on the workflow at work, so these notes collect what is known until then.
 
 **What Duncan asked for**
 
-- A list of projects, each with its folders. The dashboard follows all agents and changes in them.
+- A list of projects of any type, each with its folders. The dashboard follows all agents and changes in them.
 - Every page treats all projects the same.
-- The server moves out of Shoot n Scroll and lives in Configs.
+- It has to work with different tools at work, not only with ShootScroll.
 
-**How it is on 2026-12-29**
+The server's move to Configs was part of this and is done on its own first, without changing how it works.
 
-- One project is set up in `tools/review.config.json`. Other folders are found only after an agent reports from them, and their work is view only.
-- Branch names and the test, build and play commands are already settings. Running anything still needs Godot, a demo has to be a Godot scene, and test results are read in the game's own format.
-- The dashboard, `feature.py` and `report.py` are in Shoot n Scroll, so other projects have to call them from there. Every change to the dashboard also goes through the game's repository.
+**What already works for any project:** statuses, notes and the database, where every feature belongs to a project. Sessions, which lists every Claude session on the PC. Branch names and the test, build and play commands, which are settings.
 
-**To decide in the design**
+**What is tied to one project or one tool**
 
-- What a project has to give, and what is optional: a folder, a name, commands for test, run and demo.
-- Whether to move the server first or make it general first. Moving a running server is the riskiest part.
-- How the server at work gets its own list of projects, so nothing about work is kept in this repository.
-- Whether [the server in Go](#features-in-order) should still come before a second project.
+| Part | Today | What it would need |
+| --- | --- | --- |
+| Projects | The server starts with one folder. Others are found only after an agent reports from them, and are view only | A list of projects, each with one or more folders. Worktrees are found from those |
+| Builds | Tests, demos and Done work only for the one project | The same for each project in the list |
+| Roadmap | One project's file, plus the dashboard's own | Each project's roadmap under its name, or none |
+| Docs | Lists one project's documents | Each project's documents, and a search across them |
+| Sessions | Does not say which project a session is in | The project, from the session's folder |
+| Running anything | Refused when Godot is missing | Godot is one project's setting, not a condition |
+| Demo | Has to be a Godot scene and an entry point | Any command the project names, or an address to open |
+| Test results | Read from the game's own output format | The exit code at least. A results format is optional |
+| Words on the page | "Integs", "Play demo slice", "GitHub" | Neutral words, or the project's own |
+| Code host | A review branch on `origin`. GitHub is not needed for local work | Off, or another host. Pull requests may take the place of review branches |
+| Files in the repository | `docs/features/<slug>/` with `progress.json`, `review.json` and the pages | A place outside the repository, for projects where these files can't be added |
+| Feature names | One name can't be used by two projects | Names that belong to their project |
+| Computer | Windows, PowerShell and Python | To be decided with the work computer |
+
+**How similar tools do it:** [Conductor](https://www.conductor.build/docs/reference/settings) keeps a project's commands on the PC, or in a file in the project to share them. [Vibe Kanban](https://vibekanban.com/docs/settings/projects-repositories) lets one project hold several repositories, each with its own commands.
+
+**Questions for Duncan, with the option an agent proposed.** None is answered yet.
+
+1. Where do a project's settings live? Proposed: a list on each PC with the name and folders, and commands either there or in an optional file in the project.
+2. Can a project have several repositories? Proposed: yes.
+3. What happens when an agent reports from a folder that is not in the list? Proposed: it shows as not in your projects, view only, with a button to add it.
+4. Is work a separate computer with its own server and database? Proposed: design for that. Its list of projects stays there, so nothing about work is kept in this repository.
+5. Which code host, kinds of projects and operating system are used at work, and how is work tracked and reviewed there? See [work-setup.md](../work-setup.md).
+6. Does [the server in Go](#features-in-order) still come before a second project? Proposed: no, so the two changes stay apart.
 
 ## Rules to keep
 
