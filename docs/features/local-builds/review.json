@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "slug": "local-builds",
+  "title": "Local builds in the dashboard",
+  "acceptancePage": "docs/features/local-builds/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Remote builds dashboard local check"
+  },
+  "host": {
+    "commit": "eee59dd",
+    "ranAt": "2026-12-27T04:51:13Z",
+    "results": "docs/features/local-builds/review/host-results.json"
+  }
+}

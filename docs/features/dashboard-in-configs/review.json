@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "slug": "dashboard-in-configs",
+  "title": "The dashboard lives in Configs",
+  "acceptancePage": "docs/features/dashboard-in-configs/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": { "kind": "local", "session": "Infra" }
+}

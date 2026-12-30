@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "slug": "status-database",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Duncan tries the sample dashboard",
+  "session": "Remote builds dashboard local check",
+  "updated": "2026-12-28T21:31:25Z",
+  "history": [
+    {
+      "stage": "designing",
+      "at": "2026-12-28T06:50:10Z",
+      "session": "Remote builds dashboard local check"
+    },
+    {
+      "stage": "awaiting-approval",
+      "at": "2026-12-28T07:26:40Z",
+      "session": "Remote builds dashboard local check"
+    },
+    {
+      "stage": "approved",
+      "at": "2026-12-28T20:59:26Z",
+      "session": "Remote builds dashboard local check"
+    },
+    {
+      "stage": "building",
+      "at": "2026-12-28T21:04:45Z",
+      "session": "Remote builds dashboard local check"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-28T21:31:25Z",
+      "session": "Remote builds dashboard local check"
+    }
+  ]
+}

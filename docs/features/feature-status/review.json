@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "feature-status",
+  "title": "One status for every feature",
+  "acceptancePage": "docs/features/feature-status/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Remote builds dashboard local check"
+  }
+}

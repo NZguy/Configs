@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "slug": "review-in-place",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Try it on port 8010, see the acceptance page",
+  "session": "Infra",
+  "updated": "2026-12-28T22:51:55Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-28T07:08:41Z",
+      "session": "Remote builds dashboard local check"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-28T07:18:44Z",
+      "session": "Remote builds dashboard local check"
+    }
+  ]
+}

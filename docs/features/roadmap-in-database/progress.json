@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "slug": "roadmap-in-database",
+  "title": "Roadmap changes go straight to the database",
+  "stage": "parked",
+  "gatesPassed": 0,
+  "next": "Write the design from the brief",
+  "reason": "Session and agent control comes first",
+  "session": "Infra",
+  "updated": "2026-12-29T07:34:42Z",
+  "history": [
+    {
+      "stage": "designing",
+      "at": "2026-12-29T07:31:23Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "parked",
+      "at": "2026-12-29T07:34:42Z",
+      "session": "Infra"
+    }
+  ]
+}

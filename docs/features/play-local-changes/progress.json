@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "slug": "play-local-changes",
+  "title": "Play what is already on this PC",
+  "kind": "small-change",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Try it, see the acceptance page",
+  "session": "Infra",
+  "updated": "2026-12-29T03:04:11Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-29T02:59:03Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T03:04:11Z",
+      "session": "Infra"
+    }
+  ]
+}

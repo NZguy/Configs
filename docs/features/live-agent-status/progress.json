@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "slug": "live-agent-status",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Try the Sessions page with your real sessions",
+  "session": "Infra",
+  "updated": "2026-12-29T04:21:52Z",
+  "history": [
+    {
+      "stage": "designing",
+      "at": "2026-12-29T03:09:41Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "awaiting-approval",
+      "at": "2026-12-29T03:22:59Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "approved",
+      "at": "2026-12-29T03:48:33Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "building",
+      "at": "2026-12-29T03:51:04Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T04:21:52Z",
+      "session": "Infra"
+    }
+  ]
+}

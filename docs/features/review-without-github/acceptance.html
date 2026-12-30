@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Review work on this PC without GitHub: acceptance</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+.tag.done{background:var(--ok-bg);color:var(--ok)}
+.tag.todo{background:var(--acc-bg);color:var(--acc)}
+.checks{list-style:none;padding:0}
+.checks li{padding:12px 16px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+label{font-weight:600}
+textarea{display:block;width:100%;min-height:56px;margin-top:8px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+figure img{max-width:100%;height:auto;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="page">
+<nav>
+<a href="#changed">What changed</a>
+<a href="#feedback">Your feedback</a>
+<a href="#try">Try it</a>
+<a href="#checks">Checks</a>
+<a href="#limits">Known limits</a>
+<a href="#merge">Merge description</a>
+</nav>
+<main>
+<span class="tag done">Merge approved 2026-12-29</span>
+<h1>Review work on this PC without GitHub</h1>
+<p class="lead">Ready work on this PC can now be tested and played from its folder, whether or not it is on GitHub.</p>
+
+<section id="changed">
+<h2>What changed</h2>
+<ul>
+<li><b>Why bank shot had no buttons:</b> Builds only offered them for a <code>review/bank-shot</code> branch, and it was never pushed.</li>
+<li><b>Ready work is under Ready for review</b> when its newest work is in a folder here. It counts in the badge, the new mark and the alerts. Publishing it later keeps the same row, with no second alert if the commit is the same.</li>
+<li><b>Its panel has Already on this PC:</b> acceptance tests, quick, full, demo slice, play from the start, results and job log. It shows the design and acceptance pages from the folder. There is no pull, and one line says it does not need GitHub.</li>
+<li><b>When the buttons cannot work, the panel says why:</b> no <code>review.json</code> or a broken one, the branch not open in any folder, another project's work, the name taken by other work, newer work on GitHub, or work only on GitHub under <code>feature/</code>. A change with nothing to run gets a note, not a warning.</li>
+<li><b>The status command says it at once.</b> <code>tools/feature.py &lt;slug&gt; ready-for-review</code> still refuses a missing <code>acceptance.html</code> or <code>review.json</code>, and now also a <code>review.json</code> that cannot be used, with its error. Nothing is saved or reported then. The wrong branch and uncommitted files are warnings, and nothing to run is a note. When all is well it says the feature can be tried from this folder.</li>
+<li><b>The documents agree:</b> commit, set the status, try it here. Pushing to <code>review/&lt;slug&gt;</code> comes after and needs no approval.</li>
+<li><b>Published features behave as before.</b></li>
+</ul>
+</section>
+
+<section id="feedback">
+<h2>Your feedback</h2>
+<div class="scroll"><table>
+<tr><th>What you said</th><th>What was done</th><th>State</th></tr>
+<tr><td>I don't see any of the buttons to start the demo slice, start that version locally, run the acceptance tests or anything</td><td>The buttons are there for ready work in a folder on this PC, and a sentence says why when they cannot be</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Our database should be able to handle this without GitHub, and GitHub can be a secondary data source</td><td>The folder on this PC is used first. The database says which folders to look in, and the status comes from the folder's file. GitHub is the second copy</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Skills, commands, API and dashboard should agree on tracking local builds</td><td>The command and the page use the same sentences, and the three project documents say the same order. The wording for the skills in Configs is drafted on a branch and goes live with this change</td><td><span class="tag done">Done</span></td></tr>
+</table></div>
+</section>
+
+<section id="try">
+<h2>Try it</h2>
+<ol>
+<li>Open the trial dashboard from the conversation and go to <b>Builds</b>.</li>
+<li><b>Bank Shot</b> is under <b>Ready for review</b>, marked <b>Not published</b>. It is a private copy, so nothing you do there touches the real one.</li>
+<li>Open it. Press <b>Play demo slice</b> or <b>Run acceptance integs</b>.</li>
+</ol>
+<p>Without a trial, <code>python tools/review/tests/page_demo.py</code> shows a sample Bank shot with stand-ins for Godot.</p>
+</section>
+
+<section id="checks">
+<h2>Checks</h2>
+<div class="scroll"><table>
+<tr><th>Check</th><th>Covers</th><th>Result</th></tr>
+<tr><td><code>ReadyHereTests</code> (21 new)</td><td>The bank shot case from start to end, publishing later, a new round after a merge, each reason, another project's folder, a folder that changes after the press, and the command's warnings. One more test in <code>test_status.py</code> covers the broken <code>review.json</code> refusal. Also a name taken by other work, a named page that is missing, a byte order mark, and that looking at a panel does not rebuild the list</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>All dashboard tests, on the final code</td><td>163 tests in 5 parts by class: 160 passed. <code>RecordTests</code> fails on <code>interface-art-pass</code>, as before. <code>test_another_program_on_the_port</code> is intermittent and failed, also in 2 of 3 runs alone. <code>test_merged_feature_stays_with_documents_tests_and_play</code> could not open a local socket in the parallel run, and passed alone 3 of 3</td><td><span class="tag todo">3 failures</span>, explained</td></tr>
+<tr><td>The merged feature test, run 8 times here and 8 on <code>origin/main</code></td><td>It passed all 8 here and failed once on <code>origin/main</code> with the same <code>202 != 409</code> the reviewer saw. Its sample game ends after 3 seconds, so a slow run misses it. This change does not cause it</td><td><span class="tag done">Older</span></td></tr>
+<tr><td>Independent review</td><td>No blockers. Seven points fixed: uncommitted work with no branch counted as ready and alerted only once, a taken name was still promised as playable, the documents on what the command says, the cost of opening a panel, a named page that is missing, a byte order mark in <code>review.json</code>, and a merged job log hidden after a reload (fixed from reading the code, not tried in a browser)</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>Bank Shot with real Godot, 2026-12-29</td><td><code>bank_shot_play</code>, <code>bank_shot_near_miss</code> and <code>bank_shot_single_impact</code> passed through the button, on an unpublished private copy at commit <code>d3ebd84</code>. Playing the demo that way was not tried</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>Page in a browser</td><td>The final code with the unpublished Bank Shot copy: under Ready for review, every button, both page links, the real test results, and a panel that opens in about 0.1 seconds once loaded. Before the review fixes, a sample dashboard at desktop width and 375 px: the row, the panel, a test run with stand-in commands, the job log, the acceptance page, a broken <code>review.json</code> and a missing page</td><td><span class="tag done">Checked</span></td></tr>
+</table></div>
+<p>No game code changed, so no game tests were run.</p>
+</section>
+
+<section id="limits">
+<h2>Known limits</h2>
+<ul>
+<li><b>Playing the demo slice through the button was not tried with real Godot.</b></li>
+<li><b>No notes or Playtested mark</b> until the work is published.</li>
+<li><b>Work still being built has no buttons.</b></li>
+<li><b>Work with no feature branch open in a folder</b>, such as uncommitted files on main, stays under In progress, with the reason.</li>
+<li><b>Uncommitted changes raise no new alert.</b> The alert follows the commit.</li>
+<li><b>Publishing adds a commit</b> if <code>review.json</code> or the host results were not committed yet, and that alerts again.</li>
+<li><b>The command cannot see everything.</b> It does not know about another project's name or newer work on GitHub. It knows a name is taken only if this folder's git has that review branch, and it does not fetch.</li>
+<li><b>The skills describe the old order</b> until this change goes live. Their new wording is drafted on a branch in Configs.</li>
+</ul>
+</section>
+
+<section id="merge">
+<h2>Merge description</h2>
+<pre><code>Test and play ready work from its folder, published or not
+
+Builds only offered test and play for a review branch on GitHub. Ready work of
+this project in a folder here now counts as ready for review and runs from that
+folder. tools/feature.py now also refuses a review.json that can't be used, and
+warns about the wrong branch and uncommitted files.
+
+After merging: restart the docs server.
+Details: docs/features/review-without-github/acceptance.html</code></pre>
+</section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The database and its API: design</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+/* Diagram: steps in order. */
+.flow{display:flex;flex-wrap:wrap;gap:12px 34px}
+.flow>div{position:relative;flex:1 1 130px;padding:12px;border:2px solid var(--acc);border-radius:8px;background:var(--acc-bg);font-size:14px}
+.flow>div:not(:last-child)::after{content:"\2192";position:absolute;right:-28px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--mute)}
+/* Diagram: outcomes of a choice, placed under a flow. */
+.branch{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:26px;position:relative}
+.branch::before{content:"\2193";position:absolute;top:-27px;left:50%;color:var(--mute)}
+.branch>div{padding:12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.branch b{display:block}
+/* Diagram: layers or systems, top calls bottom. Add class "new" to changed parts. */
+.layers{display:grid;gap:26px;min-width:420px}
+.layers>div{position:relative;display:flex;flex-wrap:wrap;gap:12px}
+.layers>div:not(:last-child)::after{content:"\2193";position:absolute;left:50%;bottom:-27px;color:var(--mute)}
+.layers span{flex:1;min-width:120px;padding:10px;text-align:center;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.layers .new{border:2px solid var(--acc);background:var(--acc-bg)}
+/* Diagram: a map. Set columns on .map, and place each area with grid-column and grid-row. */
+.map{display:grid;gap:6px;grid-auto-rows:72px;min-width:480px}
+.map>div{border:2px solid var(--line);border-radius:4px;padding:8px;font-size:13px;line-height:1.35}
+.map>.key{border-color:var(--acc);background:var(--acc-bg)}
+.map>.danger{border-color:var(--warn);background:var(--warn-bg)}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+.er{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.er>div{border:2px solid var(--line);border-radius:8px;padding:12px;font-size:14px}
+.er>.key{border-color:var(--acc);background:var(--acc-bg)}
+.er b{display:block;font-size:15px}
+.er i{display:block;margin-top:6px;font-style:normal;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections">
+  <a href="#experience">What you get</a>
+  <a href="#tables">The tables</a>
+  <a href="#decisions">Decisions</a>
+  <a href="#scope">Scope</a>
+  <a href="#behavior">How it works</a>
+  <a href="#interface">Commands and API</a>
+  <a href="#prior-art">Prior art</a>
+  <a href="#implementation">Implementation</a>
+  <a href="#demo">Demo slice</a>
+  <a href="#criteria">Acceptance criteria</a>
+  <a href="#open">Risks and questions</a>
+</nav>
+<main>
+<header>
+  <span class="tag test">Approved by Duncan, 2026-12-28</span>
+  <h1>The database and its API</h1>
+  <p class="lead">One place that remembers every feature, what agents did to it, and what is blocked. Agents report with one command, and you see it on the feature's row.</p>
+  <p>Approved with the three recommendations under <a href="#open">Risks and questions</a>.</p>
+</header>
+
+<section id="experience">
+<h2>What you get</h2>
+<p>An agent finishes a step on Enemy hearing. It runs one command with a sentence and a screenshot. You open the feature on the Builds page, and its timeline shows the note, the picture, which session wrote it, and the commit it was working on. If the agent gets stuck, the feature shows as blocked with the reason. Nothing has to be committed or pushed for you to see either.</p>
+<figure>
+  <div class="flow">
+    <div>An agent runs a command</div><div>The dashboard's server checks it</div><div>The database stores it</div><div>You see it on the feature's row</div>
+  </div>
+  <div class="branch">
+    <div><b>Dashboard is off</b>The report waits in a folder, and is stored when the dashboard starts</div>
+    <div><b>The same report comes twice</b>It is stored once</div>
+    <div><b>The report is wrong</b>Nothing is stored, and the agent is told why</div>
+  </div>
+  <figcaption>How a report reaches you, and the three ways it can go differently.</figcaption>
+</figure>
+<p>This is the base for the later features: the What's new page, the queue, the Kanban board and the worker that keeps going while you are away. Each reads the same tables.</p>
+</section>
+
+<section id="tables">
+<h2>The tables</h2>
+<p>A database is a set of tables, like sheets in a workbook. Each row has a number, and other tables point to it by that number. That is how an update knows its feature, and a feature its epic.</p>
+<figure>
+  <div class="er">
+    <div><b>projects</b>ShootScroll now, others later.</div>
+    <div><b>epics</b>Title, page and place in the order.<i>&rarr; one project</i></div>
+    <div class="key"><b>features</b>Title, summary, place in the order, and where it stands now: stage, gates, next step, and why it is blocked, parked or dropped.<i>&rarr; one project, and one epic if it has one</i></div>
+    <div><b>sessions</b>Claude's session ID, its name and computer.</div>
+    <div><b>folders</b>A copy of a project on a computer, with the branch and commit last reported there.<i>&rarr; one project</i></div>
+    <div class="key"><b>updates</b>One thing that happened: a stage change or a note, with its time, branch and commit. A stage change also holds the gates, next step and block.<i>&rarr; one project, feature, session and folder</i></div>
+    <div><b>attachments</b>A picture and its caption.<i>&rarr; one update</i></div>
+  </div>
+  <figcaption>The seven tables. An arrow says what a row points to. The two marked ones hold most of what you will look at.</figcaption>
+</figure>
+<p><b>features</b> says how things are now. <b>updates</b> says how they got there. The server works out the first from the second after every report, so they can't disagree.</p>
+<h3>One report, as rows</h3>
+<div class="scroll"><table>
+<tr><th>Table</th><th>Row</th></tr>
+<tr><td>updates</td><td>number 42, a note, "Guards now turn towards footsteps", commit 3f2a91c, 21:05</td></tr>
+<tr><td>attachments</td><td>belongs to update 42, "Guard turning"</td></tr>
+<tr><td>features</td><td>update 42 points to Enemy hearing. A note doesn't change this row</td></tr>
+<tr><td>sessions</td><td>update 42 points to "Stealth session". Its last-seen time moves to 21:05</td></tr>
+<tr><td>folders</td><td>update 42 points to the folder it worked in. Its commit becomes 3f2a91c</td></tr>
+</table></div>
+<p>The full definition is in <a href="../../../tools/work/schema.sql">schema.sql</a>. The queue, claims and answers to questions get their own tables when those features are built. A play review will be a third kind of update, and gets its own tables once you have written one or two.</p>
+</section>
+
+<section id="decisions">
+<h2>Decisions</h2>
+<div class="scroll"><table>
+<tr><th>Question</th><th>Chosen</th><th>Not taken</th><th>Why</th></tr>
+<tr><td>Which database</td><td>SQLite: one file, nothing to install</td><td>PostgreSQL</td><td>Your choice. Everything runs on one PC</td></tr>
+<tr><td>Who opens the file</td><td>Only the dashboard's server</td><td>Every agent directly</td><td>One set of rules, and no two programs writing at once</td></tr>
+<tr><td>Where blocks are kept</td><td>Only in the database</td><td>Also in Git</td><td>Your choice</td></tr>
+<tr><td>How much it needs Git</td><td>Git is optional. In a folder without it, branch and commit stay empty</td><td>Git needed</td><td>Your choice. You will use this flow without Git</td></tr>
+<tr><td>Roadmap and status files</td><td>Kept for now, and read into the database</td><td>Swap at once</td><td>Your choice. The swap is its own feature</td></tr>
+<tr><td>When agents report</td><td>At every status change, by itself, plus notes when there is something to show</td><td>Only at the end</td><td>Your choice</td></tr>
+<tr><td>Language</td><td>Python, moved to Go later</td><td>Go now</td><td>Your choice. Agents use only the command and the API, so neither changes</td></tr>
+<tr><td>Changing the order in the database</td><td>Waits for <code>agents-use-database</code></td><td>In this feature</td><td>New. Until the swap, the roadmap file would overwrite the change</td></tr>
+<tr><td>Where the file lives</td><td><code>C:\Users\Duncan\.agent-work\</code></td><td>The dashboard's own folder</td><td>New. That folder is found from the project's folder, so each copy of the project would look in a different place. This one also serves every project</td></tr>
+</table></div>
+<p>The implementer may choose names inside the code, the wording of messages, and how the timeline looks, as long as the criteria hold.</p>
+</section>
+
+<section id="scope">
+<h2>Scope</h2>
+<div class="cols">
+  <div class="card"><h3>In</h3><ul>
+    <li>The database, with its seven tables</li>
+    <li>The API: send a report, read the epics and features, read one feature's history</li>
+    <li>The command <code>tools/report.py</code></li>
+    <li><code>tools/feature.py</code> reports by itself</li>
+    <li>Reading in the roadmap, and the status history that exists today</li>
+    <li>Notes, pictures and blocks on a feature's row</li>
+    <li>A backup each day</li>
+  </ul></div>
+  <div class="card"><h3>Out, and where it goes</h3><ul>
+    <li>What's new and History pages, what you have already seen, and deleting pictures 90 days after a feature is done: <code>whats-new</code></li>
+    <li>Finding folders, warnings and clean up: <code>branch-folders</code></li>
+    <li>Changing the order in the database, and dropping the files: <code>agents-use-database</code></li>
+    <li>Queue, claims, questions and answers: <code>queue-claims</code></li>
+    <li>Reviews of play sessions: <code>play-reviews</code></li>
+    <li>A second project, and the pages for one without Git: <code>other-projects</code>. The tables, commands and API are ready for both</li>
+  </ul></div>
+</div>
+</section>
+
+<section id="behavior">
+<h2>How it works</h2>
+<h3>Reports</h3>
+<ul>
+<li><b>All or nothing.</b> The rows of one report are saved together, or none are.</li>
+<li><b>Stored once.</b> Each report has a key. The command makes a random one and keeps it when it has to send again.</li>
+<li><b>Where a feature stands</b> comes from its latest stage change by time, not by arrival. A late report can't undo a newer one. When two have the same second, the one that arrived last counts.</li>
+<li><b>Dashboard off, or not answering within 2 seconds:</b> the report is saved as a file in the outbox and the command succeeds. The server stores waiting reports, oldest first, when it starts, at each check, and before each report it receives.</li>
+<li><b>A report that is wrong</b> is refused with the reason. A waiting report that is wrong moves to <code>outbox\refused</code> with its reason, so it can't hold up the rest. The Builds page says how many were refused, and where they are.</li>
+<li><b>Unknown feature:</b> <code>report.py</code> refuses it before sending, also when the dashboard is off, with the check <code>feature.py</code> has. <code>feature.py</code> adds it, because that is how a feature starts.</li>
+</ul>
+
+<h3>Blocks</h3>
+<ul>
+<li>On this PC, <code>feature.py --blocked</code> saves the reason only in the database. The status file no longer gets it.</li>
+<li>Setting a stage clears the block, as it does today. Any other report leaves it. The latest report that says something about the block decides, so the order they arrive in doesn't matter.</li>
+<li>A cloud computer can't reach this PC. There, the command writes the block to the status file as it does today, and the server reads it in.</li>
+<li>The command knows which case it is in by whether <code>.agent-work</code> exists in the user's folder. The server makes it.</li>
+</ul>
+
+<h3>Reading in what exists</h3>
+<ul>
+<li><b>The roadmap</b> is read when main changes. The file decides title, summary, epic and order. A feature that leaves the file stays in the database, without an epic or place.</li>
+<li><b>Status files.</b> Each entry in a feature's saved history becomes a stage change with its own time. The file's current gates, next step and reason go on the entry with its current stage and time, or make a stage change of their own when there is none. The file also gives the kind, and the title of a feature that isn't on the roadmap. Every copy is read: each folder on this PC, each branch on GitHub, and main. This is how cloud agents' work and all earlier work gets in.</li>
+<li><b>Never twice.</b> An entry is skipped when the database has a stage change for that feature, stage and second. If the file was read before the report arrived, the report takes over that row and adds what it knows, such as the session ID.</li>
+<li><b>Done.</b> When the dashboard sees a feature as done, by the rules it has today, and the database doesn't have it as done, the server adds a stage change to done. It clears any block. Its time is the merge commit's. If work started again after the merge, it isn't added, so the new work and its block stay. Accepting on the page comes with the swap, when a project no longer needs Git.</li>
+<li><b>A guessed stage</b> is never stored.</li>
+<li><b>Without Git,</b> the roadmap and status files are read from the project's folder. A feature there can't become done until the swap brings the accept button.</li>
+</ul>
+
+<h3>On the page</h3>
+<ul>
+<li>The timeline on a feature's row shows its updates, newest first: stage changes, notes and pictures, each with its session, commit and time.</li>
+<li>Whether a feature is blocked comes from the database, before the page decides whether its status is out of date. The rest of the status is worked out as it is today.</li>
+<li>If the database can't be opened, the page says so, shows the timeline from the status file, and everything else works. Reports wait in the outbox.</li>
+</ul>
+
+<h3>Starting values</h3>
+<div class="scroll"><table>
+<tr><th>Value</th><th>Start</th><th>What changing it does</th></tr>
+<tr><td>Note</td><td>1,000 characters</td><td>Longer notes get harder to scan</td></tr>
+<tr><td>Block reason and next step</td><td>200 characters</td><td>The same as today</td></tr>
+<tr><td>Pictures</td><td>4 for each report, 10 MB each. PNG, JPG or WebP</td><td>More uses more disk space</td></tr>
+<tr><td>Backups</td><td>1 a day, 14 kept</td><td>More days to go back to</td></tr>
+</table></div>
+</section>
+
+<section id="interface">
+<h2>Commands and API</h2>
+<h3>A note with a picture</h3>
+<pre><code>python tools/report.py enemy-hearing --note "Guards now turn towards footsteps" --picture shot.png --caption "Guard turning"
+
+Reported on Enemy hearing: note, 1 picture</code></pre>
+<h3>A block</h3>
+<pre><code>python tools/feature.py enemy-hearing --blocked "Should guards hear through walls?"
+
+Enemy hearing: Building, gate 3 of 6. Blocked: Should guards hear through walls?
+Reported to the dashboard. Blocks are kept there, not in progress.json.</code></pre>
+<h3>The dashboard is off</h3>
+<pre><code>Saved for later: the dashboard is off. It is stored when the dashboard starts.</code></pre>
+<h3>A mistake</h3>
+<pre><code>python tools/report.py enemy-hearin --note "Done"
+
+Not saved: no feature "enemy-hearin" in ShootScroll. Did you mean "enemy-hearing"?</code></pre>
+<h3>What the command sends</h3>
+<p>You and the agents never write this by hand. The command fills in everything but the note.</p>
+<pre><code>POST /api/v1/projects/shootscroll/reports
+{
+  "key": "6f1c0c1e-…",
+  "feature": "enemy-hearing",
+  "kind": "note",
+  "message": "Guards now turn towards footsteps",
+  "created_at": "2026-12-27T21:05:00Z",
+  "session": {"id": "6c56b801-…", "name": "Stealth session"},
+  "host": "Parabellum",
+  "folder": "C:\\Duncan\\workspace\\Shoot-n-Scroll-Godot",
+  "branch": "feature/enemy-hearing",
+  "commit": "3f2a91c…",
+  "pictures": [{"file": "9b1d….png", "caption": "Guard turning"}]
+}
+
+201  {"update": 42, "stored": "new"}
+400  {"error": "message must be up to 1000 characters"}</code></pre>
+<p>Every run of <code>feature.py</code> sends kind <code>stage</code>, with all of <code>stage</code>, <code>gates</code>, <code>next</code>, <code>reason</code>, <code>title</code> and <code>small_change</code> as they are after the command. <code>blocked</code> is the reason with <code>--blocked</code>, empty text when a stage was given, and otherwise left out.</p>
+<p><code>report.py</code> takes the session's name from <code>--session</code>. Without it, the name is the one in the feature's status file.</p>
+<h3>All addresses</h3>
+<div class="scroll"><table>
+<tr><th>Address</th><th>Gives</th></tr>
+<tr><td><code>POST /api/v1/projects/&lt;key&gt;/reports</code></td><td>Stores one report. <code>stored</code> is <code>new</code>, <code>filled</code> or <code>already</code></td></tr>
+<tr><td><code>GET /api/v1/projects/&lt;key&gt;/roadmap</code></td><td>Epics in order, with their features and where each stands</td></tr>
+<tr><td><code>GET /api/v1/projects/&lt;key&gt;/features/&lt;slug&gt;</code></td><td>One feature with its updates, sessions, folders and pictures</td></tr>
+<tr><td><code>GET /api/v1/pictures/&lt;file&gt;</code></td><td>One picture</td></tr>
+</table></div>
+<p>The API answers only on this PC. Sending needs the same key and Origin as the dashboard's buttons. Reading needs neither, like the dashboard's other reads, and other websites can't see the answers.</p>
+</section>
+
+<section id="prior-art">
+<h2>Prior art</h2>
+<div class="scroll"><table>
+<tr><th>Example</th><th>How it handles this</th><th>What we take or avoid</th></tr>
+<tr><td><a href="https://mrsamdev.github.io/agentic-kanban/">agentic-kanban</a></td><td>One SQLite file and a command</td><td>Take both. We put a server between, so the page and agents share one set of rules</td></tr>
+<tr><td><a href="https://github.com/vegardjorg/ravenseat">Ravenseat</a></td><td>The queue is JSON files</td><td>Avoid as the record. We use files only for reports that wait</td></tr>
+<tr><td><a href="https://github.com/Agent-Field/plandb">PlanDB</a></td><td>Tasks in SQLite, and some wait for others</td><td>Comes with our queue</td></tr>
+<tr><td><a href="https://www.sqlite.org/wal.html">SQLite's write-ahead mode</a></td><td>Faster with many readers. The version on this PC has a rare fault with several writers</td><td>Avoid. One connection in the normal mode is enough</td></tr>
+</table></div>
+</section>
+
+<section id="implementation">
+<h2>Implementation</h2>
+<h3>Today</h3>
+<p>Checked against commit <code>758a179</code>. <code>tools/feature.py</code> is the only writer of <code>docs/features/&lt;slug&gt;/progress.json</code>, and <code>tools/review/status.py</code> holds the rules for reading it. <code>Features.rows</code> and <code>Features.roadmap</code> in <code>tools/review/features.py</code> build what the pages show. <code>ReviewService.refresh</code> checks GitHub every 3 minutes. <code>api.py</code> checks Host, Origin and the token on every POST, and refuses a body over 64 KB. <code>State</code> keeps pulled copies and test results in <code>state.json</code>, and stays as it is.</p>
+<h3>Changes</h3>
+<figure>
+  <div class="layers">
+    <div><span class="new">report.py</span><span class="new">feature.py</span><span>Builds page</span></div>
+    <div><span class="new">work/api.py: the /api/v1 addresses</span><span>review/api.py</span></div>
+    <div><span class="new">work/store.py: the rules and the only connection</span><span class="new">work/read_in.py: roadmap and status files</span></div>
+    <div><span class="new">.agent-work\work.db</span><span class="new">pictures, outbox, backups</span></div>
+  </div>
+  <figcaption>Marked parts are new or changed. The new code is in its own folder, tools/work, and knows nothing about review branches.</figcaption>
+</figure>
+<div class="scroll"><table>
+<tr><th style="min-width:220px">File</th><th>Change</th></tr>
+<tr><td><code>tools/work/schema.sql</code></td><td>The tables, moved from this folder. They were tried on this PC's SQLite 3.43.1 with the rules below and the real status files. <code>user_version</code> is 1. A later change adds a numbered step</td></tr>
+<tr><td><code>tools/work/store.py</code></td><td><code>Store(home)</code>: one <code>sqlite3</code> connection behind a lock, <code>check_same_thread=False</code>, foreign keys on, normal journal. <code>report</code>, <code>roadmap</code>, <code>feature</code>, <code>blocks</code>, <code>back_up</code>. Checks every value, because the tables have no value lists. After each report, works out the feature again: stage, gates, next step and reason from the latest stage change, and the block from the latest update where it isn't NULL. A file made by a newer version is not opened</td></tr>
+<tr><td><code>tools/work/read_in.py</code></td><td>Takes every copy's status file, the roadmap on main, and the rows of <code>Features.rows</code> for done. Reading the same file again adds nothing. It keeps the texts it has read in memory, only to save work</td></tr>
+<tr><td><code>tools/work/client.py</code></td><td>Used by both commands: collects session, host, folder, branch and commit, copies pictures into <code>pictures\</code> under a name made from their contents, sends, or saves to the outbox. Outbox files are named by the time they were written, to the microsecond, so their order is kept. Writes to a <code>.partial</code> file first, as <code>feature.save</code> does</td></tr>
+<tr><td><code>tools/work/api.py</code></td><td>The addresses above. <code>review/api.py</code> gives it the checks it has today, moved into one shared function. A picture name must be one the server would make, so no other file can be read</td></tr>
+<tr><td><code>tools/report.py</code></td><td>The new command. Python's own library only, like <code>feature.py</code></td></tr>
+<tr><td><code>tools/feature.py</code></td><td>Sends a report after saving. With <code>.agent-work</code> present, leaves the block out of the file. The list asks the server for blocks, and says so when it is off</td></tr>
+<tr><td><code>tools/review/local.py</code>, <code>features.py</code></td><td>Give the status file of every copy, where today they keep only the newest. <code>_set_status</code> puts the database's block in before <code>status.shown</code>, so blocked work isn't marked as out of date</td></tr>
+<tr><td><code>tools/review/service.py</code></td><td>Opens the store at start. <code>refresh</code> and <code>builds</code> read in new entries. <code>builds</code> passes the blocks on, and says when the store can't be opened or reports were refused</td></tr>
+<tr><td><code>tools/docs_server.py</code></td><td>After it has its port, opens the store and writes the port to <code>server.json</code> in the same folder, so the command finds it. Only the server on port 8000 uses the normal folder. Any other needs <code>AGENT_WORK_HOME</code>, or runs without a database, so a trial can't touch the real one</td></tr>
+<tr><td><code>docs/review/builds.js</code></td><td><code>timeline</code> shows updates and pictures, and falls back to the status file</td></tr>
+<tr><td><code>tools/review.config.json</code></td><td><code>projectKey</code>: <code>shootscroll</code>. Without one, nothing is reported</td></tr>
+<tr><td><code>AGENTS.md</code>, <code>docs/remote-builds.md</code>, <code>docs/tests.md</code></td><td>The command, where the data is, how to put a backup back, and the tests</td></tr>
+</table></div>
+<p><b>Not in <code>%LOCALAPPDATA%</code>.</b> A folder that an agent in the Claude desktop app makes there is one only that app sees. <code>AGENT_WORK_HOME</code> replaces the location for tests and trials.</p>
+<h3>Rules that are easy to get wrong</h3>
+<ul>
+<li><code>updates.blocked_reason</code> has three meanings: NULL is not mentioned, empty text is cleared, and anything else is the reason.</li>
+<li>A history entry without a block means it was cleared. The file's current state without one means not mentioned, because on this PC the file never has it.</li>
+<li>When a report takes over a row that was read from a file, a block left out of the report keeps the one in the row.</li>
+<li>A name-only session row that no update points to any more is removed.</li>
+<li>A new round of work on a done feature moves it on from done, and its merge adds done again. A stage change newer than the last merge, other than ready for review, means a new round has started that Git may not show yet. Then done isn't added.</li>
+<li>Paths are compared with <code>gitops.norm</code>.</li>
+<li>Every existing test must set <code>AGENT_WORK_HOME</code> to its own folder, so tests never write to the real database.</li>
+</ul>
+<h3>Order of work</h3>
+<ol>
+<li>The store with its tables and rules, tested without a server.</li>
+<li>The API, with the shared checks.</li>
+<li><code>report.py</code> and the outbox.</li>
+<li>Reading in the roadmap and status files. Then <code>feature.py</code> reports, and blocks move.</li>
+<li>The timeline and blocks on the page.</li>
+<li>Backups, documents and the sample dashboard.</li>
+</ol>
+<h3>Tests</h3>
+<p>New: <code>tools/review/tests/test_work.py</code>, on the real server and throwaway folders like the others. <code>StoreTests</code>, <code>ReportCommandTests</code>, <code>ReadInTests</code> and <code>WorkEndToEndTests</code>. Changed: <code>Fixture</code> sets <code>AGENT_WORK_HOME</code>, and the tests of <code>--blocked</code> expect it in the database.</p>
+</section>
+
+<section id="demo">
+<h2>Demo slice</h2>
+<p>Run <code>python tools/review/tests/page_demo.py</code> in the feature's folder. It starts a sample dashboard with its own database, and prints its address and a command. The command sets <code>AGENT_WORK_HOME</code>, so it reports to the sample.</p>
+<ol>
+<li>Open the address and pick <b>Enemy hearing</b>. Its timeline has two stage changes, a note and a picture. It is blocked, with the reason.</li>
+<li>Run the printed command. The note appears within a few seconds, with no reload.</li>
+</ol>
+<h3>End-to-end check</h3>
+<p><code>WorkEndToEndTests.test_a_feature_from_planned_to_done</code> runs the real commands against the real server:</p>
+<div class="scroll"><table>
+<tr><th>Step</th><th>What the test does</th><th>What it asserts</th></tr>
+<tr><td>1</td><td>Puts a feature on the roadmap and starts the server</td><td>The roadmap address gives it as planned, in its epic</td></tr>
+<tr><td>2</td><td>Runs <code>feature.py</code> to start designing, then building</td><td>Two stage changes, each once, with session, folder, branch and commit</td></tr>
+<tr><td>3</td><td>Runs <code>report.py</code> with a note and a picture</td><td>The feature's history has both, and the picture opens</td></tr>
+<tr><td>4</td><td>Blocks it</td><td>Builds and Roadmap show the reason. The status file doesn't have it</td></tr>
+<tr><td>5</td><td>Stops the server, sends a note, and starts it again</td><td>The command succeeds. The note is there once, with its own time</td></tr>
+<tr><td>6</td><td>Publishes and merges it</td><td>The feature is done, no longer blocked, and its whole history is there</td></tr>
+</table></div>
+</section>
+
+<section id="criteria">
+<h2>Acceptance criteria</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>What must be true</th><th>Checked by</th><th>How</th></tr>
+<tr><td class="id">AC-01</td><td>A feature can be followed from planned to done through the commands and the API</td><td><span class="tag test">Test</span></td><td><code>test_a_feature_from_planned_to_done</code>, as above</td></tr>
+<tr><td class="id">AC-02</td><td>The same stage change from the status file and from the command is stored once, with everything the command knew. So is a report sent twice</td><td><span class="tag test">Test</span></td><td><code>StoreTests</code>: both orders, then compares the rows, the session ID included</td></tr>
+<tr><td class="id">AC-03</td><td>A late report doesn't undo a newer stage or block</td><td><span class="tag test">Test</span></td><td><code>StoreTests</code>: a block, a gate change and a next stage, sent in every order. Always the same feature row</td></tr>
+<tr><td class="id">AC-04</td><td>A wrong report stores nothing and says why</td><td><span class="tag test">Test</span></td><td><code>ReportCommandTests</code>: unknown feature with the dashboard on and off, long note, wrong picture type, five pictures. Counts the rows before and after</td></tr>
+<tr><td class="id">AC-05</td><td>With the dashboard off, both commands succeed and nothing is lost or doubled</td><td><span class="tag test">Test</span></td><td><code>ReportCommandTests</code>: reports with no server, starts it, counts. Two gate changes in one second end on the second one. Also a server that stores the report but never answers, a new feature whose first report is still waiting, and a waiting report that is wrong</td></tr>
+<tr><td class="id">AC-06</td><td>On this PC a block is only in the database. On a cloud computer it is in the status file, and gets read in</td><td><span class="tag test">Test</span></td><td><code>ReadInTests</code>: runs the command with and without a work folder, and reads the file, the API and the list <code>feature.py</code> prints. Blocks and unblocks from the cloud. Blocked work isn't marked out of date</td></tr>
+<tr><td class="id">AC-07</td><td>Today's roadmap and status history are read in once</td><td><span class="tag test">Test</span></td><td><code>ReadInTests</code>: reads in the real <code>docs/</code> twice. Each roadmap feature is there in order. Each stage is the one <code>Features.rows</code> shows, except where that is a guess or a correction from Git. Gates, next step and the reason for parked match the file. A merged feature has its merge's time and no block. The second time adds no rows. Also two folders with different status files for one feature</td></tr>
+<tr><td class="id">AC-08</td><td>The API refuses another website, a wrong key and any file that isn't a picture it stored</td><td><span class="tag test">Test</span></td><td>The checks of <code>test_security</code>, on the new addresses</td></tr>
+<tr><td class="id">AC-09</td><td>A project without Git can report and be read</td><td><span class="tag test">Test</span></td><td><code>ReportCommandTests</code>: a plain folder. The roadmap address gives its epics in order. A stage change, a block, a note and a picture are stored, with empty branch and commit</td></tr>
+<tr><td class="id">AC-10</td><td>A backup is made each day, 14 are kept, and one can be put back</td><td><span class="tag test">Test</span></td><td><code>StoreTests</code>: moves the date 15 days, counts the files, opens one and compares its rows</td></tr>
+<tr><td class="id">AC-11</td><td>If the database can't be opened, the dashboard still works and says so</td><td><span class="tag test">Test</span></td><td><code>WorkEndToEndTests</code>: starts with a damaged file. The answer behind the Builds page has every row and the error, a report goes to the outbox, and the damaged file isn't changed. The page itself is checked in the browser, with the steps in <code>docs/tests.md</code></td></tr>
+<tr><td class="id">AC-12</td><td>A trial dashboard never touches the real database</td><td><span class="tag test">Test</span></td><td><code>WorkEndToEndTests</code>: a server on another port without <code>AGENT_WORK_HOME</code>. It runs without a database, and the normal folder is unchanged</td></tr>
+<tr><td class="id">AC-13</td><td>The timeline tells you what happened without opening anything else</td><td><span class="tag you">You</span></td><td>Follow the demo slice. Can you tell what the agent did, and what it needs from you?</td></tr>
+</table></div>
+</section>
+
+<section id="open">
+<h2>Risks and questions</h2>
+<ul>
+<li><b>Branches made before this change</b> have the old command, which doesn't report. The server reads their status files, so their stage changes still arrive, without a session ID or commit.</li>
+<li><b>Two places for a status until the swap.</b> The same command writes both, and the server reads the file in, so they can't drift for longer than one check.</li>
+<li><b>Notes from cloud agents</b> have no way in. Their stage changes do.</li>
+<li><b>Pictures aren't in the backup.</b> They are copies of files the agent had.</li>
+<li><b>A lost PC loses the database.</b> Backups are on the same disk. The roadmap and stages are also in Git until the swap, but notes and blocks are not.</li>
+</ul>
+<div class="note"><b>1. Show updates on the feature's row?</b> I recommend it. You asked for pages in <code>whats-new</code>, but without this you would have nothing to look at here. It changes one list that already exists.</div>
+<div class="note"><b>2. Is <code>C:\Users\Duncan\.agent-work\</code> the right place?</b> I recommend it. It isn't inside any project, so every project and folder finds the same one.</div>
+<div class="note"><b>3. Cloud blocks still go through Git.</b> You wanted blocks kept out of Git. A cloud agent has no other way to reach you, so I recommend this one exception until there is one.</div>
+</section>
+</main>
+</div>
+</body>
+</html>

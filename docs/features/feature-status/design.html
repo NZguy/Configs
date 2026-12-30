@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One status for every feature: design</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+/* Diagram: steps in order. */
+.flow{display:flex;flex-wrap:wrap;gap:12px 34px}
+.flow>div{position:relative;flex:1 1 130px;padding:12px;border:2px solid var(--acc);border-radius:8px;background:var(--acc-bg);font-size:14px}
+.flow>div:not(:last-child)::after{content:"\2192";position:absolute;right:-28px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--mute)}
+/* Diagram: outcomes of a choice, placed under a flow. */
+.branch{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:26px;position:relative}
+.branch::before{content:"\2193";position:absolute;top:-27px;left:50%;color:var(--mute)}
+.branch>div{padding:12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.branch b{display:block}
+/* Diagram: layers or systems, top calls bottom. Add class "new" to changed parts. */
+.layers{display:grid;gap:26px;min-width:420px}
+.layers>div{position:relative;display:flex;flex-wrap:wrap;gap:12px}
+.layers>div:not(:last-child)::after{content:"\2193";position:absolute;left:50%;bottom:-27px;color:var(--mute)}
+.layers span{flex:1;min-width:120px;padding:10px;text-align:center;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.layers .new{border:2px solid var(--acc);background:var(--acc-bg)}
+/* Diagram: a map. Set columns on .map, and place each area with grid-column and grid-row. */
+.map{display:grid;gap:6px;grid-auto-rows:72px;min-width:480px}
+.map>div{border:2px solid var(--line);border-radius:4px;padding:8px;font-size:13px;line-height:1.35}
+.map>.key{border-color:var(--acc);background:var(--acc-bg)}
+.map>.danger{border-color:var(--warn);background:var(--warn-bg)}
+/* A sketch of the Roadmap page. */
+.mock{min-width:560px;font-size:14px}.mock .bar{padding:8px 12px;background:var(--acc-bg);border-radius:6px}.mock h3{margin:18px 0 6px}.mock small{color:var(--mute);font-weight:400}
+.mock .r{display:flex;gap:12px;align-items:center;padding:9px 4px;border-top:1px solid var(--line)}.mock .r span{flex:1}.mock .r i{width:20px;color:var(--mute);font-style:normal}
+.mock em{font-style:normal;font-size:13px;font-weight:600;padding:1px 9px;border-radius:99px;background:var(--acc-bg)}.mock em.ok{background:var(--ok-bg);color:var(--ok)}.mock em.warn{background:var(--warn-bg);color:var(--warn)}
+pre{white-space:pre-wrap}.states .flow{padding-right:30px}.states .branch{margin-top:16px}.states .branch::before{content:none}
+.mock .off>*{opacity:.65}.mock button{font:inherit;font-size:13px;color:var(--acc);background:none;border:1px solid var(--acc);border-radius:5px;padding:3px 9px}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections">
+  <a href="#experience">Experience</a>
+  <a href="#prior-art">Prior art</a>
+  <a href="#decisions">Decisions</a>
+  <a href="#scope">Scope</a>
+  <a href="#behavior">How it works</a>
+  <a href="#command">The command</a>
+  <a href="#skills">Skills</a>
+  <a href="#implementation">Implementation</a>
+  <a href="#criteria">Acceptance criteria</a>
+  <a href="#open">Risks and settled questions</a>
+</nav>
+<main>
+<header>
+  <span class="tag test">Approved 2026-12-26</span>
+  <h1>One status for every feature</h1>
+  <p class="lead">Every feature has one status, from planned to done, written in one place. You see all of them on a new Roadmap page, and every agent sets it with the same short command.</p>
+</header>
+
+<section id="changes">
+<h2>Changed after approval</h2>
+<p>On 2026-12-26 Duncan asked to keep this simple. Dropped: the "Not tried yet" note, a separate option to clear a block, setting a status before a merge, and a second practice run of the skills. Added at Duncan's request: a local approval test before any merge.</p>
+</section>
+
+<section id="experience">
+<h2>Experience</h2>
+<p>You open the menu and choose <b>Roadmap</b>. Under Stealth you see all 14 features in order. Player can lose is Done. Estate guards is Building, at gate 2 of 6. The next one, Levels guards can read, has a <b>Copy start prompt</b> button. You paste that into any session, on this PC or in the cloud. The agent designs the feature, and its row changes as it goes.</p>
+<figure>
+<div class="mock">
+  <div class="bar"><b>&#9776;</b> Docs &nbsp; Builds &nbsp; <u>Roadmap</u></div>
+  <h3>Stealth and a reactive world <small>1 of 14 done</small></h3>
+  <div class="r"><i>1</i><span><b>Player can lose</b><br>See health, die, and restart the room</span><em class="ok">Done 2026-12-26</em></div>
+  <div class="r"><i>2</i><span><b>Estate guards</b><br>A guard that waits at its post, then finds a clear shot</span><em class="warn">Building, gate 2 of 6</em></div>
+  <div class="r"><i>3</i><span><b>Levels guards can read</b><br>A guard walks room to room through doorways</span><em>Planned, next</em><button type="button" disabled>Copy start prompt</button></div>
+  <div class="r"><i>4</i><span><b>A guard that fights</b><br>Follows the player, fires in bursts, remembers where it saw you</span><em>Planned</em><button type="button" disabled>Copy start prompt</button></div>
+  <div class="r off"><i>8</i><span><b>Fighting styles</b><br>Parked: decide after playing features 1 to 7</span><em>Parked</em><button type="button" disabled>Copy start prompt</button></div>
+  <h3>Other work <small>not on the roadmap yet</small></h3>
+  <div class="r"><i></i><span><b>Art refresh</b><br>feature/art-refresh on GitHub, from Duet</span><em class="warn">Building (guess)</em><em>Remote</em></div>
+</div>
+<figcaption>A sketch of the Roadmap page with example statuses. Fighting styles is only parked here to show how it would look. The real page uses the dashboard's own colors.</figcaption>
+</figure>
+<h3>The stages</h3>
+<figure class="states">
+  <div class="flow">
+    <div><b>Planned</b><br>On the roadmap</div><div><b>Designing</b></div><div><b>Awaiting approval</b><br>Waits for you</div><div><b>Approved</b></div><div><b>Building</b><br>Gates 1 to 5, or being fixed after your notes</div><div><b>Ready for review</b><br>Waits for you</div><div><b>Done</b><br>Merged, with the date</div>
+  </div>
+  <div class="branch">
+    <div><b>Blocked</b>A mark with a reason. The stage stays visible, for example "Building, gate 3 of 6. Blocked: needs new art"</div><div><b>Parked</b>For later, with a reason. Greyed out on the roadmap</div><div><b>Dropped</b>Won't be made, with a reason. Greyed out on the roadmap</div>
+  </div>
+  <figcaption>Any stage can go back to an earlier one, for example from Ready for review to Building after your notes.</figcaption>
+</figure>
+<h3>What changes on the Builds page</h3>
+<ul>
+  <li>Cloud work shows under <b>In progress</b> as soon as its <code>feature/&lt;slug&gt;</code> branch is on GitHub, marked Remote. You can look but not build it until it is published.</li>
+  <li>If an agent forgets its status, the page corrects what Git proves and marks the rest <b>Status may be out of date</b>.</li>
+  <li><b>Merged</b> is renamed <b>Done</b>. Finished small changes move to a closed <b>Small changes</b> list below it.</li>
+  <li>Parked and dropped work that still has a branch sits in a closed list at the bottom, so its code isn't forgotten.</li>
+  <li>Each feature's panel shows a short timeline: when each stage started, and which session set it.</li>
+</ul>
+</section>
+
+<section id="prior-art">
+<h2>Prior art</h2>
+<div class="scroll"><table>
+<tr><th>Example</th><th>How it handles this</th><th>What we take or avoid</th></tr>
+<tr><td><a href="https://github.com/gastownhall/beads/issues/6562">Beads</a></td><td>Kept tasks in a file and a database, synced both ways. An old copy reopened closed work, and <a href="https://github.com/gastownhall/beads/issues/3931">a write dropped entries</a></td><td>Avoid two-way sync. Each fact is written once, and a later database is filled from the files</td></tr>
+<tr><td><a href="https://fossil-scm.org/home/doc/tip/www/fossil-is-not-relational.md">Fossil</a></td><td>Unchanging records are the truth. Its SQL tables can be dropped and rebuilt from them</td><td>The model for the later database</td></tr>
+<tr><td><a href="https://github.com/MrLesk/Backlog.md/blob/main/CLI-INSTRUCTIONS.md">Backlog.md</a></td><td>One file per task, changed with a command. Reads other branches and shows one version. Agents still <a href="https://github.com/MrLesk/Backlog.md/issues/914">left finished work In Progress</a></td><td>Take the command and the single view. Don't pick "the furthest stage", which would hide work that was reopened</td></tr>
+<tr><td><a href="https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-issue-dependencies">GitHub issues</a></td><td>Blocked is a mark, not a stage</td><td>The same here, so you still see how far the work got</td></tr>
+<tr><td><a href="https://peps.python.org/pep-0001/">Python proposals</a></td><td>Accepted and Final are separate. Shipped ones <a href="https://discuss.python.org/t/multiple-released-peps-have-status-accepted-not-final/20776">stayed at Accepted</a></td><td>One last stage, worked out from Git, so nobody has to remember it</td></tr>
+</table></div>
+</section>
+
+<section id="decisions">
+<h2>Decisions</h2>
+<div class="scroll"><table>
+<tr><th>Question</th><th>Chosen</th><th>Not taken</th><th>Why</th></tr>
+<tr><td>Where does status live?</td><td>One file per feature, plus Git</td><td>Generated tables, or SQL now</td><td>Tables conflict when two agents work at once. Cloud agents can't reach a database on this PC</td></tr>
+<tr><td>Is accepted separate from merged?</td><td>No. Asking for the merge is accepting</td><td>Two stages</td><td>One step fewer, and nothing gets stuck</td></tr>
+<tr><td>Where do planned features show?</td><td>Their own Roadmap page</td><td>A folded group in Builds</td><td>You see a whole epic, done and planned together</td></tr>
+<tr><td>Can you edit the roadmap on the page?</td><td>No. You copy a prompt, or ask an agent</td><td>Editing there</td><td>The server never writes to your folder</td></tr>
+<tr><td>What if a status is out of date?</td><td>Correct what Git proves, and flag the rest</td><td>Only flag it, or a hook that reminds agents</td><td>Works for cloud agents too. A hook can come with live agent status</td></tr>
+<tr><td>Does unfinished cloud work show?</td><td>Yes, from pushed feature branches</td><td>Only with a progress file, or only when published</td><td>An agent with old skills still shows up</td></tr>
+<tr><td>How does stopped work show?</td><td>Blocked mark, plus Parked and Dropped</td><td>Blocked as a stage</td><td>Keeps the stage and the reason</td></tr>
+<tr><td>How do agents write it?</td><td>One command</td><td>Editing the file by hand</td><td>It checks the values and fills in the time, and SQL can replace what is behind it</td></tr>
+<tr><td>Small changes?</td><td>Part of their feature. Others are marked and folded once done</td><td>One list for everything</td><td>Finished features stay easy to find</td></tr>
+<tr><td>History?</td><td>Date and session for each stage</td><td>Key dates only, or Git only</td><td>The page can show a timeline, and SQL can be filled from it</td></tr>
+</table></div>
+<p>The implementer may decide wording, spacing, and how code is split between files, as long as one module reads status and one command writes it.</p>
+</section>
+
+<section id="scope">
+<h2>Scope</h2>
+<div class="cols">
+  <div class="card"><h3>In</h3><ul><li>The status command, with a list for agents</li><li>The Roadmap page and <code>docs/roadmap.json</code></li><li>Builds page: cloud work, corrected and out-of-date status, blocked mark, timeline, Done and Small changes lists</li><li>Moving the tables in <code>tracking.md</code> and <code>backlog.md</code> to the new place</li><li>Updating the skills in Configs</li></ul></div>
+  <div class="card"><h3>Out</h3><ul><li>What an agent is doing right now, and reminder hooks: epic item 2</li><li>The SQL database: epic item 3</li><li>Building or testing cloud work before it is published</li><li>Editing on the Roadmap page</li><li>Squash merges and other projects: epic items 6 and 7</li></ul></div>
+</div>
+</section>
+
+<section id="behavior">
+<h2>How it works</h2>
+<h3>Each fact has one home</h3>
+<div class="scroll"><table>
+<tr><th>Fact</th><th>Where it is written</th><th>Who writes it</th></tr>
+<tr><td>Stage, gate, next step, blocked reason, history</td><td><code>docs/features/&lt;slug&gt;/progress.json</code> on the feature's branch. For a feature parked or dropped before it started, on main, in the same change as any roadmap edit</td><td>Agents, with the command</td></tr>
+<tr><td>Epics, order, and one line on each feature</td><td><code>docs/roadmap.json</code> on main</td><td>An agent, when you ask</td></tr>
+<tr><td>Ready for review</td><td>Git: an unmerged <code>review/&lt;slug&gt;</code> branch, with no newer status on the feature's branch</td><td>Publishing</td></tr>
+<tr><td>Done, and its date</td><td>Git: a finished feature on main. The date is the day its <code>acceptance.html</code> first reached main</td><td>Merging. Nobody writes it</td></tr>
+<tr><td>Planned</td><td>Nowhere. It means "on the roadmap, and not started"</td><td>Nobody</td></tr>
+</table></div>
+<p>The design and acceptance pages also carry a status label today, and those go stale too: Weapon bench's design still says it awaits review. New pages won't have one. They keep only the approval date, which never changes.</p>
+
+<h3>Which stage is shown</h3>
+<p>The same feature can be on this PC, on GitHub and on main at once. The first line that fits decides:</p>
+<ol>
+  <li><b>There is unmerged work.</b>
+    <ul>
+      <li>Not published: the stage in the newest copy.</li>
+      <li>Published to <code>review/&lt;slug&gt;</code>: <b>Ready for review</b>, unless a copy on this PC or in <code>feature/&lt;slug&gt;</code> has a different stage with a later <code>updated</code> time than the published file. Then that stage. So after your notes it shows <b>Building</b>, and moves to In progress until it is published again. You can still build and test the published version from its panel.</li>
+      <li>Commits that aren't published yet, without such a status, only add the mark "newer commits".</li>
+    </ul></li>
+  <li><b>It is finished on main: Done.</b> Finished means it has <code>acceptance.html</code> and was published (<code>review.json</code>), whatever its last status said. Older features without a progress file count too. An unfinished feature merged early is not Done.</li>
+  <li><b>Main has a progress file:</b> its stage, for example Parked.</li>
+  <li><b>It is on the roadmap: Planned.</b></li>
+</ol>
+<p><b>The newest copy</b> of unpublished work is the one on this PC, unless GitHub's branch contains every commit here, has more, and nothing here is uncommitted. If both sides have commits the other lacks, this PC's copy is shown with the mark "newer commits on GitHub". Two branches with the same name and no commit in common beyond main are shown as two rows, as they are now.</p>
+<p><b>Reopening a finished feature</b>, for example to add a small change, moves it back to Building with the mark "Earlier version merged". A progress file that is the same as main's is from the last round, so it is ignored until the agent sets a new status. The row shows Building (guess) until then. A change to only <code>progress.json</code> that keeps the stage doesn't reopen it. Once it is merged again it is Done again, with its first date. The timeline shows the later round.</p>
+<p><b>Restarting a parked feature</b> puts a new status on its branch, which counts before the one on main.</p>
+<p>The Builds page lists work that has a branch or local changes, and every feature with an acceptance page on main. Features that are only planned, or have only a progress file on main, are on the Roadmap page alone.</p>
+
+<h3>When a status is out of date</h3>
+<div class="scroll"><table>
+<tr><th>What Git shows</th><th>What the page shows</th></tr>
+<tr><td>The file says Approved, and a file outside <code>docs/</code> has changed on the branch</td><td><b>Building</b>, with "from Git" beside it</td></tr>
+<tr><td>There is no usable file</td><td><b>Building (guess)</b> if there is an acceptance page or a change outside <code>docs/</code>. Otherwise <b>Designing (guess)</b></td></tr>
+<tr><td>The stage is Designing or Building, it isn't blocked, and the latest work is more than 30 minutes newer than the last status update</td><td>The stage, plus <b>Status may be out of date</b></td></tr>
+</table></div>
+<p>The latest work is the newest commit of the branch's own. On this PC it is also the newest change to an uncommitted file, not counting <code>progress.json</code>. The agent's file is never changed by the page.</p>
+
+<h3>Starting values</h3>
+<div class="scroll"><table>
+<tr><th>Value</th><th>Start</th><th>What changing it does</th></tr>
+<tr><td><code>statusStaleMinutes</code></td><td>30</td><td>Higher means fewer warnings, noticed later. In <code>tools/review.config.json</code></td></tr>
+<tr><td>GitHub check</td><td>180 s (<code>pollSeconds</code>, as today)</td><td>How soon a cloud agent's push shows up</td></tr>
+<tr><td>Reasons and next step</td><td>200 characters</td><td>Fits on the row</td></tr>
+<tr><td>History kept</td><td>Last 60 changes</td><td>Keeps the file under its 16 KB limit</td></tr>
+<tr><td>Next up</td><td>The first Planned feature in each epic</td><td>Every planned or parked feature has a prompt. Only this one is marked next</td></tr>
+</table></div>
+</section>
+
+<section id="command">
+<h2>The command</h2>
+<p>It works on this PC and on a Linux cloud computer, and needs only Python. It doesn't need the server. On Linux, use <code>python3</code>.</p>
+<pre><code>&gt; python tools/feature.py estate-guards building --gate 2 --next "Run the demo" --session "Stealth session"
+Estate guards: Building, gate 3 of 6 (was: Building, gate 2 of 6)
+Saved docs/features/estate-guards/progress.json. Commit it with your work.</code></pre>
+<p><code>--gate 2</code> means two gates have passed, so the work is on gate 3. <code>--session</code> is needed whenever the stage changes, so the history names the right one. It can be left out when only the gate or next step changes.</p>
+<p>A mistake changes nothing, and says what to do:</p>
+<pre><code>&gt; python tools/feature.py estate-gaurds building --session "Stealth session"
+Not saved: no feature "estate-gaurds". Did you mean "estate-guards"?
+To start one that isn't on the roadmap, add --title "Its name".
+
+&gt; python tools/feature.py estate-guards ready-for-review --session "Stealth session"
+Not saved: docs/features/estate-guards/review.json is missing. Write it first (docs/remote-builds.md).</code></pre>
+<p><code>ready-for-review</code> needs both <code>acceptance.html</code> and <code>review.json</code>, for small changes too.</p>
+<p>Without a feature, it lists them all. This replaces reading <code>tracking.md</code>, and works in the cloud:</p>
+<pre><code>&gt; python tools/feature.py
+Stealth and a reactive world
+  Done      player-can-lose   Player can lose, 2026-12-26
+  Building  estate-guards     Estate guards, gate 3 of 6. Next: Run the demo
+  Planned   level-map         Levels guards can read (next)
+  ...
+This folder and the branches Git has here. Run git fetch first for the latest.</code></pre>
+<p>Done is judged from <code>origin/main</code>, or from <code>main</code> if there is no remote.</p>
+<div class="scroll"><table>
+<tr><th>Option</th><th>Use</th></tr>
+<tr><td><code>--blocked "why"</code></td><td>Sets the mark. The stage stays. Setting a stage, even the same one, clears it</td></tr>
+<tr><td><code>--reason "why"</code></td><td>Required with <code>parked</code> and <code>dropped</code></td></tr>
+<tr><td><code>--small-change</code></td><td>Marks a change that belongs to no feature</td></tr>
+<tr><td><code>--title "name"</code></td><td>Needed only for a feature that isn't on the roadmap</td></tr>
+</table></div>
+<p>The stage can be left out to change only the other values. The file it writes, still schema 1 so that today's files keep working:</p>
+<pre><code>{
+  "schema": 1,
+  "slug": "estate-guards",
+  "title": "Estate guards",
+  "stage": "building",
+  "gatesPassed": 2,
+  "next": "Run the demo",
+  "blocked": null,
+  "session": "Stealth session",
+  "updated": "2026-12-27T18:20:00Z",
+  "history": [
+    { "stage": "designing", "at": "2026-12-27T01:10:00Z", "session": "Stealth session" },
+    { "stage": "approved", "at": "2026-12-27T03:02:00Z", "session": "Stealth session" },
+    { "stage": "building", "at": "2026-12-27T03:05:00Z", "session": "Stealth session" }
+  ]
+}</code></pre>
+<p>The optional fields are <code>kind</code> (<code>"small-change"</code>) and <code>reason</code>. A line is added to <code>history</code> when the stage changes, and when a block is set or cleared.</p>
+<h3>The start prompt</h3>
+<pre><code>Start the feature "Levels guards can read" (slug: level-map) in ShootScroll, with the feature-design skill.
+Its plan: docs/epics/stealth.md. Get the latest main first, and work on the branch feature/level-map.
+Set its status with: python tools/feature.py level-map designing --session "this session's name"
+Then keep it current at each step. On a cloud computer, push feature/level-map after each step so it shows on my dashboard.</code></pre>
+</section>
+
+<section id="skills">
+<h2>Skills</h2>
+<p>Every skill gets the same short rule near the top: "Where the project's docs give a status command, use it at each step marked Status. Otherwise write the same stage in <code>docs/tracking.md</code>, and keep the order in <code>docs/features/backlog.md</code>." Other projects without the command keep working as they do now. The rule also says: "On a cloud computer, commit and push <code>feature/&lt;slug&gt;</code> after each status change." That is what makes cloud work show up. Then each step has one line:</p>
+<div class="scroll"><table>
+<tr><th>Skill</th><th>Sets</th><th>Removed</th></tr>
+<tr><td><code>feature-design</code></td><td><code>designing</code> when the brief is saved, <code>awaiting-approval</code> when you are asked, <code>approved</code> when you approve</td><td>Four <code>tracking.md</code> steps, the separate progress file text, and the status label in the template</td></tr>
+<tr><td><code>feature-delivery</code></td><td><code>building</code> with the gate as each one passes, <code>ready-for-review</code> after gate 5, <code>--blocked</code> with the reason. You try the feature locally after its tests pass, and nothing merges before that. When you ask for the merge, that is your acceptance, and nothing more is set</td><td>Its <code>tracking.md</code> steps, setting merged by hand, and the status label in the template</td></tr>
+<tr><td><code>small-change</code></td><td>For a change to a feature: that feature's status and its acceptance page. For any other: its own folder with <code>--small-change</code> and a short acceptance page, only if it is published for review</td><td>Nothing</td></tr>
+<tr><td><code>playtest-iterate</code></td><td><code>building</code> when it starts on your notes, and <code>ready-for-review</code> when the new round is published</td><td>Nothing. It sets no status today</td></tr>
+<tr><td><code>orchestrate</code></td><td>Reads the list at the start and after a merge. Keeps the order in <code>docs/roadmap.json</code> where there is one. Sets <code>parked</code> or <code>dropped</code> when you decide it</td><td>Keeping <code>tracking.md</code> and <code>backlog.md</code> true</td></tr>
+<tr><td><code>catch-up</code></td><td>Reads the list</td><td>Reading <code>tracking.md</code></td></tr>
+</table></div>
+</section>
+
+<section id="implementation">
+<h2>Implementation</h2>
+<h3>Today</h3>
+<p>Checked against commit <code>9e50c35</code>. No uncommitted work is needed.</p>
+<ul>
+  <li><code>tools/review/manifest.py</code>: <code>parse_progress</code> reads the file, and ignores fields it doesn't know. <code>STAGES</code> has six stages, with <code>blocked</code> as one of them.</li>
+  <li><code>tools/review/local.py</code>: <code>LocalFeatures</code> finds work on this PC and guesses a missing stage from <code>acceptance.html</code> alone. <code>LocalGit</code> allows only reading commands.</li>
+  <li><code>tools/review/service.py</code>: <code>builds()</code> joins review branches, local work and <code>merged_features()</code> into one row per slug. <code>_group()</code> gives ready, in-progress or merged.</li>
+  <li><code>tools/review/gitops.py</code>: <code>fetch()</code> gets only <code>review/*</code> and main, so cloud work can't be seen before it is published. <code>landed()</code> gives the date a file first reached main.</li>
+  <li><code>docs/index.html</code> switches between <code>#docs</code> and <code>#builds</code>. <code>tools/review/pages.py</code> has the same menu for every other page.</li>
+  <li><code>RecordTests</code> in <code>tools/review/tests/test_review.py</code> requires every finished feature to be in <code>tracking.md</code>.</li>
+</ul>
+<h3>Changes</h3>
+<figure>
+  <div class="layers">
+    <div><span>Skills and agents</span><span>You, in the browser</span></div>
+    <div><span class="new">tools/feature.py (writes and lists)</span><span class="new">Roadmap page</span><span>Builds page</span></div>
+    <div><span class="new">tools/review/status.py (the only reader, and the rules above)</span></div>
+    <div><span>progress.json per feature</span><span class="new">docs/roadmap.json</span><span>Git branches</span></div>
+  </div>
+  <figcaption>Highlighted parts are new. A SQL database would later sit in the bottom row, filled from the files, without changing the skills or pages.</figcaption>
+</figure>
+<div class="scroll"><table>
+<tr><th style="min-width:220px">File</th><th>Change</th></tr>
+<tr><td><code>tools/review/status.py</code> (new)</td><td>Stage names and labels, <code>parse_progress</code> (moved from <code>manifest.py</code>), <code>parse_roadmap</code>, and functions without side effects for which stage to show and whether it is out of date. An old <code>"stage": "blocked"</code> is read as Building with <code>next</code> as the reason, or Designing if no gate has passed. A new <code>blocked</code> field holds the reason from now on. Gate 6 is shown as passed only for Done</td></tr>
+<tr><td><code>tools/feature.py</code> (new)</td><td>The command. Uses <code>status.py</code>, writes to a temporary file and then replaces the real one, and keeps fields it doesn't know. The list also reads <code>feature/*</code> and <code>review/*</code> branches that Git already has here</td></tr>
+<tr><td><code>docs/roadmap.json</code> (new)</td><td><code>{"schema": 1, "epics": [{"id", "title", "page", "features": [{"slug", "title", "summary"}]}]}</code>, in order. <code>page</code> is optional. The roadmap title is used until the feature's own file has one</td></tr>
+<tr><td><code>tools/review/gitops.py</code></td><td><code>fetch()</code> also gets <code>feature/*</code>, using the existing <code>localPrefix</code> setting. New <code>feature_branches()</code>, leaving out those with every commit on main, and a list of the files a branch's own commits changed</td></tr>
+<tr><td><code>tools/review/local.py</code></td><td>Reports whether anything outside <code>docs/</code> changed, and the time of the latest work. Uses <code>log --no-walk --no-merges --name-only</code> on the branch's own commits, kept by commit</td></tr>
+<tr><td><code>tools/review/features.py</code> (new)</td><td>Joins this PC, GitHub and main into one row per feature. Moved out of <code>service.py</code>, so the pages and the command's list use the same code and can't disagree</td></tr>
+<tr><td><code>tools/review/service.py</code></td><td>Rows get a <code>remote</code> part and the shown stage. Groups become ready, in-progress, done, small-change and stopped (parked or dropped, with a branch), from the shown stage. New <code>roadmap()</code> joins the roadmap on main with the same rows</td></tr>
+<tr><td><code>tools/review/api.py</code>, <code>config.py</code></td><td><code>GET /api/review/roadmap</code>, a read-only panel route for remote work, its pages (so you can read a cloud agent's design), and <code>statusStaleMinutes</code></td></tr>
+<tr><td><code>docs/review/roadmap.js</code> (new), <code>builds.js</code>, <code>builds.css</code></td><td>The Roadmap page, following the way <code>builds.js</code> shows text only through <code>textContent</code>. The Builds changes listed under Experience. A roadmap row opens its feature in Builds, or its epic page if it is only planned</td></tr>
+<tr><td><code>docs/index.html</code>, <code>tools/review/pages.py</code></td><td>Roadmap in both menus</td></tr>
+<tr><td><code>docs/features/backlog.md</code></td><td>Deleted, with the links to it in <code>player-can-lose/acceptance.html</code>, <code>tracking.md</code> and <code>stealth.md</code>. Its rows move to <code>roadmap.json</code>, and its rule, design only the next feature, to <code>feature-workflow.md</code></td></tr>
+<tr><td><code>docs/tracking.md</code></td><td>Becomes a short page: how to see status, and links to the older task notes (bullet trails, gun base class, refactor review). The two future test tasks move to the roadmap. "Still open" points move to their acceptance pages where missing, and the larger ones to the roadmap as Weapon tuning and balance, and More weapon mods</td></tr>
+<tr><td><code>docs/epics/stealth.md</code>, <code>builds-dashboard.md</code></td><td>Keep their detail tables without a status. A test checks that names and order match the titles in the roadmap. The page shows a feature's own title once it has one, so feature 2 is "A guard that finds a shot" in the roadmap and shows as Estate guards</td></tr>
+<tr><td><code>AGENTS.md</code>, <code>README.md</code>, <code>docs/feature-workflow.md</code>, <code>remote-builds.md</code>, <code>commands.md</code>, <code>development.md</code>, <code>tests.md</code></td><td>Point to the command and the Roadmap page instead of the tables</td></tr>
+<tr><td>Configs repo, <code>software-skills/</code></td><td>The six skills and two page templates, on its own branch</td></tr>
+</table></div>
+<h3>What goes on the roadmap</h3>
+<p>These names are the folder and branch names a feature gets when it starts.</p>
+<div class="scroll"><table>
+<tr><th>Epic</th><th>Features, in order</th></tr>
+<tr><td>Stealth and a reactive world</td><td><code>player-can-lose</code>, <code>estate-guards</code>, <code>level-map</code>, <code>guard-fights</code>, <code>guard-hearing</code>, <code>guard-cover</code>, <code>guard-teamwork</code>, <code>guard-styles</code>, <code>guard-noticing</code>, <code>working-doors</code>, <code>sound-through-walls</code>, <code>search-and-escape</code>, <code>world-remembers</code>, <code>stealth-level</code></td></tr>
+<tr><td>Builds dashboard</td><td><code>review-dashboard</code>, <code>merged-branches</code>, <code>local-builds</code>, <code>feature-status</code>, <code>live-agent-status</code>, <code>status-database</code>, <code>test-categories</code>, <code>closed-page-alerts</code>, <code>squash-merges</code>, <code>other-projects</code></td></tr>
+<tr><td>Weapons</td><td><code>weapon-baseline</code>, <code>weapon-bench</code>, <code>weapon-tuning</code>, <code>more-weapon-mods</code></td></tr>
+<tr><td>Look and feel</td><td><code>interface-art-pass</code></td></tr>
+<tr><td>Testing</td><td><code>test-player-control</code>, <code>test-ai-perception</code></td></tr>
+</table></div>
+<p>A summary is the "What the player can try" or "Why" text already in the epic pages, shortened to one line.</p>
+<h3>Order of work</h3>
+<ol>
+  <li><code>status.py</code> and the command, with tests. The dashboard keeps working on the moved reader.</li>
+  <li>The Builds page: cloud branches, the shown stage, out-of-date marks, groups and timeline.</li>
+  <li><code>roadmap.json</code>, the Roadmap page and both menus.</li>
+  <li>Move the old tables, mark the two small changes, and switch <code>RecordTests</code> to the roadmap.</li>
+  <li>The skills, on a Configs branch. Merge it after this one, so the command exists when the skills name it.</li>
+</ol>
+<h3>For later</h3>
+<ul>
+  <li><b>Live agent status</b> can match on the <code>session</code> name, and would be shown beside the stage, never stored in the file.</li>
+  <li><b>SQL:</b> each file fills one row in a features table and one row per <code>history</code> line. The database can be deleted and rebuilt. <code>docs/plan.md</code> in Configs already plans a server with SQLite in place of <code>tracking.md</code>, and the command is where it would connect.</li>
+</ul>
+<h3>Tests</h3>
+<p>Unit tests go in a new <code>tools/review/tests/test_status.py</code>. Server tests go in <code>test_review.py</code>, with its existing <code>Fixture</code> of throwaway repos and a real server.</p>
+<p><b>End-to-end check:</b> <code>OneStatusTests.test_a_feature_from_planned_to_done</code> takes one feature through its whole life. It runs the real command as a separate process, commits and pushes as an agent would, and asks the server after each step. It asserts that the Roadmap and Builds answers agree on Designing, Awaiting approval, Approved, Building with its gate, Ready for review, Building again after notes, Ready for review again, and Done with its date. It also asserts that the Roadmap starts at Planned, and that the history has one line for each written stage.</p>
+</section>
+
+<section id="criteria">
+<h2>Acceptance criteria</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>What must be true</th><th>Checked by</th><th>How</th></tr>
+<tr><td class="id">AC-01</td><td>A feature goes from Planned to Done, and Roadmap and Builds show the same stage at each step after Planned</td><td><span class="tag test">Test</span></td><td>The end-to-end check above</td></tr>
+<tr><td class="id">AC-02</td><td>The command saves a valid file, and a mistake changes nothing and says what to do</td><td><span class="tag test">Test</span></td><td><code>test_status.py</code>: each option; then a wrong slug, stage, gate, missing reason and missing <code>review.json</code>. Asserts the file's bytes are unchanged and the exit code is 1</td></tr>
+<tr><td class="id">AC-03</td><td>The list shows every feature's status without the server, on Windows and Linux</td><td><span class="tag test">Test</span></td><td>Runs the command with no feature in a repo with planned, local, pushed and finished work, and compares it with the server's answer. Run on Windows, and with <code>python3</code> in a Linux container or cloud session</td></tr>
+<tr><td class="id">AC-04</td><td>A pushed <code>feature/&lt;slug&gt;</code> branch shows in In progress as Remote, with or without a progress file, and has no build, test or play button</td><td><span class="tag test">Test</span></td><td><code>RemoteWorkTests</code>: pushes both kinds and one already on main. Asserts two rows and no third, and that a pull request for one is refused</td></tr>
+<tr><td class="id">AC-05</td><td>When copies differ, the rules under "Which stage is shown" decide</td><td><span class="tag test">Test</span></td><td><code>test_status.py</code>: one case for each line, plus: fixing after notes, a newer copy on GitHub, both sides changed, a reopened feature before and after its status is set, one reopened by its status alone, a change to only <code>progress.json</code>, a restarted parked feature, main merged into the branch, an unfinished feature merged early, and a published one merged without its last status</td></tr>
+<tr><td class="id">AC-06</td><td>An approved feature with changed code shows Building, from Git. A Building one with 31 minutes of newer work is marked out of date, and one with 29 is not</td><td><span class="tag test">Test</span></td><td><code>StaleStatusTests</code>: sets commit and file times, and asserts the row and that the agent's file is unchanged</td></tr>
+<tr><td class="id">AC-07</td><td>Blocked shows its reason beside the stage. Parked and Dropped are greyed out with their reason, and are in the closed list in Builds if they have a branch</td><td><span class="tag test">Test</span></td><td>Server test for the values, and a scripted check of the page in the browser</td></tr>
+<tr><td class="id">AC-08</td><td>Finished small changes are in their own closed list and not on the roadmap</td><td><span class="tag test">Test</span></td><td>Server test for the groups, and the browser check for the closed list</td></tr>
+<tr><td class="id">AC-09</td><td>Copy start prompt gives the right prompt, and shows on Planned and Parked features only</td><td><span class="tag test">Test</span></td><td>Browser check: presses the button and compares the copied text</td></tr>
+<tr><td class="id">AC-10</td><td>Roadmap is in the menu on every page</td><td><span class="tag test">Test</span></td><td>Extends the existing menu tests, and follows the link from an acceptance page in the browser</td></tr>
+<tr><td class="id">AC-11</td><td>Nothing is lost: every feature and open point in today's tables is in its new place, and today's progress files still load</td><td><span class="tag test">Test</span></td><td><code>RecordTests</code>: every finished feature, by the rule above, has a valid <code>review.json</code>, has no unfinished status label on its acceptance page, and is on the roadmap or a small change, slugs are unique, and names and order match the epic pages. A list in the acceptance page maps each old row to its new place</td></tr>
+<tr><td class="id">AC-12</td><td>The server still writes nothing to the main folder</td><td><span class="tag test">Test</span></td><td>The existing check that the local folder is unchanged, repeated with the Roadmap and remote routes</td></tr>
+<tr><td class="id">AC-13</td><td>An agent that follows the updated skills sets the right stages without being told how</td><td><span class="tag test">Test</span></td><td>A fresh agent takes a tiny feature through design and delivery in a throwaway copy, with a stand-in for your approval. Asserts that its file's history has the right stages in order, and that <code>tracking.md</code> is unchanged</td></tr>
+<tr><td class="id">AC-14</td><td>A feature's panel shows its timeline</td><td><span class="tag test">Test</span></td><td>Server test for the values, and the browser check</td></tr>
+<tr><td class="id">AC-15</td><td>The skills agree with each other, and still work in a project without the command</td><td><span class="tag test">Test</span></td><td>A search of the skills finds no <code>backlog.md</code> or <code>tracking.md</code> outside the shared rule, and no status label in the templates. Each skill keeps the fallback for projects without the command</td></tr>
+<tr><td class="id">AC-16</td><td>The Roadmap tells you what is done, what is moving and what is next at a glance</td><td><span class="tag you">You</span></td><td>Open Roadmap and look at Stealth. Without clicking anything, say what is next</td></tr>
+</table></div>
+</section>
+
+<section id="open">
+<h2>Risks and settled questions</h2>
+<ul>
+  <li><b>Agents may still forget the command.</b> The page corrects or flags it. A reminder hook is left for live agent status.</li>
+  <li><b>30 minutes may be too short</b> for a long gate. The mark is only a hint, and the number is one setting.</li>
+  <li><b>A throwaway prototype can look like building.</b> The correction only applies after approval, when code is expected.</li>
+  <li><b>Estate guards is changing <code>tracking.md</code>, <code>backlog.md</code> and <code>stealth.md</code> now.</b> Whichever merges second has to combine them. If this one is second, it takes over the text from Estate guards. If Estate guards is second, it drops its rows, because the roadmap already lists it.</li>
+  <li><b>A roadmap change shows only once it is on main.</b> Until then a new feature appears under Other work.</li>
+</ul>
+<p>Approved with the design on 2026-12-26:</p>
+<div class="note"><b>1. Out-of-date status.</b> The page corrects what Git proves and flags the rest, and the skills are updated as well.</div>
+<div class="note"><b>2. Small changes that belong to a feature.</b> They get no row of their own, even after the feature is done. The feature goes back to Building, then Done again.</div>
+<div class="note"><b>3. Which finished items are small changes?</b> Two: The menu on every page, and One dashboard, matching records. Merged review branches stays with the features. The change is one word in each file.</div>
+</section>
+</main>
+</div>
+</body>
+</html>

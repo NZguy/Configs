@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "play-local-changes",
+  "title": "Play what is already on this PC",
+  "acceptancePage": "docs/features/play-local-changes/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Infra"
+  }
+}

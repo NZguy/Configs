@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "slug": "feature-status",
+  "title": "One status for every feature",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Nothing. Merged at Duncan's request on 2026-12-26.",
+  "session": "Remote builds dashboard local check",
+  "updated": "2026-12-27T06:43:16Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-27T06:20:28Z",
+      "session": "Remote builds dashboard local check"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-27T06:39:20Z",
+      "session": "Remote builds dashboard local check"
+    }
+  ]
+}

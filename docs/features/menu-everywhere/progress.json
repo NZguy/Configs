@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "menu-everywhere",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "title": "The menu on every page",
+  "next": "Merged into main on 2026-12-26.",
+  "session": "Remote builds dashboard local check",
+  "updated": "2026-12-27T05:30:41Z",
+  "kind": "small-change"
+}

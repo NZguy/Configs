@@ -1,6 +1,6 @@
 # Config
 
-Skills, agent roles and (later) a small server for turning ideas into approved, tested slices of software. Game development comes first; the core is meant for any kind of software.
+Skills, agent roles and a small local server, the dashboard, for turning ideas into approved, tested slices of software. Game development comes first; the core is meant for any kind of software.
 
 "Dim" rather than "dark": agents work on their own between two points that always belong to a person, approving a design and accepting the result.
 
@@ -33,8 +33,15 @@ retro                  what past sessions show is worth changing, when you ask
 | `docs/work-setup.md` | Note on adapting the skills for professional work |
 | `docs/writing-skills.md` | Checklist for skills, from the official guidance |
 | `docs/factory-design.md` | Draft design for the Go and SQLite server |
+| `docs/dashboard.md` | The dashboard: how to start and use it, and its tests |
+| `tools/`, `docs/index.html`, `docs/review/` | The dashboard's server, commands and pages |
+| `docs/features/` | Records of the dashboard's and this repo's features |
 | `software-skills/` | The nine skills. Each one stands on its own |
 | `agents/` | Five subagent roles, each with its model set |
+
+## Dashboard
+
+`pwsh tools/docs-server.ps1 start` serves a project's documents, Builds, Roadmap and Sessions on <http://127.0.0.1:8000/docs/>. From `utils/config` it serves `Shoot-n-Scroll-Godot` beside `utils/`; `-Root <folder>` names another. See [docs/dashboard.md](docs/dashboard.md). On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
 
 ## Install
 

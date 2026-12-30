@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The work database and its API: acceptance</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+.tag.done{background:var(--ok-bg);color:var(--ok)}
+.tag.todo{background:var(--acc-bg);color:var(--acc)}
+.checks{list-style:none;padding:0}
+.checks li{padding:12px 16px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+label{font-weight:600}
+textarea{display:block;width:100%;min-height:56px;margin-top:8px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+figure img{max-width:100%;height:auto;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections">
+  <a href="#changed">What changed</a><a href="#status">Status</a><a href="#try">Try it</a><a href="#judge">For you to judge</a><a href="#decisions">Decisions</a><a href="#criteria">Criteria</a><a href="#evidence">Evidence</a><a href="#feedback">Feedback</a><a href="#problems">Problems</a><a href="#merge">Merge description</a>
+</nav>
+<main>
+<header>
+  <h1>The work database and its API: acceptance</h1>
+  <p class="lead">Agents now tell the dashboard what happened, and it remembers. <a href="design.html">Design</a> (approved 2026-12-28)</p>
+</header>
+
+<section id="changed">
+<h2>What changed</h2>
+<ul>
+  <li><b>For you:</b> a feature's timeline in Builds shows notes, pictures, stage changes and blocks, newest first. They appear within seconds, with no commit and no reload.</li>
+  <li><b>For agents:</b> a new command, <code>python tools/report.py</code>, sends a note with up to 4 pictures. <code>tools/feature.py</code> reports each status by itself, and with only a feature's name it shows its status, notes and blocks without changing anything. If the dashboard is off, reports wait and nothing is lost.</li>
+  <li><b>Blocks</b> set on this PC are only in the database. Cloud agents still send theirs through Git.</li>
+  <li><b>The database</b> is one file in <code>C:\Users\Duncan\.agent-work\</code>, with a backup each day. Your server makes that folder the first time it starts with this version. It reads in the roadmap and the history you already have.</li>
+  <li><b>Code:</b> new <code>tools/work/</code> and <code>tools/report.py</code>. The Builds server and page use them. The game itself is unchanged.</li>
+  <li><b>Follow-ups:</b> the What's new page, the queue and live sessions. All are on the Roadmap.</li>
+</ul>
+<figure><img src="screenshots/timeline.jpg" alt="The timeline of a sample feature: a note, a block with its question, a note with a picture, and a stage change, each with its time, session and commit"><figcaption>The timeline on the sample dashboard. The picture is only a sample.</figcaption></figure>
+</section>
+
+<section id="status">
+<h2>Status</h2>
+<div class="scroll"><table>
+<tr><th>Gate</th><th>State</th><th>Evidence</th></tr>
+<tr><td>1. Ready</td><td><span class="tag done">Passed</span></td><td>You approved the design on 2026-12-28. Each criterion below names its check.</td></tr>
+<tr><td>2. Built</td><td><span class="tag done">Passed</span></td><td>Everything in scope is built, with tests.</td></tr>
+<tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>The new tests and the older dashboard tests pass, except one that failed before this work too (see Problems). The planned-to-done run uses the real commands, Git and server.</td></tr>
+<tr><td>4. Reviewed</td><td><span class="tag done">Passed</span></td><td>A fresh read-only agent reviewed it against the design, twice. It found ten problems. All are fixed. The last four fixes have tests or were checked by me, not by the reviewer.</td></tr>
+<tr><td>5. Documented</td><td><span class="tag done">Passed</span></td><td>This page, the Builds guide, the tests list, the commands, the code map and <code>AGENTS.md</code>.</td></tr>
+<tr><td>6. Accepted</td><td><span class="tag done">Passed</span></td><td>Published 2026-12-28. You approved the merge the same day.</td></tr>
+</table></div>
+</section>
+
+<section id="try">
+<h2>Try it</h2>
+<p>This starts a sample dashboard with its own database. It doesn't touch your docs server or your main folder.</p>
+<pre><code>cd C:\Duncan\workspace\local-builds-design\status-database
+python tools/review/tests/page_demo.py</code></pre>
+<ol>
+  <li>Open the address it prints, and pick <b>Enemy hearing</b>. Read its timeline.</li>
+  <li>In another PowerShell window, run the two lines it prints. Your note appears at the top within a few seconds, with no reload.</li>
+  <li>Press Enter in the first window. The sample is removed.</li>
+</ol>
+</section>
+
+<section id="judge">
+<h2>For you to judge</h2>
+<ul class="checks">
+  <li><label><input type="checkbox"> AC-13: from the timeline alone, you can tell what the agent did and what it needs from you</label><textarea aria-label="Notes on AC-13" placeholder="Notes"></textarea></li>
+</ul>
+<p>Notes typed here are not saved. Copy them into the chat.</p>
+</section>
+
+<section id="decisions">
+<h2>Decisions made while building</h2>
+<div class="scroll"><table>
+<tr><th>Question</th><th>Chosen</th><th>Not taken</th><th>Why</th><th>Effort to switch</th></tr>
+<tr><td>How much of a long timeline shows?</td><td>The newest 12, with the rest behind one click</td><td>Everything</td><td>Reports will make these lists long</td><td>Small: one number</td></tr>
+<tr><td>When does the server read in the roadmap and old history?</td><td>At its first check, just after it starts</td><td>Before it answers at all</td><td>The page opens at once</td><td>Small</td></tr>
+<tr><td>Which merge time does a done feature get?</td><td>The first merge after its last stage change. If work started again after the last merge, it isn't marked done</td><td>Always its first merge</td><td>A feature that was reopened is done again at its newer merge</td><td>Small</td></tr>
+</table></div>
+</section>
+
+<section id="criteria">
+<h2>Criteria</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>What must be true</th><th>Checked by</th><th>Check</th><th>Result</th></tr>
+<tr><td>AC-01</td><td>A feature can be followed from planned to done through the commands and the API</td><td><span class="tag test">Test</span></td><td><code>test_a_feature_from_planned_to_done</code>, all six steps</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-02</td><td>The same change from the file and the command is stored once, with everything the command knew</td><td><span class="tag test">Test</span></td><td><code>StoreTests</code>, both orders give the same rows</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-03</td><td>A late report doesn't undo a newer stage or block</td><td><span class="tag test">Test</span></td><td><code>StoreTests</code>, every order of three and four reports</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-04</td><td>A wrong report stores nothing and says why</td><td><span class="tag test">Test</span></td><td><code>ReportCommandTests</code>, with the dashboard on and off, and 17 kinds of mistake in <code>StoreTests</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-05</td><td>With the dashboard off, both commands succeed and nothing is lost or doubled</td><td><span class="tag test">Test</span></td><td><code>ReportCommandTests</code>, also with a server that stores the report and never answers</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-06</td><td>On this PC a block is only in the database. From the cloud it comes through the file</td><td><span class="tag test">Test</span></td><td><code>ReadInTests.test_blocks_here_and_in_the_cloud</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-07</td><td>Today's roadmap and status history are read in once</td><td><span class="tag test">Test</span></td><td><code>ReadInTests</code>, on the real <code>docs/</code>, read twice</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-08</td><td>The API refuses another website, a wrong key and any file that isn't a stored picture</td><td><span class="tag test">Test</span></td><td><code>test_the_addresses_are_protected</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-09</td><td>A project without Git can report and be read</td><td><span class="tag test">Test</span></td><td><code>test_a_project_without_git</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-10</td><td>A backup each day, 14 kept, and one can be put back</td><td><span class="tag test">Test</span></td><td><code>StoreTests.test_backups</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-11</td><td>If the database can't be opened, the dashboard still works and says so</td><td><span class="tag test">Test</span></td><td><code>test_a_damaged_database</code>, and looked at in the browser</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-12</td><td>A trial dashboard never touches the real database</td><td><span class="tag test">Test</span></td><td><code>test_a_trial_never_uses_the_real_database</code>. The real folder still did not exist after every run</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>AC-13</td><td>The timeline tells you what happened without opening anything else</td><td><span class="tag you">You</span></td><td>The steps under Try it</td><td>You approved the merge on 2026-12-28, with no notes on this</td></tr>
+</table></div>
+</section>
+
+<section id="evidence">
+<h2>Evidence</h2>
+<div class="scroll"><table>
+<tr><th>Command</th><th>Result</th></tr>
+<tr><td><code>python -m unittest discover -s tools/review/tests -t tools</code></td><td>91 tests, 90 passed: 28 are new. The one failure is older (see Problems). Run after the last code change, one test class at a time in parallel</td></tr>
+<tr><td><code>dotnet test</code></td><td>284 passed, 0 failed. The first runs failed 12, because this new folder had never imported the art. They pass now that it has</td></tr>
+<tr><td>The sample dashboard in a browser</td><td>The timeline, the picture, a note that arrived in 4 seconds without a reload, and the message for a damaged database</td></tr>
+</table></div>
+<figure><img src="screenshots/damaged.jpg" alt="Builds with a red message that the database can't be opened, and the feature still listed below it"><figcaption>With a damaged database, Builds says so and still lists the work.</figcaption></figure>
+</section>
+
+<section id="feedback">
+<h2>Feedback</h2>
+<div class="scroll"><table>
+<tr><th>Round</th><th>What you said</th><th>What was done</th><th>State</th></tr>
+<tr><td>1</td><td>Make sure agents don't spam reports. A report should shape what they tell you</td><td>The rule was too open. It is now one note for each published round, in three parts, with no progress notes and none from subagents. Nothing reports by itself on a timer: only the status command does, at the steps where agents already ran it</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>1</td><td>How remote agents report can stay open. Put it on the roadmap</td><td>Added as "Reports from cloud agents" in the work queue epic</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>2</td><td>Looking at a feature must not count as a report</td><td><code>python tools/feature.py &lt;slug&gt;</code> now only shows the status and the newest 5 updates. It writes no file and sends nothing. Before, it rewrote <code>progress.json</code> and sent a stage report. <code>ShowTests</code> checks it with the dashboard on, off and with no work folder</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>2</td><td>Only one agent sends the note</td><td>The conversation you talk to sends it as it presents the round. No other agent does, including the builder that publishes. Written in <code>AGENTS.md</code> and the Builds guide. This is a written rule, so no test checks it</td><td><span class="tag done">Done</span></td></tr>
+</table></div>
+</section>
+
+<section id="problems">
+<h2>Problems</h2>
+<h3>Independent review</h3>
+<p>A fresh read-only agent found six problems in the first round and four in the second. All are fixed.</p>
+<ul>
+  <li>A new round of work on a done feature could be marked done again, and its block erased, when the dashboard couldn't see the new work yet.</li>
+  <li>If another program answered on the dashboard's port, a report was dropped. Now it waits.</li>
+  <li>A cloud computer with its clock ahead made the same "done" get added again and again.</li>
+  <li>One odd character in a status file could stop the dashboard's checks.</li>
+  <li>A note could replace a feature's real name with its folder name.</li>
+  <li>The test of your real statuses compared too little. It now compares every feature with what Builds shows, and with its merge time.</li>
+  <li>Second round: a command run on a finished feature left it not done in the database, a locked database could hold up the page for most of a minute, and two texts were wrong.</li>
+</ul>
+<h3>Fixed on the way</h3>
+<ul>
+  <li>The server could drop a connection when it refused a request, so the sender didn't see why. This was there before. It now reads the request first.</li>
+</ul>
+<h3>Still open</h3>
+<ul>
+  <li><b>One older test fails:</b> <code>RecordTests</code>, because the page of <code>interface-art-pass</code> still says it waits for review. It fails on main too.</li>
+  <li><b>Linux is not checked.</b> The commands use only Python's standard library.</li>
+  <li><b>Your <code>review-in-place</code> trial</b> changes some of the same files. Whichever merges second needs its conflicts resolved.</li>
+  <li>Branches made before this have the old command. Their stage changes still arrive, without a session ID or commit.</li>
+</ul>
+</section>
+
+<section id="merge">
+<h2>Merge description</h2>
+<pre><code>Keep every feature's history in a work database, with an API and a report command
+
+- The dashboard's server stores stage changes, notes, pictures and blocks in one SQLite file outside the project
+- tools/report.py puts a note with pictures on a feature's timeline in Builds. tools/feature.py reports by itself
+- tools/feature.py with only a feature's name shows its status, notes and blocks, and changes nothing
+- With the dashboard off, reports wait and are stored when it starts
+- Blocks set on this PC no longer go in progress.json. From the cloud they still do
+- The roadmap and status files are read in, so earlier and cloud work is there. A backup is made each day
+- /api/v1 gives the roadmap and each feature's history, for the pages and tools that come next
+
+Checked with the dashboard tests, dotnet test and the page in a browser. Duncan approved the merge.
+Follow-ups: the What's new page, the queue and live sessions, as on the Roadmap.
+Record: docs/features/status-database/acceptance.html</code></pre>
+</section>
+</main>
+</div>
+</body>
+</html>

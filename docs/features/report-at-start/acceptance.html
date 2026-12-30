@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agents report work when they start it: acceptance</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+.tag.done{background:var(--ok-bg);color:var(--ok)}
+.tag.todo{background:var(--acc-bg);color:var(--acc)}
+.checks{list-style:none;padding:0}
+.checks li{padding:12px 16px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+label{font-weight:600}
+textarea{display:block;width:100%;min-height:56px;margin-top:8px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+figure img{max-width:100%;height:auto;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="page">
+<nav>
+<a href="#changed">What changed</a>
+<a href="#wording">The wording</a>
+<a href="#try">Try it</a>
+<a href="#feedback">Your feedback</a>
+<a href="#checks">Checks</a>
+<a href="#problems">Known limits</a>
+<a href="#merge">Merge description</a>
+</nav>
+<main>
+<span class="tag done">Merge approved 2026-12-28</span>
+<h1>Agents report work when they start it</h1>
+<p class="lead">The dashboard shows a feature from the first minute of its design, and you can approve several designs before any is built.</p>
+
+<section id="changed">
+<h2>What changed</h2>
+<ul>
+<li><b>Why the dashboard was wrong:</b> the design skill set the status only after the interview. Until then the feature was missing from Builds, and Sessions showed the last thing that session had reported, an older bullet fix.</li>
+<li><b>Now</b> an agent creates the branch and sets "designing" first. That one command corrects both pages. No hook and no server change.</li>
+<li><b>Approved</b> means that a design can be handed to an implementation agent. You decide when that happens.</li>
+<li><b>Several designs ahead:</b> you can approve more than one before any is built.</li>
+</ul>
+<p><b>Changed since the last version:</b> "Build what's approved" and "approved means go" are taken out, as you asked. Your idea of a timer that wakes one long-running agent is on the roadmap, under <b>A worker that keeps going</b>, with what the trials taught.</p>
+<p><b>Files:</b> in Configs, the <code>feature-design</code> and <code>orchestrate</code> skills, <code>docs/plan.md</code>, <code>docs/roadmap.json</code> and the work queue epic. In ShootScroll, <code>AGENTS.md</code>, <code>docs/feature-workflow.md</code> and <code>docs/remote-builds.md</code>. No game or dashboard code.</p>
+</section>
+
+<section id="wording">
+<h2>The wording</h2>
+<div class="scroll"><table>
+<tr><th>Where</th><th>New text</th></tr>
+<tr><td>Design skill, start</td><td>As soon as you know which feature this is, and before any research, switch to its <code>feature/&lt;slug&gt;</code> branch, or create it from the main line. If the folder holds someone else's work, use a worktree. <b>Status:</b> designing.</td></tr>
+<tr><td>Design skill, approval</td><td>Before you record the approval, check that the design has no open questions, and that it names any feature that has to be on the main line first, or says there is none. [...] Approved means that it can be handed to an implementation agent, which uses <code>feature-delivery</code>. When that happens is the user's decision.</td></tr>
+<tr><td>Orchestrate, backlog</td><td>The user can approve several designs before any is built. Leave out a feature whose design depends on what building another one will teach.</td></tr>
+<tr><td>ShootScroll <code>AGENTS.md</code></td><td>Agents may also commit on their feature branch, without asking, each time <b>a brief, a design or its approval is saved</b>. Merges and pushes to main still need your yes.</td></tr>
+</table></div>
+</section>
+
+<section id="try">
+<h2>Try it</h2>
+<ol>
+<li>Read the wording above. One point changes what agents may do: the added commits in <code>AGENTS.md</code>.</li>
+<li>Open <a href="/docs/#sessions">Sessions</a>. Feature Orchestrator ran the new first step on request, and is linked to "Levels enemies can read".</li>
+</ol>
+<p>The skills in use change only after the merge, so a session of your own can't use the new wording yet. There is no demo slice and no integration test, because nothing that runs has changed. The trial below stands in for them.</p>
+</section>
+
+<section id="feedback">
+<h2>Your feedback</h2>
+<div class="scroll"><table>
+<tr><th>What you said</th><th>What was done</th><th>State</th></tr>
+<tr><td>Feature Orchestrator's work is missing from Builds, and its session shows another fix</td><td>Status is set when design starts</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Design a series of features before they are built</td><td>Several designs can be approved ahead</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Don't overcorrect</td><td>No new status, hook, queue or server change</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Follow the regular process, although it is infrastructure</td><td>Branches, trials, independent review, and this page before any merge</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Approved shouldn't mean go. It means the design could be handed to an implementation agent</td><td>Reworded in the skill and the status table</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>No "build what's approved" yet. Put the factory on the roadmap: a timer wakes a long-running agent that works through approved features one at a time and compacts</td><td>Section removed. Roadmap entry and epic updated</td><td><span class="tag done">Done</span></td></tr>
+</table></div>
+</section>
+
+<section id="checks">
+<h2>Checks</h2>
+<div class="scroll"><table>
+<tr><th>Check</th><th>What happened</th><th>Result</th></tr>
+<tr><td>On your dashboard, 2026-12-28</td><td>Feature Orchestrator ran the command. Sessions linked it to "Levels enemies can read", and Builds listed the feature under In progress</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>Trial: "Let's design the dodge roll next"</td><td>A fresh agent, not told what was being checked, created the branch and set "designing" before its research</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>Independent review</td><td>No blockers. Seven should-fix findings, all fixed and checked again. "Build what's approved" was removed after the review, with the fixes to it</td><td><span class="tag done">Passed</span></td></tr>
+</table></div>
+<p>The trial ran in a throwaway copy that could not report or push. Game tests were not run, because only documents changed.</p>
+</section>
+
+<section id="problems">
+<h2>Known limits</h2>
+<ul>
+<li><b>Found at the merge:</b> this feature was missing from Builds until it was pushed, because Builds looks only in the game folder and its worktrees. Work in a separate copy shows only in Sessions. That is a follow-up.</li>
+<li><b>Sessions already open</b> may keep the old wording until they load the skill again.</li>
+</ul>
+</section>
+
+<section id="merge">
+<h2>Merge description</h2>
+<pre><code>Agents report a feature when they start on it
+
+The status table says to set "designing" when design starts, before any research,
+and that approved means a design can be handed to an implementation agent. Several
+features can be designed ahead. Agents may commit briefs, designs and approvals on
+their feature branch without asking. The matching skill changes are in Configs.
+
+Checked: a trial with a fresh agent and an independent review. Documents only, so
+no game tests.
+Details: docs/features/report-at-start/acceptance.html</code></pre>
+</section>
+</main>
+</div>
+</body>
+</html>

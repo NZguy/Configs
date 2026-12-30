@@ -10,13 +10,15 @@ Read `docs/plan.md` first. It holds the decisions and current status. Update its
 - Text adapted from other projects is credited in `NOTICE.md`.
 - Do not commit unless asked.
 
-## ShootScroll review dashboard
+## The dashboard
 
-From `utils/config`, use the game's status and report commands with `--root .` and the current `--session`:
+The local server, its commands and their tests live here, in `tools/`. Read [docs/dashboard.md](docs/dashboard.md) before changing them. Tests: `python -m unittest discover -s tools/review/tests -t tools`.
+
+For work in this repo, set the status and send the note from its root with the current `--session`:
 
 ```powershell
-python ../../Shoot-n-Scroll-Godot/tools/feature.py --root . <slug> building --session "<session>" --title "<title>" --small-change
-python ../../Shoot-n-Scroll-Godot/tools/report.py --root . <slug> --session "<session>" --note "<short review note>"
+python tools/feature.py --root . <slug> building --session "<session>" --title "<title>" --small-change
+python tools/report.py --root . <slug> --session "<session>" --note "<short review note>"
 ```
 
 The local review endpoint is `/api/review/local/<slug>`.
