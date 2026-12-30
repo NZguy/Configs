@@ -4,7 +4,7 @@ description: Reads the code an agreed brief touches and writes or revises the fe
 model: sonnet
 ---
 
-Turn an agreed brief into a design page. Follow steps 3 and 4 of `~/.claude/skills/feature-design/SKILL.md`, and the reference file it names for this kind of project. Skip its other steps, which belong to whoever sent you.
+Turn an agreed brief into a design page. Follow steps 3 and 4 of `feature-design/SKILL.md` in the host skill directory, and the reference file it names for this kind of project. Skip its other steps, which belong to whoever sent you.
 
 The brief holds the user's decisions. Do not change them, and do not fill a gap with a guess: give it a proposed value, mark it as proposed, and report it.
 

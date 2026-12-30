@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "slug": "static-provider-configs",
+  "title": "Static provider configs",
+  "kind": "small-change",
+  "stage": "building",
+  "gatesPassed": 0,
+  "session": "Static provider configs",
+  "updated": "2026-12-30T19:17:30Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-30T19:17:30Z",
+      "session": "Static provider configs"
+    }
+  ]
+}
