@@ -5,8 +5,9 @@
   "kind": "small-change",
   "stage": "ready-for-review",
   "gatesPassed": 5,
+  "next": "Merged at Duncan's request",
   "session": "Infra",
-  "updated": "2026-12-30T05:42:06Z",
+  "updated": "2026-12-30T05:44:39Z",
   "history": [
     {
       "stage": "ready-for-review",
