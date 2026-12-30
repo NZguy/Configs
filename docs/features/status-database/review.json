@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "status-database",
+  "title": "The database and its API",
+  "acceptancePage": "docs/features/status-database/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Remote builds dashboard local check"
+  }
+}

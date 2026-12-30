@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "slug": "local-builds",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "title": "Local builds in the dashboard",
+  "next": "Merged into main on 2026-12-26. What is left is in docs/epics/builds-dashboard.md.",
+  "session": "Remote builds dashboard local check",
+  "updated": "2026-12-27T05:23:46Z"
+}

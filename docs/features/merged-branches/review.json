@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "slug": "merged-branches",
+  "title": "Merged review branches",
+  "acceptancePage": "docs/features/merged-branches/acceptance.html",
+  "acceptanceTests": []
+}

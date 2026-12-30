@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The dashboard lives in Configs: acceptance</title>
+<style>
+body{max-width:860px;margin:0 auto;padding:32px 24px;font:16px/1.6 system-ui,sans-serif;background:#10191d;color:#e8f0ed}
+a{color:#a4e7d2}code,pre{font:14px/1.5 ui-monospace,Consolas,monospace;background:#1d3033;border-radius:4px;padding:1px 5px}
+pre{padding:12px;overflow-x:auto}pre code{padding:0}
+</style>
+</head>
+<body>
+<h1>The dashboard lives in Configs: acceptance</h1>
+<p>The dashboard server, its commands, tests, documents and records moved from Shoot n Scroll (commit <code>afd2b7a</code>) to this repo. It behaves as before. How to use it: <a href="../../dashboard.md">dashboard.md</a>.</p>
+
+<h2>What changed</h2>
+<ul>
+<li>The server runs this repo's code as checked out. There is no <code>ShootScroll-review\server</code> copy of main any more, and no <code>-FromThisFolder</code>.</li>
+<li>This repo's <code>docs/</code> and <code>README.md</code> open under <code>/dashboard/</code>, and the Docs view lists them with the game's.</li>
+<li>The Roadmap adds this repo's roadmap itself and reads infrastructure statuses and records from here. An old <code>moreRoadmaps</code> entry for it is ignored.</li>
+<li>Older game branches that still hold the moved records do not list them as new work.</li>
+<li><code>feature.py</code> and <code>report.py</code> work on the git folder you are in. <code>--root</code> names another.</li>
+<li>Shoot n Scroll keeps <code>tools/review.config.json</code> and a short <code>docs/remote-builds.md</code>.</li>
+</ul>
+
+<h2>Commands</h2>
+<pre><code>pwsh C:/Duncan/workspace/utils/config/tools/docs-server.ps1 restart
+python C:/Duncan/workspace/utils/config/tools/feature.py          # from the game or a worktree of it
+python tools/feature.py --root . &lt;slug&gt; ...                       # work in this repo</code></pre>
+<p>After merging both repos: run the <code>restart</code> line once, so port 8000 runs the new code.</p>
+
+<h2>Try it</h2>
+<ol>
+<li>Restart the server with the line above and open <a href="/docs/#roadmap">the Roadmap</a>. The dashboard epics show their Done features with working record links.</li>
+<li>Open <a href="/docs/#builds">Builds</a>. No moved dashboard record shows as new work.</li>
+<li>Open <a href="/docs/#docs">Docs</a> and search for "dashboard".</li>
+</ol>
+
+<h2>Checks</h2>
+<ul>
+<li>All 168 dashboard tests pass, run from this repo in five parts.</li>
+<li>Trial server on port 8010 with an empty work folder, a temporary copy of the game and one older branch that still holds the records: the docs open, Builds shows no dashboard record as work, the Roadmap shows both sets with 7 infrastructure features done, their record links open, and no error shows.</li>
+<li><code>docs-server.ps1</code> start, status and stop worked with <code>-Root</code>. All 39 index entries under <code>/dashboard/</code> open.</li>
+<li>Record test on the game's records: one failure, <code>interface-art-pass</code>, known before.</li>
+<li>Relative links checked in both repos. Some were broken before the move (weapon-baseline pictures, one <code>schema.sql</code> link) and are unchanged.</li>
+</ul>
+
+<h2>Known limits</h2>
+<ul>
+<li>Cloud computers have no Configs folder. The docs say to clone it beside the repo first. This was not tried.</li>
+<li>The moved records left Builds' Done list. They are on the Roadmap and in Docs.</li>
+<li>Moved records of work that was not on the roadmap no longer show under "Other work".</li>
+<li>Old game branches keep their own copies of the commands. These talk to the same server, but their help and messages name the old paths.</li>
+<li>The old <code>ShootScroll-review\server</code> folder is no longer used and can be removed.</li>
+<li>The game's records are checked only when you run the record test with <code>RECORDS_ROOT</code>. It fails on <code>interface-art-pass</code>, as before.</li>
+<li>The page was not looked at in a browser. The checks used HTTP requests.</li>
+</ul>
+</body>
+</html>

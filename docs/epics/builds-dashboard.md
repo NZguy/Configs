@@ -1,24 +1,24 @@
 # Epic: the Builds dashboard
 
-One place to see and steer all work on the game, from idea to finished feature, wherever an agent is doing it. How to use it: `docs/remote-builds.md` in Shoot n Scroll, where the code lives for now.
+One place to see and steer all work on the game, from idea to finished feature, wherever an agent is doing it. How to use it: [dashboard.md](../dashboard.md). The code is in this repo.
 
-The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadmap) page (agents: `python tools/feature.py`). Keep the names and order here the same as in [roadmap.json](../roadmap.json). Features 4 to 7, 9 and 10 were asked for by Duncan. The order of the rest is a proposal.
+The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadmap) page (agents: `python tools/feature.py --root .`). Keep the names and order here the same as in [roadmap.json](../roadmap.json). Features 4 to 7, 9 and 10 were asked for by Duncan. The order of the rest is a proposal.
 
 ## Features in order
 
 | # | Feature | Why | Needs |
 | --- | --- | --- | --- |
-| 1 | Remote builds review dashboard | Pull, build, test and play review branches, and send notes. [Record](http://127.0.0.1:8000/docs/features/review-dashboard/acceptance.html) | |
-| 2 | Merged review branches | Merged branches are marked, with one step to clean them up. [Record](http://127.0.0.1:8000/docs/features/merged-branches/acceptance.html) | |
-| 3 | Local builds in the dashboard | Local work in the list. Finished features stay, with documents, tests and demo slice. [Record](http://127.0.0.1:8000/docs/features/local-builds/acceptance.html) | |
-| 4 | One status for every feature | Status was spread over two tables, a file for each feature, and Git. [Record](http://127.0.0.1:8000/docs/features/feature-status/acceptance.html) | |
+| 1 | Remote builds review dashboard | Pull, build, test and play review branches, and send notes. [Record](http://127.0.0.1:8000/dashboard/docs/features/review-dashboard/acceptance.html) | |
+| 2 | Merged review branches | Merged branches are marked, with one step to clean them up. [Record](http://127.0.0.1:8000/dashboard/docs/features/merged-branches/acceptance.html) | |
+| 3 | Local builds in the dashboard | Local work in the list. Finished features stay, with documents, tests and demo slice. [Record](http://127.0.0.1:8000/dashboard/docs/features/local-builds/acceptance.html) | |
+| 4 | One status for every feature | Status was spread over two tables, a file for each feature, and Git. [Record](http://127.0.0.1:8000/dashboard/docs/features/feature-status/acceptance.html) | |
 | 5 | Review work that is already here | A published feature asks for Pull and build even when its own folder on this PC has the same commit, built. Asked for by Duncan on 2026-12-27 |  |
 | 6 | Any project on the dashboard | **Next.** ShootScroll is built in, and other projects are view only. Duncan will also use this with different tools at work. [Notes](#any-project-on-the-dashboard) | |
 | 7 | Folders and clean up | Each pulled branch has its own folder, cleaned up one at a time by hand, and nothing lists every copy across the PC. It warns when a branch is in two folders or two sessions share one | The database |
 | 8 | Clash warnings | Estate guards and the art refresh changed 11 of the same files, and nothing said so before the merge |  |
 | 9 | Play reviews | Duncan plans to write reviews after play sessions, to make the game more fun. The format is not settled | The database, and one or two real reviews to base it on |
 | 10 | The server in Go | One program file for another PC or project, and more mistakes found before it runs. Duncan chose on 2026-12-27 to do it later. The comparison is in the brief of the database feature, `docs/features/status-database/brief.md` | Installing Go |
-| 11 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in `tools/Integ/Registry.cs` |
+| 11 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in the game's `tools/Integ/Registry.cs` |
 | 12 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
 | 13 | Filter by project | Show one project's work at a time. Duncan, 2026-12-29: a label on each build is enough for now | Any project on the dashboard, and more than one project in daily use |
 
@@ -30,26 +30,46 @@ A real main menu for Play from the start is game work, not part of this epic.
 
 ## Any project on the dashboard
 
-Asked for by Duncan on 2026-12-29, as the next feature. Not designed yet: these are notes for the interview.
+Asked for by Duncan on 2026-12-29, as the next feature. Not designed yet. Duncan will follow up with changes based on the workflow at work, so these notes collect what is known until then.
 
 **What Duncan asked for**
 
-- A list of projects, each with its folders. The dashboard follows all agents and changes in them.
+- A list of projects of any type, each with its folders. The dashboard follows all agents and changes in them.
 - Every page treats all projects the same.
-- The server moves out of Shoot n Scroll and lives in Configs.
+- It has to work with different tools at work, not only with ShootScroll.
 
-**How it is on 2026-12-29**
+The server's move to Configs was part of this and is done on its own first, without changing how it works.
 
-- One project is set up in `tools/review.config.json`. Other folders are found only after an agent reports from them, and their work is view only.
-- Branch names and the test, build and play commands are already settings. Running anything still needs Godot, a demo has to be a Godot scene, and test results are read in the game's own format.
-- The dashboard, `feature.py` and `report.py` are in Shoot n Scroll, so other projects have to call them from there. Every change to the dashboard also goes through the game's repository.
+**What already works for any project:** statuses, notes and the database, where every feature belongs to a project. Sessions, which lists every Claude session on the PC. Branch names and the test, build and play commands, which are settings.
 
-**To decide in the design**
+**What is tied to one project or one tool**
 
-- What a project has to give, and what is optional: a folder, a name, commands for test, run and demo.
-- Whether to move the server first or make it general first. Moving a running server is the riskiest part.
-- How the server at work gets its own list of projects, so nothing about work is kept in this repository.
-- Whether [the server in Go](#features-in-order) should still come before a second project.
+| Part | Today | What it would need |
+| --- | --- | --- |
+| Projects | The server starts with one folder. Others are found only after an agent reports from them, and are view only | A list of projects, each with one or more folders. Worktrees are found from those |
+| Builds | Tests, demos and Done work only for the one project | The same for each project in the list |
+| Roadmap | One project's file, plus the dashboard's own | Each project's roadmap under its name, or none |
+| Docs | Lists one project's documents | Each project's documents, and a search across them |
+| Sessions | Does not say which project a session is in | The project, from the session's folder |
+| Running anything | Refused when Godot is missing | Godot is one project's setting, not a condition |
+| Demo | Has to be a Godot scene and an entry point | Any command the project names, or an address to open |
+| Test results | Read from the game's own output format | The exit code at least. A results format is optional |
+| Words on the page | "Integs", "Play demo slice", "GitHub" | Neutral words, or the project's own |
+| Code host | A review branch on `origin`. GitHub is not needed for local work | Off, or another host. Pull requests may take the place of review branches |
+| Files in the repository | `docs/features/<slug>/` with `progress.json`, `review.json` and the pages | A place outside the repository, for projects where these files can't be added |
+| Feature names | One name can't be used by two projects | Names that belong to their project |
+| Computer | Windows, PowerShell and Python | To be decided with the work computer |
+
+**How similar tools do it:** [Conductor](https://www.conductor.build/docs/reference/settings) keeps a project's commands on the PC, or in a file in the project to share them. [Vibe Kanban](https://vibekanban.com/docs/settings/projects-repositories) lets one project hold several repositories, each with its own commands.
+
+**Questions for Duncan, with the option an agent proposed.** None is answered yet.
+
+1. Where do a project's settings live? Proposed: a list on each PC with the name and folders, and commands either there or in an optional file in the project.
+2. Can a project have several repositories? Proposed: yes.
+3. What happens when an agent reports from a folder that is not in the list? Proposed: it shows as not in your projects, view only, with a button to add it.
+4. Is work a separate computer with its own server and database? Proposed: design for that. Its list of projects stays there, so nothing about work is kept in this repository.
+5. Which code host, kinds of projects and operating system are used at work, and how is work tracked and reviewed there? See [work-setup.md](../work-setup.md).
+6. Does [the server in Go](#features-in-order) still come before a second project? Proposed: no, so the two changes stay apart.
 
 ## Rules to keep
 

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote builds review dashboard: acceptance</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+.tag.done{background:var(--ok-bg);color:var(--ok)}
+.tag.todo{background:var(--acc-bg);color:var(--acc)}
+.checks{list-style:none;padding:0}
+.checks li{padding:12px 16px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+label{font-weight:600}
+textarea{display:block;width:100%;min-height:56px;margin-top:8px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+figure img{max-width:100%;height:auto;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections">
+  <a href="#status">Status</a>
+  <a href="#try">Try it</a>
+  <a href="#judge">For you to judge</a>
+  <a href="#decisions">Decisions</a>
+  <a href="#criteria">Criteria</a>
+  <a href="#evidence">Evidence</a>
+  <a href="#feedback">Feedback</a>
+  <a href="#problems">Problems</a>
+</nav>
+<main>
+<header>
+  <span class="tag status">Accepted 2026-12-26</span>
+  <h1>Remote builds review dashboard: acceptance</h1>
+  <p class="lead">The docs server now has a Remote builds view. It lists review branches, builds and tests each one in its own folder on your PC, plays its demo slice, and sends playtest notes back to the branch. Gates 1 to 5 have passed on the cloud computer; the checks that need your PC and your judgment are below. <a href="design.html">Design</a> · <a href="../../dashboard.md">How to use it</a> · <a href="local-verification.md">Hand-off for a local agent</a></p>
+</header>
+
+<section id="status">
+<h2>Status</h2>
+<div class="scroll"><table>
+<tr><th>Gate</th><th>State</th><th>Evidence</th></tr>
+<tr><td>1. Ready</td><td><span class="tag done">Passed</span></td><td>Design approved 2026-12-26. Baseline <code>dotnet test</code>: 95 passed.</td></tr>
+<tr><td>2. Built</td><td><span class="tag done">Passed</span></td><td>Every in-scope item built. <code>dotnet test</code>: 101 passed (95 plus 6 new start-option tests).</td></tr>
+<tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>18 server tests pass, including the end-to-end check through the real HTTP API. Breaking the token check makes <code>test_security</code> fail, and dropping the local-commit replay makes <code>test_end_to_end</code> fail. The game starts in the breach compound with the new options.</td></tr>
+<tr><td>4. Reviewed</td><td><span class="tag done">Passed</span></td><td>Three independent review rounds. 15 confirmed findings, all fixed and covered by tests (see Problems).</td></tr>
+<tr><td>5. Documented</td><td><span class="tag done">Passed</span></td><td>This page, <code>docs/remote-builds.md</code>, and updates to commands, development, feature workflow, tests, tracking, the code map and <code>AGENTS.md</code>.</td></tr>
+<tr><td>6. Accepted</td><td><span class="tag done">Passed</span></td><td>Accepted by Duncan on 2026-12-26 after the local Windows check, and merged to main.</td></tr>
+</table></div>
+<div class="cols">
+  <div class="card"><h3>Done</h3><ul>
+    <li>Remote builds view with a menu in the docs page</li>
+    <li>Polling, pull and build, acceptance, quick, full and named test runs, both Play buttons, marks, notes, commit and throw away, discard, delete on the remote</li>
+    <li>Branch safety and security checks</li>
+    <li><code>--start-room</code> and <code>--start-entry</code> in debug builds</li>
+    <li>Test branch <code>review/review-dashboard-demo</code> for the weapon bench slice</li>
+    <li>Publish step in the Configs skills (branch <code>feature/review-publish</code>)</li>
+  </ul></div>
+  <div class="card"><h3>Remaining</h3><ul>
+    <li>Your local checks: AC-10 to AC-13 below, and the Windows run of the server tests</li>
+    <li>Your acceptance, then you merge to main</li>
+  </ul></div>
+</div>
+</section>
+
+<section id="try">
+<h2>Try it</h2>
+<p>About 20 minutes. Everything runs from a separate clone, so your main folder and any session working in it are not touched until you merge.</p>
+<ol>
+  <li>Give <a href="local-verification.md">local-verification.md</a> to a Claude Code session on your PC. It makes a fresh clone in <code>C:\Duncan\workspace\dashboard-check\</code>, runs the automated checks, and leaves the dashboard running there on port 8010.</li>
+  <li>Open <a href="http://127.0.0.1:8010/docs/#builds">http://127.0.0.1:8010/docs/#builds</a>. Open the menu at the top left and switch between Docs and Remote builds. (The Docs list is empty on the check server; that's expected.)</li>
+  <li>Press <b>Turn on alerts</b> and allow notifications.</li>
+  <li>Pick <b>Remote builds test: weapon bench</b>. Notice who published it (<b>Remote: Duet: weapon bench</b>), the cloud computer's results (3 passed), the commits, and ahead and behind main. The agent's run shows as this PC's results.</li>
+  <li>Press <b>Pull again and build</b> to watch the steps yourself: update the folder in <code>dashboard-check\review-home\branches\review-dashboard-demo</code>, import, build and list the tests.</li>
+  <li>Open <b>Run named tests</b>. It starts closed. Check that the branch's three acceptance tests come first, the rest are grouped by suite with descriptions, the filter narrows the list, Select all on Full suite leaves the manual test out, and Clear empties it. Tick one or two short ones, such as <code>startup</code>, and press <b>Run selected</b>.</li>
+  <li>Press <b>Run acceptance integs</b> if you want to see them run. Three game windows run in turn (a few minutes).</li>
+  <li>Press <b>Play demo slice</b>. The game opens in the breach compound. Close it, then press <b>Play from the start</b>: it opens in the Hub.</li>
+  <li>Type a note and press <b>Send notes</b>. On GitHub, <code>review/review-dashboard-demo</code> now has <code>docs/features/review-dashboard-demo/playtest-notes.md</code>.</li>
+  <li>Tick <b>Playtested</b>.</li>
+  <li>Try the safety check: edit any file in <code>dashboard-check\review-home\branches\review-dashboard-demo</code>, then press <b>Pull again and build</b>. It refuses and lists the file. Press <b>Throw them away</b>.</li>
+  <li>Press <b>Discard local copy</b>, then <b>Delete branch on GitHub</b> and type the name. The test branch is gone.</li>
+  <li>Stop the check server with <code>Stop-Process -Id &lt;id&gt;</code> (the agent reports the ID) and delete <code>dashboard-check</code> when you're done.</li>
+  <li>When you accept it, and your main folder is at a safe point, merge there: <code>git fetch origin</code>, <code>git merge origin/review/review-dashboard</code>, then push. Merge <code>feature/review-publish</code> in Configs too. After that, in your main folder run <code>pwsh tools/docs-server.ps1 stop</code>, then <code>pwsh tools/docs-server.ps1 start</code>, so port 8000 runs the new server code with Remote builds. (With a server already running, <code>start</code> only refreshes the doc index.) The first time, press <b>Set up review clone</b>: it makes the dashboard's own clone in <code>..\ShootScroll-review\repo</code>.</li>
+</ol>
+<p>The automated checks:</p>
+<pre><code>python -m unittest discover -s tools/review/tests -t tools
+dotnet test</code></pre>
+</section>
+
+<section id="judge">
+<h2>For you to judge</h2>
+<ul class="checks">
+  <li><label><input type="checkbox"> AC-10: the menu switches between Docs and Remote builds, a reload keeps the view, and docs search still works</label><textarea aria-label="Notes on AC-10" placeholder="Notes"></textarea></li>
+  <li><label><input type="checkbox"> AC-11: with the page open, a new branch raises a notification, a badge and a tab count (the test branch already counts as new on first open)</label><textarea aria-label="Notes on AC-11" placeholder="Notes"></textarea></li>
+  <li><label><input type="checkbox"> AC-12: on your PC the test branch builds, its acceptance integs pass, results show side by side, and Play demo slice opens the breach compound</label><textarea aria-label="Notes on AC-12" placeholder="Notes"></textarea></li>
+  <li><label><input type="checkbox"> AC-13: <a href="../../dashboard.md">remote-builds.md</a> makes setup and daily use clear</label><textarea aria-label="Notes on AC-13" placeholder="Notes"></textarea></li>
+</ul>
+<p>Notes typed here are not saved. Copy them into the chat.</p>
+</section>
+
+<section id="decisions">
+<h2>Decisions made while building</h2>
+<div class="scroll"><table>
+<tr><th>Question</th><th>Chosen</th><th>Not taken</th><th>Why</th><th>Effort to switch</th></tr>
+<tr><td>Where the dashboard runs git</td><td>Its own review clone in <code>..\ShootScroll-review\repo</code>, made by Set up review clone, with branch folders and state beside it</td><td>Worktrees of the main clone</td><td>Your choice on 2026-12-26: one clone per side, so the dashboard never touches the main clone or a session working in it</td><td>Small: config</td></tr>
+<tr><td>Where the how-to lives</td><td>A new <code>docs/remote-builds.md</code>, linked from development, commands and feature workflow</td><td>A long section in <code>development.md</code></td><td>One page for setup, use, safety rules and the publish format</td><td>Small: move the text</td></tr>
+<tr><td>Asset import</td><td>Runs on every pull</td><td>Only on the first build</td><td>New or changed assets need importing; it's quick when nothing changed</td><td>Small: config</td></tr>
+<tr><td>Local commits on pull</td><td>Re-apply every commit made in the branch folder since the last pull</td><td>Only notes commits</td><td>Safer: nothing you committed there is dropped. If one no longer applies, nothing changes</td><td>Small</td></tr>
+<tr><td>Unsent notes</td><td>The note is committed in the branch folder; a refused push leaves it there with Retry</td><td>A separate unsent list in state</td><td>Git already holds it, and Discard warns before losing it</td><td>Medium</td></tr>
+<tr><td>Discard with unpushed commits</td><td>Refuses, lists them, and asks before going ahead</td><td>Always discard</td><td>Added after review: work could be lost</td><td>Small</td></tr>
+<tr><td>Reserved Windows names as branch slugs</td><td>Listed as Invalid</td><td>Hidden</td><td>You can see why nothing runs</td><td>Small</td></tr>
+<tr><td>Git lock</td><td>Held for writes only</td><td>Held for every git call</td><td>The page stays responsive during a slow fetch</td><td>Small</td></tr>
+<tr><td>Build flags</td><td><code>dotnet build -nodeReuse:false</code>, plus <code>MSBUILDDISABLENODEREUSE=1</code> for every job</td><td>Default build</td><td>No build process keeps <code>obj/</code> locked, so Discard can remove the folder</td><td>Small: config</td></tr>
+<tr><td>This feature's own manifest</td><td><code>review/review-dashboard</code> has no acceptance integs or demo slice (it's tooling); its host results list the server tests and <code>dotnet test</code></td><td>Invented integs</td><td>The dashboard shows it, but there is nothing to play</td><td>None</td></tr>
+</table></div>
+</section>
+
+<section id="criteria">
+<h2>Criteria</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>What must be true</th><th>Check</th><th>Result</th></tr>
+<tr><td class="id">AC-01</td><td>The whole flow works through the real HTTP interface</td><td><code>test_end_to_end</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-02</td><td>Requests without the token, or with another Origin or Host, are refused and run nothing</td><td><code>test_security</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-03</td><td>A bad manifest makes the branch Invalid, and nothing runs</td><td><code>test_manifest_rules</code>, <code>test_invalid_branch_runs_nothing</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-04</td><td>Each run and play button runs the configured arguments</td><td><code>test_end_to_end</code> asserts each recorded argument list</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-05</td><td>One job at a time; Cancel stops it and its children</td><td><code>test_one_job_at_a_time_and_cancel_ends_the_tree</code></td><td><span class="tag done">Passed</span> on Linux; the Windows path (<code>taskkill /T</code>) runs in the local check</td></tr>
+<tr><td class="id">AC-06</td><td>A moved branch shows Updated with stale results; Pull keeps local commits</td><td><code>test_end_to_end</code>, <code>test_pull_without_a_record_keeps_local_commits</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-07</td><td>Delete-remote needs the name; Discard never touches the remote</td><td><code>test_end_to_end</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-08</td><td>The game starts in the given room and entry, and as before without options</td><td><code>StartArgsTests</code> (6), and a run under a virtual screen with <code>--game-log</code></td><td><span class="tag done">Passed</span>: <code>room_loaded room=BreachCompound entry=from_hub</code>, and <code>room=Hub entry=start</code> without options</td></tr>
+<tr><td class="id">AC-09</td><td>Branch files open in a sandboxed origin</td><td><code>test_security</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-10</td><td>The menu and views</td><td>You</td><td><span class="tag todo">Not run</span> (a scripted check of the page passed; no real browser on the cloud computer)</td></tr>
+<tr><td class="id">AC-11</td><td>Alerts</td><td>You</td><td><span class="tag todo">Not run</span></td></tr>
+<tr><td class="id">AC-12</td><td>The test branch end to end on your PC</td><td>You</td><td><span class="tag todo">Not run</span></td></tr>
+<tr><td class="id">AC-13</td><td>The docs are clear</td><td>You</td><td><span class="tag todo">Not run</span></td></tr>
+<tr><td class="id">AC-18</td><td>Setup makes the review clone; nothing runs before it; the main clone's refs never change</td><td><code>test_setup_makes_the_review_clone_beside_the_main_one</code>, <code>test_branch_safety</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-19</td><td>The publisher (local or remote, plus session name) shows on the branch; a bad one makes the branch Invalid; older manifests still load</td><td><code>test_manifest_rules</code>, <code>test_end_to_end</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-20</td><td>Run named tests starts closed, puts the branch's acceptance tests first, groups the rest by suite with descriptions, filters, counts and clears, keeps manual-only tests out of Select all, and keeps its state across redraws; old saved test lists still work</td><td><code>test_real_test_list_format</code>, <code>test_old_saved_test_names_still_run</code>, <code>test_end_to_end</code>, plus a headless-browser check on the cloud computer (screenshot)</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-14</td><td>Edge cases</td><td><code>test_edge_cases</code></td><td><span class="tag done">Passed</span> (the refused-push part is skipped on Windows, where git hooks need a shell)</td></tr>
+<tr><td class="id">AC-15</td><td>Traversal paths, the private folder and reserved slugs are refused</td><td><code>test_security</code>, <code>test_private_folder_variants_are_refused</code></td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-16</td><td>Branch safety</td><td><code>test_branch_safety</code>, the three discard and pull refusal tests</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-17</td><td>Ahead and behind counts</td><td><code>test_end_to_end</code></td><td><span class="tag done">Passed</span></td></tr>
+</table></div>
+</section>
+
+<section id="evidence">
+<h2>Evidence</h2>
+<p>All runs on the cloud computer (Ubuntu 24.04, .NET 8.0, Godot 4.7.2 mono, virtual screen) on 2026-12-26 and 27.</p>
+<div class="scroll"><table>
+<tr><th>Command</th><th>Result</th></tr>
+<tr><td><code>python3 -m unittest discover -s tools/review/tests -t tools</code></td><td>19 tests, OK, about 40 s</td></tr>
+<tr><td><code>dotnet test</code></td><td>101 passed, 0 failed</td></tr>
+<tr><td><code>godot --path . -- --game-log --start-room=res://Scenes/Rooms/BreachCompound.tscn --start-entry=from_hub</code></td><td><code>room_loaded room=BreachCompound entry=from_hub</code></td></tr>
+<tr><td><code>godot --path . -- --game-log</code></td><td><code>room_loaded room=Hub entry=start</code></td></tr>
+<tr><td><code>dotnet run --project tools/Integ -- --tests demo_slice_route,inventory_and_bench,demo_slice_play --screenshots</code></td><td>3 passed (387, 319 and 3975 ticks). These are the test branch's host results. The only <code>ERROR:</code> lines were the audio driver, because the cloud computer has no sound device</td></tr>
+<tr><td>Scripted page check (jsdom) against a throwaway server</td><td>The menu switches views, the badge counts 2 then 1, the branch list and detail render, a note is sent and shown, and no script errors</td></tr>
+</table></div>
+</section>
+
+<section id="feedback">
+<h2>Feedback</h2>
+<div class="scroll"><table>
+<tr><th>Round</th><th>What you said</th><th>What was done</th><th>State</th></tr>
+<tr><td>Design</td><td>Swap branches safely under your control, handle uncommitted work, keep agents from colliding</td><td>Branch safety rules; <code>test_branch_safety</code></td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Design</td><td>The skill instructions must work for local Claude Code and remote sessions</td><td>One publish step for both: push <code>feature/&lt;slug&gt;</code> as <code>review/&lt;slug&gt;</code></td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Design</td><td>Track how branches sync, without SQLite yet</td><td>Ahead and behind main on every branch; a database left for later in tracking</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Delivery</td><td>Keep the local check out of your main folder and the session working in it</td><td>The hand-off uses a fresh clone, its own folders and port 8010, and runs no git in your main folder</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Delivery</td><td>One clone per side: the dashboard works in its own review clone</td><td>All the dashboard's git work moved to <code>..\ShootScroll-review\repo</code>; setup button; tests check the main clone's refs never change</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Delivery</td><td>Skip the full Godot suite; the quick suite and the server tests are enough</td><td>Only the quick suite, the server tests and the three weapon bench integs for the test branch were run</td><td><span class="tag done">Done</span></td></tr>
+</table></div>
+</section>
+
+<section id="problems">
+<h2>Problems</h2>
+<ul>
+  <li>Fixed after review round 1: Discard could drop unpushed commits when the remote branch was gone; Pull could drop or wrongly replay local commits; adding a worktree could reset an existing local <code>review/&lt;slug&gt;</code> branch; a notes rebase could mark new, unbuilt code as built; the test list never matched the real <code>list</code> output; <code>/TestResults/./review/</code> got past the private-folder check; the test-list step couldn't be cancelled; the git lock blocked the page during fetches.</li>
+  <li>Fixed after review round 2: Discard could drop a local review branch with no folder; Pull didn't recheck for uncommitted changes just before resetting.</li>
+  <li>Fixed after the review of the review clone change: an inherited <code>GIT_DIR</code> or a search up the folders could have pointed git at another repo (now cleared, with a ceiling); an interrupted clone looked set up (now cloned to a temporary folder and renamed when done); the remote URL was cut at a space, and failed for a main folder that is itself a worktree; a <code>reviewHome</code> inside the main clone is now refused.</li>
+  <li>Not checked on Windows yet: process tree kill, the hidden server's git without prompts, and folder locks on Discard. The local hand-off runs the server tests on your PC to cover them.</li>
+  <li>Not seen in a real browser: the cloud computer has no browser. A scripted page check passed; AC-10 and AC-11 are yours.</li>
+  <li>Known limit: alerts only fire while a docs tab is open.</li>
+  <li>Known limit: the game has no main menu, so Play from the start opens the Hub.</li>
+</ul>
+</section>
+</main>
+</div>
+</body>
+</html>

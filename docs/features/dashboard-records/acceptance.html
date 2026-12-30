@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One dashboard, matching records: acceptance</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+.tag.done{background:var(--ok-bg);color:var(--ok)}
+.tag.todo{background:var(--acc-bg);color:var(--acc)}
+.checks{list-style:none;padding:0}
+.checks li{padding:12px 16px;margin:8px 0;background:var(--card);border:1px solid var(--line);border-radius:8px}
+label{font-weight:600}
+textarea{display:block;width:100%;min-height:56px;margin-top:8px;padding:8px;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px}
+figure img{max-width:100%;height:auto;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="page">
+<nav>
+<a href="#changed">What changed</a>
+<a href="#records">Records that disagreed</a>
+<a href="#feedback">Your feedback</a>
+<a href="#checks">Checks</a>
+<a href="#merge">Merge description</a>
+</nav>
+<main>
+<span class="tag status">Merged 2026-12-26</span>
+<h1>One dashboard, matching records</h1>
+<p class="lead">The docs server no longer depends on which branch an agent has open, and every finished feature's records now say the same thing.</p>
+
+<section id="changed">
+<h2>What changed</h2>
+<ul>
+<li><b>The server runs from its own copy of main,</b> in <code>ShootScroll-review\server</code>. It still reads your main folder for docs and local work. Before, it ran whatever code your main folder's branch had, so the menu went missing while an agent worked there.</li>
+<li><b>New command:</b> <code>pwsh tools/docs-server.ps1 restart</code> updates that copy and restarts the server.</li>
+<li><b>Weapon bench and Weapon baseline</b> have <b>Run integ tests</b> and <b>Play demo slice</b> buttons.</li>
+<li><b>Merge dates</b> use this PC's clock. Work merged by a cloud agent was dated a day ahead.</li>
+<li><b>A merged branch without a feature</b> says "Branch only, no feature page", so it isn't mistaken for a feature.</li>
+<li><b>Code:</b> <code>tools/docs-server.ps1</code>, <code>tools/docs_server.py</code>, <code>tools/review/gitops.py</code>, <code>docs/review/builds.js</code> and tests.</li>
+<li><b>A test that sometimes got stuck:</b> <code>demo_slice_play</code> could stop 0.002 pixels short of a waypoint and fail. The fault was in the test's steering (<code>PlaytestContext.SteerDirection</code>), not the game.</li>
+</ul>
+</section>
+
+<section id="records">
+<h2>Records that disagreed</h2>
+<p>Main is the record of what is finished. GitHub's <code>review/</code> branches are only for work on its way there.</p>
+<div class="scroll"><table>
+<tr><th>Feature</th><th>What was wrong</th><th>Now</th></tr>
+<tr><td>Remote builds review dashboard</td><td>Its page said Ready for review, dated 2026-12-27. Listed as active work</td><td>Accepted 2026-12-26, in the finished table</td></tr>
+<tr><td>Merged review branches</td><td>No <code>review.json</code>, dated 2026-12-27, listed as active work</td><td>All three fixed</td></tr>
+<tr><td>Local builds, and The menu on every page</td><td>Listed as active work</td><td>In the finished table</td></tr>
+<tr><td>Weapon bench</td><td>No <code>review.json</code>, so no tests or demo</td><td>3 tests and the Breach Compound demo, as named on Duet's sample branch</td></tr>
+<tr><td>Weapon baseline</td><td>No <code>review.json</code></td><td>3 tests from its acceptance page, and the Breach Compound demo</td></tr>
+</table></div>
+<p><b>Left as it is:</b> the Weapon bench design still says "awaiting design review". Its approval record holds a hash of that file, so editing it would break the match.</p>
+</section>
+
+<section id="feedback">
+<h2>Your feedback</h2>
+<div class="scroll"><table>
+<tr><th>What you said</th><th>What was done</th><th>State</th></tr>
+<tr><td>Documents at the local files address have no menu</td><td>Fixed on your running server. This change keeps it fixed</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>Merged features seem out of step with their documentation. Backfill or reconcile them</td><td>The table above, plus a test that fails if the records disagree again</td><td><span class="tag done">Done</span></td></tr>
+<tr><td>GitHub and the local documentation seem to duplicate each other</td><td>Leftover branches on GitHub cause this. Duncan asked for the three of them to be deleted with this merge</td><td><span class="tag done">Done</span></td></tr>
+</table></div>
+</section>
+
+<section id="checks">
+<h2>Checks</h2>
+<div class="scroll"><table>
+<tr><th>Check</th><th>Covers</th><th>Result</th></tr>
+<tr><td>Your running server</td><td>The menu shows on <code>/local-files/</code>, <code>/docs/</code> and <code>/main-files/</code> pages</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>Start script, in throwaway folders</td><td>No review clone, first start, start again, restart with GitHub unreachable, and running this folder's code</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td><code>test_feature_records_agree</code></td><td>Every finished feature has a valid <code>review.json</code>, real test names, a row in tracking and no stale label</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>Unit and quick game tests</td><td>109 of 109, including a new one for the steering, using the position where the run got stuck</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>Dashboard tests</td><td>38 tests. One failed once while the game tests were running, because it gave Windows half a second to end a process. It now waits up to 10 seconds</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td>Integ tests on current main</td><td><code>weapon_compound</code>, <code>weapon_mechanics</code>, <code>weapon_range_accounting</code>, <code>demo_slice_route</code>, <code>inventory_and_bench</code>, <code>demo_slice_play</code></td><td><span class="tag done">Passed</span>. <code>demo_slice_play</code> failed once and passed on a rerun. After the steering fix it passed again, along with <code>proving_yard_play</code>, which uses the same steering</td></tr>
+</table></div>
+<p>This small change had no independent review.</p>
+</section>
+
+<section id="merge">
+<h2>Merge description</h2>
+<pre><code>Run the dashboard from main, and make finished features' records agree
+
+The docs server now runs from its own copy of main, so the dashboard is the same
+whatever branch the main folder is on. docs-server.ps1 has a restart command that
+updates it. Weapon bench, Weapon baseline and Merged review branches get a
+review.json, stale labels and dates are corrected, and finished features are in
+one table in tracking.md. A test checks that these records keep agreeing. The
+playtest steering no longer stops just short of a waypoint, which made
+demo_slice_play fail now and then.
+
+Checked: 38 dashboard tests, 109 unit and quick tests, the start script in five
+cases, and the six integ tests the older features name.
+Follow-ups: docs/epics/builds-dashboard.md
+Details: docs/features/dashboard-records/acceptance.html</code></pre>
+</section>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "report-at-start",
+  "title": "Agents report work when they start it",
+  "acceptancePage": "docs/features/report-at-start/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Infra"
+  }
+}

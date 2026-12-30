@@ -6,7 +6,7 @@ Keep the names and order here the same as in [roadmap.json](../roadmap.json). Du
 
 ## Where it starts from
 
-- Features, stages and gates exist already. `python tools/feature.py` writes them to `progress.json` in each feature's folder, and Git carries them.
+- Features, stages and gates exist already. `tools/feature.py` writes them to `progress.json` in each feature's folder, and Git carries them.
 - The docs server keeps its own notes on review branches in one JSON file.
 - Nothing records what a session is doing now, holds a queue, or stops two agents from taking the same feature.
 - Agents already work from an approved design to ready for review without stopping. Someone still has to start each one.

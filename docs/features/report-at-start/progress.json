@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "slug": "report-at-start",
+  "title": "Agents report work when they start it",
+  "kind": "small-change",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Look at the shorter version, then say whether to merge",
+  "session": "Infra",
+  "updated": "2026-12-29T06:21:39Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-29T06:11:18Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T06:17:01Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "building",
+      "at": "2026-12-29T06:20:27Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T06:21:39Z",
+      "session": "Infra"
+    }
+  ]
+}

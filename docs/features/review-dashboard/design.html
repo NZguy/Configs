@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote builds review dashboard design</title>
+<meta name="claude:search" content="Design document for a local review dashboard that lists review branches of a Godot game, builds and tests them on the developer PC, launches the demo slice and records playtest notes. Sections cover decisions, scope, behaviour, interface, implementation and acceptance criteria.">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+/* Diagram: steps in order. */
+.flow{display:flex;flex-wrap:wrap;gap:12px 34px}
+.flow>div{position:relative;flex:1 1 130px;padding:12px;border:2px solid var(--acc);border-radius:8px;background:var(--acc-bg);font-size:14px}
+.flow>div:not(:last-child)::after{content:"\2192";position:absolute;right:-28px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--mute)}
+/* Diagram: outcomes of a choice, placed under a flow. */
+.branch{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:26px;position:relative}
+.branch::before{content:"\2193";position:absolute;top:-27px;left:50%;color:var(--mute)}
+.branch>div{padding:12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.branch b{display:block}
+/* Diagram: layers or systems, top calls bottom. Add class "new" to changed parts. */
+.layers{display:grid;gap:26px;min-width:420px}
+.layers>div{position:relative;display:flex;flex-wrap:wrap;gap:12px}
+.layers>div:not(:last-child)::after{content:"\2193";position:absolute;left:50%;bottom:-27px;color:var(--mute)}
+.layers span{flex:1;min-width:120px;padding:10px;text-align:center;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.layers .new{border:2px solid var(--acc);background:var(--acc-bg)}
+/* Diagram: a map. Set columns on .map, and place each area with grid-column and grid-row. */
+.map{display:grid;gap:6px;grid-auto-rows:72px;min-width:480px}
+.map>div{border:2px solid var(--line);border-radius:4px;padding:8px;font-size:13px;line-height:1.35}
+.map>.key{border-color:var(--acc);background:var(--acc-bg)}
+.map>.danger{border-color:var(--warn);background:var(--warn-bg)}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections">
+  <a href="#experience">Experience</a>
+  <a href="#prior-art">Prior art</a>
+  <a href="#decisions">Decisions</a>
+  <a href="#scope">Scope</a>
+  <a href="#behavior">How it works</a>
+  <a href="#interface">Interface</a>
+  <a href="#implementation">Implementation</a>
+  <a href="#demo">Trying it</a>
+  <a href="#criteria">Acceptance criteria</a>
+  <a href="#open">Risks and questions</a>
+</nav>
+<main>
+<header>
+  <span class="tag status">Approved 2026-12-26</span>
+  <h1>Remote builds review dashboard</h1>
+  <p class="lead">A Remote builds view in the local docs server. It finds each feature that an agent finished on a remote box, and lets Duncan build it, test it, play its demo slice and send playtest notes back, all on his own PC. Main only gets work he has confirmed there.</p>
+</header>
+
+<section id="changes">
+<h2>Changed since the last review</h2>
+<ul>
+<li>Approved by Duncan, with these additions. The main menu stays the normal start for now; a real main menu may come later.</li>
+<li>New, 2026-12-26, from the Windows check: Run named tests is now a grouped picker (<a href="#behavior">see it</a>); after merging, stop the docs server before starting it again.</li>
+<li>New, 2026-12-26: each manifest names its publisher, local or remote plus the session's name or ID, and the dashboard shows it on the branch. One feature still gets one branch; two sessions on the same feature publish under their own slugs (<a href="#interface">see it</a>).</li>
+<li>New, 2026-12-26: one clone per side. The dashboard does all its git work in its own review clone beside the main one, set up from a button, so it never runs git in the main clone (<a href="#safety">see it</a>).</li>
+<li>New: branch safety. The server never touches the main checkout, keeps uncommitted work safe, and every swap is a button press (<a href="#safety">see it</a>).</li>
+<li>New: each branch shows how far it is ahead of and behind main, the first step toward tracking how branches sync. A database for that is left for later.</li>
+<li>The publish step works the same for local Claude Code sessions and remote ones (<a href="#publish">see it</a>).</li>
+<li>Settled: Duet pushes this first delivery to <code>review/review-dashboard</code>, plus a test branch, and Duncan merges. The Configs skill change goes on a Configs branch at the same time.</li>
+<li>Added: a hand-off for a local agent to do the local checks, and a walkthrough for Duncan (<a href="#demo">see it</a>).</li>
+</ul>
+</section>
+
+<section id="experience">
+<h2>Experience</h2>
+<p>An agent on the cloud computer finishes the weapon bench feature. Every delivery gate passes, so it pushes <code>review/weapon-bench</code>. Within 3 minutes, Duncan's open docs tab shows a browser notification and the tab title changes to <code>(1) Docs</code>. He opens the menu, picks <b>Remote builds</b>, and sees Weapon bench marked <b>New</b>, with the cloud computer's test results already green. He presses <b>Pull and build</b>, then <b>Run acceptance integs</b>, and watches the log. Both pass on his PC. He presses <b>Play demo slice</b>, and the game opens in the breach compound. He plays it, types two notes, and presses <b>Send notes</b>. The notes land on the review branch, and the next round of work reads them from git.</p>
+<figure>
+  <div class="flow">
+    <div>Agent passes delivery gates and pushes <code>review/&lt;slug&gt;</code></div><div>Server fetches review branches every 3 min and alerts</div><div>Pull and build</div><div>Run tests on his PC</div><div>Play the demo slice</div>
+  </div>
+  <div class="branch">
+    <div><b>Happy with it</b>Marks playtested and approved locally, then merges to main himself</div><div><b>Wants changes</b>Sends notes, which go to the branch for the next round</div><div><b>Build or test fails</b>The log shows why, and the status says failed</div>
+  </div>
+  <figcaption>Nothing from the branch runs until he presses a button. The only automatic step is reading branch names and commits.</figcaption>
+</figure>
+</section>
+
+<section id="prior-art">
+<h2>Prior art</h2>
+<div class="scroll"><table>
+<tr><th>Example</th><th>How it handles this</th><th>What we take or avoid</th></tr>
+<tr><td>Preview deployments (Vercel, Netlify, Cloudflare Pages)</td><td>Each branch gets its own built preview, linked from the pull request</td><td>Take: one entry per branch, with its status. Avoid: hosting, since a C# Godot game can't run in a browser</td></tr>
+<tr><td>GitHub Actions with a PC launcher</td><td>CI builds a Windows export, and a script downloads the latest artifact</td><td>Kept as the runner-up. Avoided for now: GitHub Actions dependence, 50 to 100 MB per build, and 500 MB storage on the free plan</td></tr>
+<tr><td>Tailscale Serve or Cloudflare Tunnel</td><td>Exposes a box's server to your own devices only</td><td>Not possible from the Duet cloud computer, whose network settings refuse those hosts</td></tr>
+<tr><td>Godot C# web export</td><td>Still unofficial (godotengine/godot#70796; draft PR #106125 called "very brittle")</td><td>Revisit when Godot ships it</td></tr>
+</table></div>
+<p>The full comparison is in <a href="research.md">research.md</a>.</p>
+</section>
+
+<section id="decisions">
+<h2>Decisions</h2>
+<div class="scroll"><table>
+<tr><th>Question</th><th>Chosen</th><th>Not taken</th><th>Why</th></tr>
+<tr><td>How builds reach the PC</td><td>The PC fetches review branches and builds them locally</td><td>CI builds plus a launcher; tunnels; browser builds</td><td>Only small git changes travel, no hosting, and his PC already has Godot and .NET</td></tr>
+<tr><td>Where it lives</td><td>ShootScroll's <code>tools/</code>, inside the docs server, with project commands in a config file</td><td>A generic tool in Configs now</td><td>Refine it on one game first, then move it</td></tr>
+<tr><td>How the view is reached</td><td>A menu button in the docs page that switches between Docs and Remote builds</td><td>A separate page or port</td><td>Duncan already reads docs there</td></tr>
+<tr><td>Where review work goes</td><td><code>review/&lt;slug&gt;</code> branches in the ShootScroll repo</td><td>A separate review repo</td><td>Simpler. Discarded branches can be deleted</td></tr>
+<tr><td>When agents push</td><td>Only after every delivery gate passes</td><td>Early work-in-progress branches</td><td>He only sees finished slices</td></tr>
+<tr><td>What runs on arrival</td><td>Nothing. Builds, tests and play start from buttons</td><td>Build and test automatically</td><td>He decides when code from a branch runs on his PC</td></tr>
+<tr><td>Test buttons</td><td>Acceptance integs from the branch's manifest, plus quick, full and named</td><td>Only one fixed set</td><td>The cloud computer runs them first, and he reruns them locally</td></tr>
+<tr><td>Where Play starts</td><td>Two buttons: the demo slice, and the normal start</td><td>Normal start only</td><td>The demo slice is where the feature is</td></tr>
+<tr><td>Playtest notes</td><td>Committed as a dated file on the review branch. The next round turns them into Feedback rows in <code>acceptance.html</code></td><td>The server edits <code>acceptance.html</code></td><td>Editing HTML by script is fragile. <code>playtest-iterate</code> already writes those rows</td></tr>
+<tr><td>Alerts</td><td>Badge, tab-title count and a browser notification</td><td>Windows notifications</td><td>Duet or the build process already tells him</td></tr>
+<tr><td>Merging</td><td>He merges himself. The dashboard only records "playtested" and "approved locally"</td><td>An Accept button that merges and pushes</td><td>His call</td></tr>
+<tr><td>Discard</td><td>Removes his local copy only. Deleting the branch on GitHub is a separate button that asks first</td><td>One button that does both</td><td>Hard to undo by mistake</td></tr>
+</table></div>
+<p>The implementer may choose the module layout inside <code>tools/review/</code>, log formats, exact styling, and the order of buttons, as long as the criteria hold.</p>
+</section>
+
+<section id="scope">
+<h2>Scope</h2>
+<div class="cols">
+  <div class="card"><h3>In</h3><ul>
+    <li>The Remote builds view and its menu in <code>docs/index.html</code></li>
+    <li>Server routes, branch polling, jobs and state in <code>tools/</code></li>
+    <li><code>tools/review.config.json</code> for this project's commands</li>
+    <li>Two start options in the game: <code>--start-room</code> and <code>--start-entry</code>, debug builds only</li>
+    <li>The <code>review.json</code> manifest format and host results file</li>
+    <li>Docs: how to set up and use it</li>
+    <li>The publish step in <code>feature-delivery</code> (Configs repo, separate change)</li>
+  </ul></div>
+  <div class="card"><h3>Out</h3><ul>
+    <li>A browser build of the game (revisit with official C# web export)</li>
+    <li>GitHub Actions (runner-up in <a href="research.md">research.md</a>)</li>
+    <li>Windows notifications</li>
+    <li>The generic Configs version of the server (later, from the config split)</li>
+    <li>Auto-merge</li>
+    <li>The agentic acceptance gates Duncan plans before publishing</li>
+    <li>Changes to how integs run</li>
+  </ul></div>
+</div>
+</section>
+
+<section id="behavior">
+<h2>How it works</h2>
+<h3>Finding branches</h3>
+<p>A background thread in the docs server runs <code>git fetch --prune origin +refs/heads/review/*:refs/remotes/origin/review/*</code> in the review clone every 180 seconds, and when he presses Refresh. The brief said <code>git ls-remote</code>. A fetch is used instead, because the manifest and acceptance page must be read without a checkout. Fetching downloads objects and runs no code from the branch. For each <code>origin/review/&lt;slug&gt;</code>, it reads <code>docs/features/&lt;slug&gt;/review.json</code> with <code>git show</code>, without checking anything out, and lists the commits that are not on main.</p>
+<h3>Statuses</h3>
+<p>Each branch shows one status, worked out in this order. Beside it is a host badge: <b>Host passed</b>, <b>Host failed</b> or <b>No host results</b>, from the branch's <code>host-results.json</code>. The brief's "host tests passed" status is this badge, so it shows alongside the local status.</p>
+<div class="scroll"><table>
+<tr><th>Status</th><th>When</th></tr>
+<tr><td>Gone</td><td>The branch was deleted on GitHub, but his local copy still exists</td></tr>
+<tr><td>Invalid</td><td><code>review.json</code> is missing or fails the checks below. No button that runs code is enabled</td></tr>
+<tr><td>Updated</td><td>The branch moved since he pulled. Earlier local results are shown as stale</td></tr>
+<tr><td>New</td><td>Not pulled yet</td></tr>
+<tr><td>Build failed / Tests failed</td><td>The last build or test job failed</td></tr>
+<tr><td>Built</td><td>Pulled and built, no local tests yet</td></tr>
+<tr><td>Tests passed</td><td>The last local acceptance run passed</td></tr>
+<tr><td>Playtested / Approved locally</td><td>He ticked them. Approved implies playtested</td></tr>
+</table></div>
+<h3 id="safety">Branch safety</h3>
+<p>Several agents, local and remote, and Duncan himself may be working at once. These rules keep the dashboard from stepping on any of them:</p>
+<ul>
+  <li><b>One clone per side.</b> Duncan and local Claude Code work in the main clone, the dashboard works in its own review clone, and cloud agents work in their own clones. They meet only on the remote, as <code>review/&lt;slug&gt;</code> branches, and Duncan merges in the main clone.</li>
+  <li><b>The main clone is never touched by git.</b> The server serves its docs and reads its <code>.runsettings</code> and its remote URL from <code>.git/config</code>, and nothing else. Every fetch, worktree, commit and push runs in the review clone, <code>&lt;reviewHome&gt;\repo</code> (default <code>..\ShootScroll-review\repo</code>), which <b>Set up review clone</b> makes the first time. Until then no other action runs.</li>
+  <li><b>One folder per review branch.</b> Each branch is pulled into its own worktree of the review clone, <code>&lt;reviewHome&gt;\branches\&lt;slug&gt;</code>, on a local branch named <code>review/&lt;slug&gt;</code>. Swapping branches means picking another one in the list; nothing is switched in place. Every path the server deletes is first checked to be inside the branches folder.</li>
+  <li><b>A branch checked out elsewhere is left alone.</b> Git allows a branch in only one worktree. If <code>review/&lt;slug&gt;</code> is checked out somewhere else, Pull refuses and names that folder.</li>
+  <li><b>Uncommitted work is never lost.</b> Before Pull, Discard or Send notes, the server runs <code>git status --porcelain</code> in the worktree (git-ignored files such as <code>TestResults/</code> don't count). If anything is uncommitted, the action gets 409 "uncommitted changes" and the page lists the files with two buttons: <b>Commit them</b>, with a message he types, or <b>Throw them away</b>, which asks first. Nothing is thrown away without that second press.</li>
+  <li><b>Pushes only fast-forward, and only to their own branch.</b> The server pushes only <code>review/&lt;slug&gt;</code> from that branch's worktree, never with force. Before Send notes, the page lists every local commit that the push would send, including any he committed himself.</li>
+  <li><b>He controls every swap.</b> The poller only fetches. Pull, Discard, Commit, Throw away, Send notes and Delete branch each happen on a press.</li>
+</ul>
+<h3>Sync with main</h3>
+<p>Each branch shows <b>ahead N</b> (its commits not on main) and <b>behind N</b> (main's commits it doesn't have), from <code>git rev-list --left-right --count origin/main...origin/review/&lt;slug&gt;</code>. A branch far behind main is a hint to rebase it before playtesting. Tracking how branches relate over time may later need a small database; for now the server keeps only its JSON state.</p>
+<h3>Jobs</h3>
+<p>Build, test and list jobs run one at a time. Each worktree has its own <code>TestResults</code>, but every Godot run of this project shares one <code>user://</code> folder (project name "Shoot n Scroll") and the same screen position, and two builds compete for the PC. A second press while a job runs gets 409 "busy". The running job streams its log to the page and can be cancelled. Cancel ends the whole process tree (<code>taskkill /T /F</code> on Windows, the process group elsewhere), because the integ CLI starts <code>dotnet build</code>, <code>dotnet test</code> and Godot as children.</p>
+<p>The game can run beside a test job, but not during a pull or build of the same branch: Play then gets 409 "busy". While that branch's game is running, Pull and Discard get 409 "game running", and the page says to close the game first.</p>
+<p>All git commands (the poller's fetch and each job's worktree, commit and push steps) run under one lock, so they never clash on refs. Network git commands run with <code>GIT_TERMINAL_PROMPT=0</code> and a 60 s timeout, so a hidden server never hangs on a sign-in prompt. Jobs run with <code>MSBUILDDISABLENODEREUSE=1</code> and <code>DOTNET_CLI_USE_MSBUILD_SERVER=0</code>, so no build process keeps files in <code>obj/</code> locked after a job. Discard retries the worktree removal 3 times.</p>
+<h3>Listing tests for Run named</h3>
+<p>Getting the test list means running the branch's integ CLI, so it is part of a job: after a pull, the build step also runs <code>dotnet run --project tools/Integ -- list</code> and keeps its output. The server keeps each test's kind, suites and description. Run named starts closed; it lists the branch's acceptance tests first, then the rest grouped by suite (quick, full, legacy, manual only), with a filter, a selected count, Clear and Select all per group. Manual-only tests are left out of Select all, because they never end by themselves. Before a pull, Run named is hidden. Finer categories, such as weapons, enemies or rooms, would need a tag on every integ test and wait for Duncan's call.</p>
+<h3>Checks on the manifest</h3>
+<p>Values from a branch reach command lines, so each is checked before use. Commands are always argument lists, never a shell string.</p>
+<ul>
+  <li>Slug: <code>^[a-z0-9][a-z0-9-]{0,62}$</code>, matching the branch name.</li>
+  <li>Test names: <code>^[a-z0-9_]+$</code>.</li>
+  <li>Demo room: starts with <code>res://Scenes/</code>, ends with <code>.tscn</code>, contains no <code>..</code>. Entry: <code>^[A-Za-z0-9_]+$</code>.</li>
+  <li>Acceptance page and host results: paths under <code>docs/features/&lt;slug&gt;/</code>, checked by the same path rules as <code>/review-files/</code> below.</li>
+<li>The slug may not be a reserved Windows name (<code>con</code>, <code>nul</code>, <code>aux</code>, <code>prn</code>, <code>com1</code> to <code>com9</code>, <code>lpt1</code> to <code>lpt9</code>), since it names a folder.</li>
+</ul>
+<h3>Security</h3>
+<ul>
+  <li>The server listens on 127.0.0.1 only, as today.</li>
+  <li>Every request to the server, static files included, must have a Host of <code>127.0.0.1:&lt;port&gt;</code> or <code>localhost:&lt;port&gt;</code>, or it gets 403. This blocks DNS-rebinding pages. State and logs live in <code>&lt;reviewHome&gt;\state</code>, outside the served folder. The static handler also refuses <code>/TestResults/review/</code>.</li>
+  <li>Every POST needs a matching Origin and an <code>X-Review-Token</code> header. The token is made fresh at server start, kept in memory only and never written to state or logs, and given to the page by <code>GET /api/review/token</code>. Other sites can't read that response, and the custom header can't be sent cross-site without a preflight, which the server refuses.</li>
+  <li>Files from a branch, such as its acceptance page and screenshots, are served from <code>/review-files/&lt;slug&gt;/&lt;path&gt;</code>, read with <code>git show origin/review/&lt;slug&gt;:docs/features/&lt;slug&gt;/&lt;path&gt;</code>, so they work before a pull. The path is URL-decoded once, then refused if it is absolute, has a drive letter, a backslash, a <code>..</code> segment, or a character outside letters, digits and <code>._-/</code>. Responses carry <code>Content-Security-Policy: sandbox allow-scripts allow-forms</code>, so the page runs in an opaque origin and can't call the API.</li>
+</ul>
+<h3>Starting values</h3>
+<div class="scroll"><table>
+<tr><th>Value</th><th>Start</th><th>What changing it does</th></tr>
+<tr><td>Poll interval</td><td>180 s</td><td>How quickly a new branch shows up</td></tr>
+<tr><td>Page refresh of the branch list</td><td>30 s</td><td>How quickly the page notices the server's latest list</td></tr>
+<tr><td>Review home (<code>reviewHome</code>)</td><td><code>..\ShootScroll-review\</code> beside the main clone</td><td>Holds <code>repo\</code> (the review clone), <code>branches\&lt;slug&gt;\</code> and <code>state\</code>. Outside the main clone, so its docs index and git never see them</td></tr>
+<tr><td>Review clone remote (<code>remoteUrl</code>)</td><td>Empty: use the main clone's remote URL</td><td>Set it if the main clone's remote differs</td></tr>
+<tr><td>Job log kept on the page</td><td>Last 2,000 lines</td><td>Older lines stay in the log file</td></tr>
+</table></div>
+<h3>Edge cases</h3>
+<ul>
+  <li><b>Notes push rejected</b> because the branch moved: the server rebases the notes commit once and retries. If that fails, the notes stay in local state, shown as unsent, with a Retry button.</li>
+  <li><b>GitHub unreachable:</b> the list stays as it was, with "last checked" and the error.</li>
+  <li><b>Branch updated after notes were committed locally:</b> Pull resets the branch folder to the remote, then re-applies every commit made there since the last pull (notes, and anything Duncan committed), skipping ones the remote already has. This also works when the agent force-pushed. If a commit no longer applies, or the dashboard lost its record of what it pulled while unpushed commits exist, Pull changes nothing and says so.</li>
+<li><b>Notes before a pull:</b> the notes box is enabled only once the branch is pulled, because notes are committed in its worktree.</li>
+  <li><b>No demo slice in the manifest</b> (for example, a tooling feature): Play demo slice is disabled, with the reason.</li>
+  <li><b>Server restarted mid-job:</b> the job shows as interrupted. Its log is kept.</li>
+</ul>
+</section>
+
+<section id="interface">
+<h2>Interface</h2>
+<h3>The manifest a branch carries</h3>
+<p><code>docs/features/weapon-bench/review.json</code>, written by the publish step in <code>feature-delivery</code>:</p>
+<pre><code>{
+  "schema": 1,
+  "slug": "weapon-bench",
+  "title": "Weapon bench and inventory",
+  "acceptancePage": "docs/features/weapon-bench/acceptance.html",
+  "acceptanceTests": ["demo_slice_route", "inventory_and_bench", "demo_slice_play"],
+  "demoSlice": { "room": "res://Scenes/Rooms/BreachCompound.tscn", "entry": "from_hub" },
+  "publisher": { "kind": "remote", "session": "Duet: weapon bench" },
+  "host": {
+    "commit": "3bc0bec",
+    "ranAt": "2026-12-26T23:00:00Z",
+    "results": "docs/features/weapon-bench/review/host-results.json"
+  }
+}</code></pre>
+<p><code>host-results.json</code> holds one entry per test. Scenario tests copy <code>scenario</code>, <code>passed</code>, <code>ticks</code> and <code>failures</code> from their <code>result.json</code>. Engine (legacy) tests write no <code>result.json</code>, so their entry comes from the CLI's <code>PASS|FAIL</code> summary line as <code>{"scenario", "passed", "failures": [detail]}</code>. The file also keeps any <code>ERROR:</code> or <code>SCRIPT ERROR</code> lines from the console. Screenshots stay in the feature's <code>screenshots/</code> folder, as today.</p>
+<h3>Project config</h3>
+<p><code>tools/review.config.json</code>. The game-specific parts live here, so a later generic version only needs a new config:</p>
+<pre><code>{
+  "remote": "origin",
+  "branchPrefix": "review/",
+  "pollSeconds": 180,
+  "reviewHome": "../ShootScroll-review",
+  "remoteUrl": "",
+  "godotBin": "${GODOT_BIN}",
+  "prepare": [["{godot}", "--headless", "--path", "{worktree}", "--import"]],
+  "build": ["dotnet", "build"],
+  "tests": {
+    "quick": ["dotnet", "test"],
+    "full": ["dotnet", "run", "--project", "tools/Integ", "--", "full"],
+    "named": ["dotnet", "run", "--project", "tools/Integ", "--", "--tests", "{tests}", "--screenshots"]
+  },
+  "play": ["{godot}", "--path", "{worktree}"],
+  "playDemo": ["{godot}", "--path", "{worktree}", "--", "--start-room={room}", "--start-entry={entry}"]
+}</code></pre>
+<p>Acceptance integs use the <code>named</code> command with the manifest's tests. <code>prepare</code> (Godot's asset import) runs on every pull, so new assets are imported; it is quick when nothing changed. The config path is relative to <code>--root</code>. <code>{godot}</code> comes from <code>GODOT_BIN</code> in the environment, else from <code>&lt;GODOT_BIN&gt;</code> in the main repo's <code>.runsettings</code>, as <code>ScenarioRunner.ResolveGodot</code> does. If neither names a file that exists, the page says so and no job starts. Every command runs with the worktree as its working folder and with <code>GODOT_BIN</code> set. <code>dotnet test</code> also reads the worktree's <code>.runsettings</code>, which on Duncan's PC points at the same Godot.</p>
+<h3>API (all under <code>/api/review/</code>)</h3>
+<div class="scroll"><table>
+<tr><th>Request</th><th>Does</th></tr>
+<tr><td><code>GET token</code></td><td>Returns the session token</td></tr>
+<tr><td><code>GET branches</code></td><td>The list with statuses, the last check time and any fetch error</td></tr>
+<tr><td><code>GET branches/&lt;slug&gt;</code></td><td>Manifest, commits, host results, local results, notes, state</td></tr>
+<tr><td><code>POST setup</code></td><td>Makes the review clone, as a job. Refused once it exists</td></tr>
+<tr><td><code>POST refresh</code></td><td>Fetches now</td></tr>
+<tr><td><code>POST branches/&lt;slug&gt;/pull</code></td><td>Creates or updates the worktree, then prepares and builds</td></tr>
+<tr><td><code>POST branches/&lt;slug&gt;/run</code> <code>{"suite": "acceptance" | "quick" | "full" | "named", "tests": [...]}</code></td><td>Starts a test job</td></tr>
+<tr><td><code>POST branches/&lt;slug&gt;/play</code> <code>{"mode": "demo" | "start"}</code></td><td>Starts the game</td></tr>
+<tr><td><code>POST branches/&lt;slug&gt;/mark</code> <code>{"playtested": true, "approved": false}</code></td><td>Records his status</td></tr>
+<tr><td><code>POST branches/&lt;slug&gt;/notes</code> <code>{"text": "..."}</code></td><td>Appends, commits and pushes notes</td></tr>
+<tr><td><code>POST branches/&lt;slug&gt;/discard</code></td><td>Removes the worktree, local branch and state</td></tr>
+<tr><td><code>POST branches/&lt;slug&gt;/delete-remote</code> <code>{"confirm": "&lt;slug&gt;"}</code></td><td>Deletes the branch on GitHub</td></tr>
+<tr><td><code>GET job</code>, <code>POST job/cancel</code></td><td>The running job's log and state, and cancelling it</td></tr>
+</table></div>
+<p>Main case:</p>
+<pre><code>POST /api/review/branches/weapon-bench/run   {"suite": "acceptance"}
+202 {"job": "weapon-bench-acceptance-1", "command": ["dotnet", "run", "--project", "tools/Integ", "--", "--tests", "demo_slice_route,inventory_and_bench,demo_slice_play", "--screenshots"]}</code></pre>
+<p>Failure case:</p>
+<pre><code>POST /api/review/branches/weapon-bench/run   (no X-Review-Token)
+403 {"error": "missing or wrong token"}
+
+POST /api/review/branches/weapon-bench/run   {"suite": "quick"}   while a build runs
+409 {"error": "busy", "job": "weapon-bench-build-1"}</code></pre>
+<h3 id="publish">The publish step (local and remote sessions)</h3>
+<p>The same steps work for a Duet cloud task and a Claude Code session on Duncan's PC, because both work on <code>feature/&lt;slug&gt;</code> and push to the same remote:</p>
+<ol>
+  <li>After gate 5, write <code>review.json</code> and <code>review/host-results.json</code> from the last acceptance run.</li>
+  <li>Commit them on <code>feature/&lt;slug&gt;</code>.</li>
+  <li>Push with <code>git push origin feature/&lt;slug&gt;:review/&lt;slug&gt;</code>. The local branch keeps its <code>feature/</code> name, so it never clashes with the dashboard's <code>review/&lt;slug&gt;</code> worktree branch on the same PC.</li>
+  <li>Never merge to main. Duncan does that after his own review.</li>
+</ol>
+<h3>Playtest notes file</h3>
+<pre><code># Playtest notes: weapon-bench
+
+## 2026-12-27 10:42
+The silencer mod is hard to tell apart from accuracy in the slot.</code></pre>
+<p>Committed as <code>Playtest notes: weapon-bench</code> and pushed to <code>review/weapon-bench</code>.</p>
+</section>
+
+<section id="implementation">
+<h2>Implementation</h2>
+<h3>Today</h3>
+<p>Checked against commit <code>34dd46b</code>.</p>
+<ul>
+  <li><code>tools/docs_server.py</code> is 43 lines and serves static files only, on 127.0.0.1:8000. <code>tools/docs-server.ps1</code> starts and stops it, and writes <code>TestResults/docs-index.json</code> before each start.</li>
+  <li><code>docs/index.html</code> is one dark page with inline CSS and script: search, then a folder tree. It has no menu or hash routing.</li>
+  <li>The game has no main menu. <code>Scenes/Main.tscn</code> sets <code>RoomManager.StartingRoom</code> to Hub with entry <code>start</code>, and <code>RoomManager._Ready</code> (<code>Scripts/Rooms/RoomManager.cs:32-41</code>) always loads it. The main game reads only <code>--game-log</code> (<code>Scripts/DebugTools.cs:33-39</code>). <code>PlaytestArgs</code> parses user args too, but only for <code>PlaytestRunner.tscn</code> (<code>Scripts/Playtest/PlaytestRunner.cs:82</code>), so the new start options get their own small parser in the same style.</li>
+  <li>The integ CLI finds the project from its working folder (<code>tools/Integ/ScenarioRunner.cs:99-108</code>), so it works in a worktree. It prints <code>PASS|FAIL  name  detail</code> lines (<code>tools/Integ/Program.cs:154-162</code>), and each scenario writes <code>TestResults/playtests/&lt;name&gt;/result.json</code>.</li>
+  <li><code>TestResults/</code> and <code>.godot/</code> are git-ignored. A fresh worktree needs <code>godot --headless --path . --import</code> before it runs.</li>
+  <li><code>feature-delivery</code> works on <code>feature/&lt;slug&gt;</code> and says to commit or push only when told (<code>SKILL.md:85</code>).</li>
+</ul>
+<h3>Changes</h3>
+<figure>
+  <div class="layers">
+    <div><span class="new">docs/index.html: menu, Docs view, Remote builds view</span></div>
+    <div><span class="new">docs_server.py routes: /api/review/, /review-files/</span><span>Static docs, as today</span></div>
+    <div><span class="new">tools/review/: poller, git, jobs, state, config</span></div>
+    <div><span>git, dotnet, Godot (with new start options)</span></div>
+  </div>
+  <figcaption>Highlighted parts are new or changed. The backend uses the Python standard library only, so nothing needs installing.</figcaption>
+</figure>
+<div class="scroll"><table>
+<tr><th style="min-width:220px">File</th><th>Change</th></tr>
+<tr><td><code>Scripts/StartArgs.cs</code> (new)</td><td>Parses <code>--start-room=</code> and <code>--start-entry=</code> from user args, with the same checks as the manifest. Pure C#, so the unit tests can call it.</td></tr>
+<tr><td><code>Scripts/Rooms/RoomManager.cs</code></td><td>In <code>_Ready</code>, in debug builds only, loads the room from <code>StartArgs</code> in place of <code>StartingRoom</code>. This follows the <code>OS.IsDebugBuild()</code> pattern in <code>DebugTools</code>. With no args, the game starts as today.</td></tr>
+<tr><td><code>Tests/StartArgsTests.cs</code> (new)</td><td>Unit tests for valid args, missing args and rejected values.</td></tr>
+<tr><td><code>tools/review/config.py</code>, <code>git_ops.py</code>, <code>jobs.py</code>, <code>state.py</code>, <code>manifest.py</code>, <code>api.py</code> (new)</td><td>Config loading and placeholders, fetch and worktrees, one-job runner with log and cancel, the review clone setup, JSON state in <code>&lt;reviewHome&gt;\state</code>, manifest checks, and the route handlers with the security checks.</td></tr>
+<tr><td><code>tools/docs_server.py</code></td><td>Sends <code>/api/review/</code> and <code>/review-files/</code> to <code>tools/review/api.py</code>, adds <code>do_POST</code>, starts the poller thread, and takes <code>--review-config</code> (default <code>tools/review.config.json</code>). Static serving is unchanged.</td></tr>
+<tr><td><code>tools/review.config.json</code> (new)</td><td>This project's commands, as above.</td></tr>
+<tr><td><code>tools/docs-server.ps1</code></td><td>Prints the Remote builds address on start. No other change.</td></tr>
+<tr><td><code>docs/index.html</code></td><td>Moves colours into <code>:root</code> variables. Adds a top bar with a menu button (Docs, Remote builds). Wraps today's content in <code>#view-docs</code>. Adds <code>#view-builds</code>, switched by the hash <code>#docs</code> or <code>#builds</code>. Loads <code>docs/review/builds.js</code>.</td></tr>
+<tr><td><code>docs/review/builds.js</code>, <code>builds.css</code> (new)</td><td>The Remote builds view: branch list, detail pane, buttons, log, notes box, alerts. It renders all values from the server as text, never as HTML.</td></tr>
+<tr><td><code>tools/review/tests/</code> (new)</td><td>Python <code>unittest</code> tests, including the end-to-end check. They run on Windows and Linux.</td></tr>
+<tr><td><code>docs/development.md</code>, <code>docs/tests.md</code>, <code>docs/feature-workflow.md</code>, <code>AGENTS.md</code></td><td>How to set up and use Remote builds, the <code>review/&lt;slug&gt;</code> convention, the manifest, and the new tests.</td></tr>
+<tr><td>Configs: <code>feature-delivery/SKILL.md</code>, <code>references/game.md</code></td><td>A publish step after gate 5: write <code>review.json</code> and host results, commit, and push <code>review/&lt;slug&gt;</code>. Merging stays with the user.</td></tr>
+<tr><td>Configs: <code>playtest-iterate/SKILL.md</code></td><td>At the start of a round, read <code>docs/features/&lt;slug&gt;/playtest-notes.md</code> on the review branch, turn each new note into a Feedback row in <code>acceptance.html</code>, and mark the note as moved in the notes file.</td></tr>
+</table></div>
+<h3>Order of work</h3>
+<ol>
+  <li>Start options: <code>StartArgs</code>, the <code>RoomManager</code> change and unit tests. <code>dotnet test</code> passes.</li>
+  <li>Backend in <code>tools/review/</code> with unit tests, using stub commands.</li>
+  <li>Routes and security checks in <code>docs_server.py</code>, then the end-to-end check.</li>
+  <li>The menu and Remote builds view in <code>docs/index.html</code>.</li>
+  <li>Docs updates in the repo.</li>
+  <li>The publish step in Configs, as its own change.</li>
+  <li>Validation on the cloud computer: Python tests, <code>dotnet build</code>, <code>dotnet test</code>, the game started with the new options under a virtual screen, and the server run against a local test remote.</li>
+</ol>
+<h3>Tests</h3>
+<p><code>tools/review/tests/test_end_to_end.py</code> is the end-to-end check (AC-01). Unit tests cover manifest checks, placeholder filling, status order and the security checks. <code>Tests/StartArgsTests.cs</code> covers the start options.</p>
+</section>
+
+<section id="demo">
+<h2>Trying it</h2>
+<p>This is tooling, so there is no game demo slice. For this first delivery the dashboard can't review itself. Duet validates it on the cloud computer, then Duncan tries it on his PC. Two files guide that: <code>docs/features/review-dashboard/local-verification.md</code>, a hand-off he can give a local Claude Code agent for the automated local checks, and the walkthrough below, also in <code>acceptance.html</code>:</p>
+<ol>
+  <li>Pull the branch and start the server: <code>pwsh tools/docs-server.ps1 start</code>.</li>
+  <li>Open <code>http://127.0.0.1:8000/docs/</code>, open the menu and pick <b>Remote builds</b>.</li>
+  <li>Turn on alerts when the page asks.</li>
+  <li>Use the test branch that Duet pushes (<code>review/review-dashboard-demo</code>, with a manifest for the existing weapon bench slice). Pull and build it, run its acceptance integs and play its demo slice.</li>
+  <li>Send a note, and check that it shows on the branch on GitHub.</li>
+  <li>Discard it, then delete the test branch with the second button.</li>
+</ol>
+</section>
+
+<section id="criteria">
+<h2>Acceptance criteria</h2>
+<div class="scroll"><table>
+<tr><th>ID</th><th>What must be true</th><th>Checked by</th><th>How</th></tr>
+<tr><td class="id">AC-01</td><td>The whole flow works through the real HTTP interface</td><td><span class="tag test">Test</span></td><td><code>test_end_to_end</code>: makes a bare git remote and a clone, pushes <code>review/demo</code> with a manifest, and starts the server on a free port with a 1 s poll and stub commands that record their arguments. It asserts the branch is listed as New within 3 s, then calls pull, run acceptance, play demo, notes, mark and discard. It asserts each status, the recorded argument lists, the notes commit on the bare remote, and that the worktree is gone after discard</td></tr>
+<tr><td class="id">AC-02</td><td>Requests without the token, with another Origin, or with another Host are refused with 403, and nothing runs</td><td><span class="tag test">Test</span></td><td><code>test_security</code>: sends each bad request to every POST route and asserts 403 and no new job</td></tr>
+<tr><td class="id">AC-03</td><td>A manifest with a bad slug, test name, room, entry or page path makes the branch Invalid, and no button that runs code works</td><td><span class="tag test">Test</span></td><td><code>test_manifest</code>: one case per rule</td></tr>
+<tr><td class="id">AC-04</td><td>Acceptance, quick, full and named runs, and both Play buttons, run the configured argument lists with the right values</td><td><span class="tag test">Test</span></td><td><code>test_commands</code>: asserts each list against the config in this design</td></tr>
+<tr><td class="id">AC-05</td><td>Only one job runs at a time, and Cancel stops it</td><td><span class="tag test">Test</span></td><td><code>test_jobs</code>: a second start gets 409 busy. The stub starts a child process, and cancel ends both and marks the job cancelled</td></tr>
+<tr><td class="id">AC-06</td><td>A branch that moves after pull shows Updated with stale local results. Pull keeps an unpushed notes commit</td><td><span class="tag test">Test</span></td><td><code>test_end_to_end</code> second part: pushes a new commit to the remote and asserts the status and the rebase</td></tr>
+<tr><td class="id">AC-07</td><td>Delete-remote needs the slug as confirmation, and Discard never touches the remote</td><td><span class="tag test">Test</span></td><td><code>test_end_to_end</code>: asserts the remote branch survives discard, and is deleted only with the right confirm</td></tr>
+<tr><td class="id">AC-08</td><td>The game starts in the room and entry given by <code>--start-room</code> and <code>--start-entry</code>, and starts as today without them</td><td><span class="tag test">Test</span></td><td><code>StartArgsTests</code> for parsing. Then a run on the cloud computer under a virtual screen, with <code>--game-log</code> added, which asserts the console shows <code>room_loaded</code> for BreachCompound with entry <code>from_hub</code>, and Hub with <code>start</code> when no options are given</td></tr>
+<tr><td class="id">AC-09</td><td>Branch files open in a sandboxed origin</td><td><span class="tag test">Test</span></td><td><code>test_security</code>: <code>/review-files/</code> responses carry the sandbox CSP header</td></tr>
+<tr><td class="id">AC-16</td><td>Branch safety holds: the main checkout is untouched, uncommitted work blocks Pull and Discard until he commits or throws it away, a branch checked out elsewhere is refused, and pushes never force</td><td><span class="tag test">Test</span></td><td><code>test_branch_safety</code>: puts a dirty file and another branch in the main checkout, runs every action, and asserts its branch, HEAD, dirty file, refs and worktree list are unchanged. Then it checks the 409 "uncommitted changes" path, Commit and Throw away, a branch checked out in a second folder, and that a diverged remote leaves notes unsent instead of force-pushing</td></tr>
+<tr><td class="id">AC-17</td><td>Ahead and behind counts match git</td><td><span class="tag test">Test</span></td><td><code>test_end_to_end</code>: adds a commit to main and asserts the branch shows behind 1</td></tr>
+<tr><td class="id">AC-20</td><td>Run named tests starts closed, lists acceptance tests first, groups the rest by suite with descriptions, filters, counts and clears, and leaves manual-only tests out of Select all</td><td><span class="tag test">Test</span></td><td><code>test_real_test_list_format</code>, <code>test_old_saved_test_names_still_run</code>, browser check</td></tr>
+<tr><td class="id">AC-19</td><td>A manifest's publisher (local or remote, plus session name) shows on the branch; a bad publisher makes the branch Invalid; manifests without one still load</td><td><span class="tag test">Test</span></td><td><code>test_manifest_rules</code>, <code>test_end_to_end</code></td></tr>
+<tr><td class="id">AC-18</td><td>Before setup nothing runs; Set up review clone makes the review clone beside the main one; the main clone's refs never change</td><td><span class="tag test">Test</span></td><td><code>test_setup_makes_the_review_clone_beside_the_main_one</code></td></tr>
+<tr><td class="id">AC-14</td><td>Edge cases behave as described</td><td><span class="tag test">Test</span></td><td><code>test_edge_cases</code>: a branch deleted on the remote shows Gone; a missing remote keeps the list with the error and last check time; a pre-receive hook that refuses pushes leaves notes unsent with Retry; a running stub game makes Pull return 409 "game running"; a stub build that exits 1 shows Build failed with its log; a job left running in saved state shows interrupted after restart; Refresh lists a new branch at once</td></tr>
+<tr><td class="id">AC-15</td><td>A request with a traversal path to <code>/review-files/</code> is refused, and a reserved Windows slug is Invalid</td><td><span class="tag test">Test</span></td><td><code>test_security</code>: <code>..</code>, <code>%2e%2e</code>, backslash, drive-letter and absolute paths each get 403 or 404</td></tr>
+<tr><td class="id">AC-10</td><td>The menu switches between Docs and Remote builds, and the address keeps the view</td><td><span class="tag you">You</span></td><td>Switch views, reload, and check you land on the same view. Docs search still works</td></tr>
+<tr><td class="id">AC-11</td><td>A new branch raises a browser notification, a badge and a tab count</td><td><span class="tag you">You</span></td><td>Leave the page open while the test branch is pushed</td></tr>
+<tr><td class="id">AC-12</td><td>On your PC, the test branch builds, its acceptance integs pass, host and local results show side by side, and Play demo slice opens the breach compound</td><td><span class="tag you">You</span></td><td>Follow "Trying it"</td></tr>
+<tr><td class="id">AC-13</td><td>The docs make setup and daily use clear</td><td><span class="tag you">You</span></td><td>Read the Remote builds section in <code>docs/development.md</code></td></tr>
+</table></div>
+</section>
+
+<section id="open">
+<h2>Risks and questions</h2>
+<ul>
+  <li><b>Running agent code on the PC.</b> Builds run code from the branch, including MSBuild steps. The design limits this to his own remote's <code>review/</code> branches, and only on a button press.</li>
+  <li><b>Alerts need the tab open.</b> Browser notifications only fire while the docs page is open somewhere. Duet's own messages cover the rest.</li>
+  <li><b>The server is Windows-first.</b> <code>docs-server.ps1</code> needs PowerShell. The Python parts run on any system, which is how the cloud computer tests them.</li>
+  <li><b>The first delivery can't be reviewed through itself.</b> A test branch for the existing weapon bench slice gives AC-11 and AC-12 something real to try.</li>
+</ul>
+<p>Settled at approval: Duet pushes this delivery to <code>review/review-dashboard</code> and the test branch <code>review/review-dashboard-demo</code>, and Duncan merges. The skill change goes on <code>feature/review-publish</code> in Configs, for Duncan to merge after trying the dashboard.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

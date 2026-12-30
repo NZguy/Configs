@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "slug": "builds-several-projects",
+  "title": "Builds works for several projects",
+  "kind": "small-change",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Try the trial dashboard, then say whether to merge",
+  "session": "Infra",
+  "updated": "2026-12-29T09:40:24Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-29T09:09:53Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T09:40:24Z",
+      "session": "Infra"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "slug": "review-dashboard",
+  "title": "Remote builds review dashboard",
+  "acceptancePage": "docs/features/review-dashboard/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "remote",
+    "session": "Duet: review dashboard"
+  },
+  "host": {
+    "commit": "dac1dd2",
+    "ranAt": "2026-12-27T00:45:00Z",
+    "results": "docs/features/review-dashboard/review/host-results.json"
+  }
+}

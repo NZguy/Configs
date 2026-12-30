@@ -1,0 +1,17 @@
+{
+  "tests": [
+    {
+      "scenario": "review_server_tests",
+      "passed": true,
+      "ticks": null,
+      "failures": []
+    },
+    {
+      "scenario": "dotnet_test",
+      "passed": true,
+      "ticks": null,
+      "failures": []
+    }
+  ],
+  "errors": []
+}

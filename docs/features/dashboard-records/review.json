@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "dashboard-records",
+  "title": "One dashboard, matching records",
+  "acceptancePage": "docs/features/dashboard-records/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Remote builds dashboard local check"
+  }
+}

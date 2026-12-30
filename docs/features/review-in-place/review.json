@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "slug": "review-in-place",
+  "title": "Review work that is already here",
+  "acceptancePage": "docs/features/review-in-place/acceptance.html",
+  "acceptanceTests": ["kill_enemy"],
+  "demoSlice": {"room": "res://Scenes/Rooms/Hub.tscn", "entry": "start"},
+  "publisher": {
+    "kind": "local",
+    "session": "Remote builds dashboard local check"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "slug": "review-without-github",
+  "title": "Review work on this PC without GitHub",
+  "kind": "small-change",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Try the trial dashboard, then say whether to merge",
+  "session": "Infra",
+  "updated": "2026-12-29T20:40:19Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2026-12-29T19:58:59Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2026-12-29T20:40:19Z",
+      "session": "Infra"
+    }
+  ]
+}

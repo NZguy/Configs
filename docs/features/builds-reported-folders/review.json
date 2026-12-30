@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "builds-reported-folders",
+  "title": "Builds shows work from every folder agents report",
+  "acceptancePage": "docs/features/builds-reported-folders/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Infra"
+  }
+}
