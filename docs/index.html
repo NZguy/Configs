@@ -39,7 +39,7 @@
     <h1 id="view-title">Documentation index</h1>
   </header>
   <section id="view-docs">
-    <p class="muted">Start the server from the repo root with <code>pwsh tools/docs-server.ps1 start</code>, then reload this page. Starting it again refreshes the list after you add files.</p>
+    <p class="muted">Start the server with <code>tools/docs-server.ps1 start</code> in the Configs repo, then reload this page. Starting it again refreshes the list after you add files.</p>
     <input id="search" type="search" placeholder="Search by file name, title or folder (fuzzy)" autofocus>
     <div id="results"></div>
     <div id="tree"></div>
@@ -149,7 +149,7 @@
       .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(list => { docs = list; renderTree(); })
       .catch(err => {
-        document.getElementById('tree').textContent = 'Could not load the doc list (' + err.message + '). Start the server with tools/docs-server.ps1 start.';
+        document.getElementById('tree').textContent = 'Could not load the doc list (' + err.message + '). Start the server with tools/docs-server.ps1 start in the Configs repo.';
       });
 
     // Views: #docs (default), #builds and #roadmap, switched from the menu. The hash keeps the view across reloads.

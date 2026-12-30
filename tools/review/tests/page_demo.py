@@ -2,7 +2,7 @@
 
 Run from the repo root: python tools/review/tests/page_demo.py
 It has its own work database, never the real one. With --damaged, that database can't be opened.
-It prints the address and the repo's folder, and removes everything when you press Enter or stop it. Steps: docs/tests.md.
+It prints the address and the repo's folder, and removes everything when you press Enter or stop it. Steps: docs/dashboard.md.
 """
 import os
 import shutil

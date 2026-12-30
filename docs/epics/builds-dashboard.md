@@ -36,11 +36,12 @@ Asked for by Duncan on 2026-12-29, as the next feature. Not designed yet. Duncan
 
 - A list of projects of any type, each with its folders. The dashboard follows all agents and changes in them.
 - Every page treats all projects the same.
+- The documents of every project in the list can be opened and searched on the dashboard.
 - It has to work with different tools at work, not only with ShootScroll.
 
 The server's move to Configs was part of this and is done on its own first, without changing how it works.
 
-**What already works for any project:** statuses, notes and the database, where every feature belongs to a project. Sessions, which lists every Claude session on the PC. Branch names and the test, build and play commands, which are settings.
+**What already works for any project:** the status and note commands, which work on the folder they are run in. Sessions, which lists every Claude session on the PC. Branch names and the test, build and play commands, which are settings.
 
 **What is tied to one project or one tool**
 
@@ -49,7 +50,8 @@ The server's move to Configs was part of this and is done on its own first, with
 | Projects | The server starts with one folder. Others are found only after an agent reports from them, and are view only | A list of projects, each with one or more folders. Worktrees are found from those |
 | Builds | Tests, demos and Done work only for the one project | The same for each project in the list |
 | Roadmap | One project's file, plus the dashboard's own | Each project's roadmap under its name, or none |
-| Docs | Lists one project's documents | Each project's documents, and a search across them |
+| Docs | Lists and opens one project's documents, under `/docs/`, and the dashboard's own, under `/dashboard/`. The list is made only when the server starts | Each project's documents under an address of its own, one search across them, and new files without a restart. `/dashboard/` already shows how a second folder can be served safely |
+| Database | It has a table of projects, but the server stores everything under the one it starts with. Work in this repo is stored as ShootScroll's | Each report stored under its own project, and this repo as a project of its own |
 | Sessions | Does not say which project a session is in | The project, from the session's folder |
 | Running anything | Refused when Godot is missing | Godot is one project's setting, not a condition |
 | Demo | Has to be a Godot scene and an entry point | Any command the project names, or an address to open |
@@ -59,6 +61,13 @@ The server's move to Configs was part of this and is done on its own first, with
 | Files in the repository | `docs/features/<slug>/` with `progress.json`, `review.json` and the pages | A place outside the repository, for projects where these files can't be added |
 | Feature names | One name can't be used by two projects | Names that belong to their project |
 | Computer | Windows, PowerShell and Python | To be decided with the work computer |
+
+**Page problems found in the design pass of 2026-12-29**, which is on hold. Every page changes for this feature, so settle them together.
+
+- A feature's page changes shape with its stage, so the design page is easy to lose. One layout for all stages: what Duncan has to do, the documents, test and play, the timeline, then Git details folded away.
+- Nothing lists everything that waits for Duncan. Try a "Needs you" list at the top of Builds against a separate home page.
+- The Done list is open at first and pushes current work out of view.
+- Pull and build is offered for changes to documents only.
 
 **How similar tools do it:** [Conductor](https://www.conductor.build/docs/reference/settings) keeps a project's commands on the PC, or in a file in the project to share them. [Vibe Kanban](https://vibekanban.com/docs/settings/projects-repositories) lets one project hold several repositories, each with its own commands.
 
