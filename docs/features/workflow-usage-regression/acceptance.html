@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workflow usage regression</title>
+<style>
+  body { color: #202a31; background: #f6f8fa; font: 16px/1.55 system-ui, sans-serif; margin: 0; }
+  main { max-width: 48rem; padding: 2rem 1.25rem; margin: auto; }
+  h1, h2 { line-height: 1.2; }
+  table { width: 100%; border-collapse: collapse; background: white; }
+  th, td { padding: .55rem .6rem; border-bottom: 1px solid #d8dfe5; text-align: left; }
+  code { overflow-wrap: anywhere; }
+</style>
+<main>
+  <h1>Workflow usage regression</h1>
+  <p>All five installed Codex worker roles now use Luna. The shared workflow keeps the main conversation scoped to the active feature and phase, gives workers clean contexts, and uses one completion handoff for a long test run. Claude and Gemini keep their native role settings.</p>
+  <h2>What happened</h2>
+  <table>
+    <thead><tr><th>Round</th><th>Model responses</th><th>Logged input</th><th>Five-hour meter</th></tr></thead>
+    <tbody>
+      <tr><td>Bank Shot fixes</td><td>124</td><td>21.2M</td><td>37% to 73%</td></tr>
+      <tr><td>Original Tidal build</td><td>127</td><td>22.7M</td><td>62% to 99%</td></tr>
+      <tr><td>Tidal resumption</td><td>279</td><td>58.1M</td><td>0% to 100%</td></tr>
+    </tbody>
+  </table>
+  <p>The local Codex logs include cached input. The meter measures account-wide consumption. During the Tidal resumption, the meter was already around 89% when the full game suite began. The main conversation made 30 wait calls over the round.</p>
+  <p>The game's instructions called for the full suite before every review. That run attempted 61 scenarios and finished with 54 passes and seven failures. The focused showcase passed all seven styles and the quick run passed 404 tests. The full-suite failures still need to be classified before Tidal is published.</p>
+  <h2>Verification</h2>
+  <ul>
+    <li>All five installed Codex profiles parsed as <code>gpt-6-luna</code>. The freshly launched native checker used Luna and started with 15,947 input tokens. The Tidal workers started with about 141,000 to 193,000.</li>
+    <li>The game test instruction change is recorded in <code>e96b63e</code>. It calls for named feature checks, with the full suite reserved for requested or broad shared changes.</li>
+    <li>The game instructions are a documentation change. Verification used a diff and wording checks.</li>
+  </ul>
+  <p>The installed Codex profiles and linked skill were verified on Duncan’s PC before work resumed on Tidal Quarter.</p>
+</main>
+</html>
