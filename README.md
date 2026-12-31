@@ -71,7 +71,7 @@ bash install.sh --codex
 
 The installer links the shared skills into `~/.codex/skills` and copies the checked-in TOML roles into `~/.codex/agents`. It uses `CODEX_HOME` if set. To choose test destinations, pass `-Destination` and `-CodexDestination` in PowerShell, or a positional Claude destination and `--codex-destination` in Bash.
 
-Role definitions are checked in separately as `.claude/agents/*.md`, `.codex/agents/*.toml` and `.gemini/agents/*.md`. Their instructions describe the same work, while each file states its host's model setting and tool permissions. Codex uses `gpt-6-luna` for scout and mechanic, and `gpt-6.2-sol` for builder, checker and designer. Run the installer again after changing an agent file. After moving this repository, remove any stale skill links to the old location before reinstalling.
+Role definitions are checked in separately as `.claude/agents/*.md`, `.codex/agents/*.toml` and `.gemini/agents/*.md`. Their instructions describe the same work, while each file states its host's model setting and tool permissions. Codex uses `gpt-6-luna` for all five worker roles. Run the installer again after changing an agent file, then start a fresh Codex session so it reloads the copied role files. An already-open session may still expose pinned `gpt-6.2-sol` role profiles; for those launches, use a generic worker with an empty fork, explicitly select `gpt-6-luna`, and pass the same narrow role instructions. After moving this repository, remove any stale skill links to the old location before reinstalling.
 
 ### Install for Gemini (Antigravity) alongside Claude
 

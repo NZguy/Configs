@@ -11,7 +11,7 @@ Hold the whole picture, talk to the user, and hand the rest to smaller agents. T
 
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described under The backlog below, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
-At the start of a session, read the project's `AGENTS.md` or `CLAUDE.md` and the status of every feature, then the folder of any feature in progress. Compare them with Git and correct notes that are wrong. That is enough to resume without exploring again. If the main line has moved past an unfinished branch, decide whether to update, rework or close it, as `feature-delivery` describes, before sending an agent to continue it.
+At the start or resume of a feature, read the project's `AGENTS.md` or `CLAUDE.md`, and inspect the active feature's status and folder. Compare it with Git and correct notes that are wrong. Read only the design or acceptance material for the current phase. Check every feature only when the user asks for a roadmap or overall status review. If the main line has moved past an unfinished branch, decide whether to update, rework or close it, as `feature-delivery` describes, before sending an agent to continue it.
 
 ## Who does what
 
@@ -33,10 +33,11 @@ Brief each agent with the goal, scope, acceptance criteria, skill, files to read
 **Keep contexts short.** Keep each brief to the work and evidence the agent needs.
 
 - Name one of the agents above every time.
-- Use the host's role configuration. Use a low-cost worker when the brief leaves nothing to decide and a more capable worker when the work needs judgment.
+- Use the host's role configuration. Use a low-cost worker when the brief leaves nothing to decide and a more capable worker when the work needs judgment. Check that the launched worker uses the model configured for its role. If a profile is stale or unavailable, use a host-supported explicit lower-model launch with the same narrow role instructions; surface a blocker if the host cannot do that instead of silently inheriting the main conversation's model.
 - Give each investigation one owner. Check the evidence for claims a decision depends on, then pass the findings and source references to whoever needs them. Run work in parallel only when the tasks can proceed independently and their edits will not overlap.
-- Keep related work and corrections with the same agent while its context is manageable. If the context has grown too large, hand off with a short summary and point the next agent at the design, acceptance document and evidence.
-- Once a design is approved, and again once a feature is accepted, everything the next step needs is in files. Suggest that the user continue in a new conversation, and give them the line to start it with.
+- Start workers in clean sessions, without inheriting the main conversation when the host supports that. Keep related work and corrections with the same worker while its context is manageable. If its context has grown too large, hand off with a short summary and point the next worker at the design, acceptance document and evidence.
+- Use the approved design to start delivery with a compacted, reset or fresh main conversation. Do the same after acceptance before starting another feature. If the host needs the user to open a fresh conversation, give them a one-line handoff with the relevant files and next action. Carry approval forward from the record.
+- Start long-running commands once in the background with logs written to a file, when the host supports that. Arrange one completion handoff, and do not repeatedly poll unchanged runs with model or tool calls when the host supports completion notification. Have the worker return a short evidence summary; use a `mechanic` to collect and summarize logs when needed. Do not forward raw logs.
 
 **Building in parts.** Give one `builder` a coherent part of the design and its tests. A small feature is one part. Run one builder at a time in a folder. The builder completes gate 1 before the first part, then builds, commits and updates the acceptance document as each part finishes. After the last part:
 

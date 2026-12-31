@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "workflow-usage-regression",
+  "title": "Workflow Usage Regression",
+  "acceptancePage": "docs/features/workflow-usage-regression/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Workflow Usage Regression"
+  }
+}
