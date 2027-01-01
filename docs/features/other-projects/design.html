@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard redesign and several projects design</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mute:#5a6675;--line:#d5dbe3;--acc:#1f5fbf;--acc-bg:#e6eefa;--ok:#1d6b45;--ok-bg:#e2f3ea;--warn:#8a4b00;--warn-bg:#fcefdc}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--card:#1b212a;--ink:#e7ecf2;--mute:#a3afbd;--line:#36404d;--acc:#8ab4f8;--acc-bg:#1f2f48;--ok:#86d3aa;--ok-bg:#183527;--warn:#f0bd7a;--warn-bg:#3b2a13}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Segoe UI",sans-serif}
+.page{display:grid;grid-template-columns:200px minmax(0,860px);gap:40px;max-width:1140px;margin:0 auto;padding:40px 24px 80px}
+nav{position:sticky;top:24px;align-self:start;font-size:14px}
+nav a{display:block;padding:4px 0;color:var(--mute);text-decoration:none}
+nav a:hover{color:var(--acc)}
+a{color:var(--acc)}
+h1{font-size:34px;line-height:1.2;margin:0 0 8px}
+h2{font-size:23px;margin:48px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:17px;margin:24px 0 8px}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:19px;color:var(--mute)}
+code{font:14px/1.4 ui-monospace,Consolas,monospace;background:var(--acc-bg);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px}
+pre code{background:none;padding:0}
+.scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th{background:var(--acc-bg)}
+.id{white-space:nowrap}
+.tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
+.tag.test{background:var(--ok-bg);color:var(--ok)}
+.tag.you,.tag.status{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:12px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.card h3{margin-top:0}
+.note{background:var(--warn-bg);border-radius:8px;padding:12px 16px;margin:12px 0}
+figure{margin:20px 0;padding:20px;background:var(--card);border:1px solid var(--line);border-radius:8px;overflow-x:auto}
+figcaption{margin-top:14px;color:var(--mute);font-size:14px}
+/* Diagram: steps in order. */
+.flow{display:flex;flex-wrap:wrap;gap:12px 34px}
+.flow>div{position:relative;flex:1 1 130px;padding:12px;border:2px solid var(--acc);border-radius:8px;background:var(--acc-bg);font-size:14px}
+.flow>div:not(:last-child)::after{content:"\2192";position:absolute;right:-28px;top:50%;transform:translateY(-50%);font-size:20px;color:var(--mute)}
+/* Diagram: outcomes of a choice, placed under a flow. */
+.branch{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:26px;position:relative}
+.branch::before{content:"\2193";position:absolute;top:-27px;left:50%;color:var(--mute)}
+.branch>div{padding:12px;border:1px solid var(--line);border-radius:8px;font-size:14px}
+.branch b{display:block}
+/* Diagram: layers or systems, top calls bottom. Add class "new" to changed parts. */
+.layers{display:grid;gap:26px;min-width:420px}
+.layers>div{position:relative;display:flex;flex-wrap:wrap;gap:12px}
+.layers>div:not(:last-child)::after{content:"\2193";position:absolute;left:50%;bottom:-27px;color:var(--mute)}
+.layers span{flex:1;min-width:120px;padding:10px;text-align:center;border:1px solid var(--line);border-radius:6px;font-size:14px}
+.layers .new{border:2px solid var(--acc);background:var(--acc-bg)}
+/* Diagram: a map. Set columns on .map, and place each area with grid-column and grid-row. */
+.map{display:grid;gap:6px;grid-auto-rows:72px;min-width:480px}
+.map>div{border:2px solid var(--line);border-radius:4px;padding:8px;font-size:13px;line-height:1.35}
+.map>.key{border-color:var(--acc);background:var(--acc-bg)}
+.map>.danger{border-color:var(--warn);background:var(--warn-bg)}
+@media (max-width:820px){.page{grid-template-columns:minmax(0,1fr);gap:0;padding-top:24px}nav{position:static;columns:2;margin-bottom:24px}}
+@media print{nav{display:none}.page{display:block}}
+
+.page{grid-template-columns:180px minmax(0,1000px);max-width:1260px}
+.shotframe{display:block;width:100%;aspect-ratio:16/10;border:1px solid var(--line);border-radius:8px;background:#10191d}
+.phoneframe{display:block;width:390px;max-width:100%;height:1345px;margin:0 auto;border:8px solid #333c46;border-radius:26px;background:#10191d}
+figure.screenfig{padding:10px;margin:12px 0 28px}
+</style>
+</head>
+<body>
+<div class="page">
+<nav aria-label="Sections"><a href="#screens">Screens</a><a href="#goals">Goals</a><a href="#experience">Using it</a><a href="#parts">Parts and size</a><a href="#decisions">Decisions</a><a href="#scope">Scope</a><a href="#open">Questions</a><a href="#prior-art">Prior art</a><a href="#behavior">How it works</a><a href="#api">API changes</a><a href="#implementation">Implementation</a><a href="#demo">Demo slice</a><a href="#criteria">Acceptance criteria</a></nav>
+<main>
+
+<header>
+<span class="tag status">Approved: not yet</span>
+<h1>A dashboard for all your games</h1>
+<p class="lead">Your choices, drawn on desktop: a Home page, a Board page, a Builds page that puts test and play first, and one dashboard that tracks many project folders.</p>
+<div class="note"><b>To settle before approval:</b> three questions. Should a brand-new game with no GitHub copy get run buttons? Where should "Looks good" work? Is the size of part 2 acceptable? (<a href="#open">details</a>)</div>
+</header>
+
+<section id="screens">
+<h2>Screens</h2>
+<p>All drawn at 1600 wide with made-up sample projects. Marked "(sample)" means the project does not exist.</p>
+<h3>Home</h3>
+<figure class="screenfig"><iframe class="shotframe" title="Home" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+html,body{overflow:hidden;background:#10191d}.screen{margin:0;transform-origin:0 0;transform:scale(tan(atan2(100vw,1600px)))}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;cur&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn&quot;&gt;All projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;home&quot;&gt;&lt;section&gt;&lt;h4&gt;Needs you (4)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;City art palette&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Ready for review&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;20 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;You:&lt;/b&gt; test and play it, then say what to change.&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Test and play&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;More guns&lt;/b&gt;&lt;span class=&quot;chip bad&quot;&gt;Blocked&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 hours&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;Question:&lt;/b&gt; &amp;ldquo;Should a new gun replace the old one, or can you carry two?&amp;rdquo;&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Open&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;b&gt;Session &amp;ldquo;Farm art&amp;rdquo;&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Needs you&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;Waits for: permission to run a command.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p4&quot;&gt;Moon Diner (sample)&lt;/span&gt;&lt;b&gt;First customers&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Awaiting approval&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;1 day&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;You:&lt;/b&gt; read the design and approve it in its session.&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Open&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;Not in your projects&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;jam-test&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;last report 12 minutes ago&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;span class=&quot;btn &quot;&gt;Add this folder&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;C:\temp\jam-test. View only.&lt;/div&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;Working now (3)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Debug replays&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 4 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Replays&amp;rdquo; working, 4 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Record the seed in each replay.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Several projects&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Infra&amp;rdquo; working, 12 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Write the design page.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Crop growth&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 3 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Farm&amp;rdquo; working, 31 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Add the last growth step.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;Next up on the roadmaps&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Write to a session&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;next in Every session&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Selling crops&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;next in First harvest&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Rain and reflections&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;next in City art&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;h4&gt;Finished lately&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;ul class=&quot;fin&quot;&gt;&lt;li&gt;&lt;b&gt;Estate guards&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;yesterday&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Menu everywhere&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 days ago&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Watering can&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 days ago&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Play from the start&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;4 days ago&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Review without GitHub&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;5 days ago&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;First field&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;last week&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Level map&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;last week&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Live agent status&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;last week&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; All finished work (37)&lt;/div&gt;&lt;h4&gt;Projects&lt;span&gt;busiest 6 of 12&lt;/span&gt;&lt;/h4&gt;&lt;ul class=&quot;fin&quot;&gt;&lt;li&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;1 working, 2 need you&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;1 working, 1 needs you&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span class=&quot;chip p4&quot;&gt;Moon Diner (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;1 needs you&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;1 working&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span class=&quot;chip p2&quot;&gt;Space Mail (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;quiet&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;span class=&quot;chip p3&quot;&gt;Tile Lab (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;quiet&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/section&gt;&lt;/main&gt;&lt;/div&gt;"></iframe><figcaption>Home opens first. What needs you is on the left, who is working in the middle, finished work on the right.</figcaption></figure>
+<h3>Builds: a feature ready for your review</h3>
+<figure class="screenfig"><iframe class="shotframe" title="Builds-ready" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+html,body{overflow:hidden;background:#10191d}.screen{margin:0;transform-origin:0 0;transform:scale(tan(atan2(100vw,1600px)))}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;cur&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn&quot;&gt;All projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;builds&quot;&gt;&lt;aside class=&quot;left&quot;&gt;&lt;h4&gt;Needs you (4)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;City art palette&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Ready for review&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;20 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;You:&lt;/b&gt; test and play it, then say what to change.&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Test and play&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;More guns&lt;/b&gt;&lt;span class=&quot;chip bad&quot;&gt;Blocked&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 hours&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;Question:&lt;/b&gt; &amp;ldquo;Should a new gun replace the old one, or can you carry two?&amp;rdquo;&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Open&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;b&gt;Session &amp;ldquo;Farm art&amp;rdquo;&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Needs you&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;Waits for: permission to run a command.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; 1 more&lt;/div&gt;&lt;h4&gt;In progress (3)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Debug replays&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 4 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Replays&amp;rdquo; working, 4 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Record the seed in each replay.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Several projects&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Infra&amp;rdquo; working, 12 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Write the design page.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Crop growth&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 3 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Farm&amp;rdquo; working, 31 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Add the last growth step.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;Finished lately&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;ul class=&quot;fin&quot;&gt;&lt;li&gt;&lt;b&gt;Estate guards&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;yesterday&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Menu everywhere&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 days ago&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Watering can&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 days ago&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; Done (37)&lt;/div&gt;&lt;/aside&gt;&lt;article class=&quot;panel&quot;&gt;&lt;div class=&quot;fhead&quot;&gt;&lt;h2&gt;City art palette&lt;/h2&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Ready for review&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Session &amp;ldquo;City art&amp;rdquo; &amp;middot; status set 20 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;h5&gt;What you have to do&lt;/h5&gt;&lt;p&gt;Test and play it, then send notes or merge it.&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Play demo slice&lt;/span&gt;&lt;span class=&quot;btn primary&quot;&gt;Play from the start&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run acceptance tests&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run quick&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run full&lt;/span&gt;&lt;span class=&quot;right muted&quot;&gt;&amp;#9656; Named tests &amp;middot; Job log&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;split2&quot;&gt;&lt;div&gt;&lt;table&gt;&lt;tr&gt;&lt;td&gt;Palette changes by district&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;chip ok&quot;&gt;Passed&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;muted&quot;&gt;today 12:02, in the pulled copy&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Enemies stay readable at night&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;chip ok&quot;&gt;Passed&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;muted&quot;&gt;today 12:02&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;notesbox&quot;&gt;&lt;span class=&quot;field&quot;&gt;Playtest notes: where, when, what you were doing and how it felt.&lt;/span&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn &quot;&gt;Looks good&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Send notes&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Documents&lt;/h5&gt;&lt;div class=&quot;docs3&quot;&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Design&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;approved Monday&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Acceptance&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;ready to read&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Brief&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;ready&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Timeline&lt;/h5&gt;&lt;ul class=&quot;time&quot;&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Ready for review&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 12:10, City art&lt;/span&gt;&lt;p&gt;All gates passed. The demo starts on the harbour street.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#1b2446&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#23183a&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Building, gate 4 of 6&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 10:45&lt;/span&gt;&lt;p&gt;Night palette is in. Shop signs were too dim and are now brighter.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#10263a&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Design approved&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;Monday&lt;/span&gt;&lt;p&gt;You picked the warmer colour set.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;fold card&quot;&gt;&amp;#9656; Git details (branch, commits, folder)&lt;/div&gt;&lt;/article&gt;&lt;/main&gt;&lt;/div&gt;"></iframe><figcaption>What you have to do comes first, with test and play in the same box. Then documents, timeline, and Git folded.</figcaption></figure>
+<p>Notes and "Looks good" show only when the feature is a pulled published copy, as today (see <a href="#open">question 2</a>).</p>
+<h3>Builds: the same feature while it is being designed</h3>
+<figure class="screenfig"><iframe class="shotframe" title="Builds-designing" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+html,body{overflow:hidden;background:#10191d}.screen{margin:0;transform-origin:0 0;transform:scale(tan(atan2(100vw,1600px)))}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;cur&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn&quot;&gt;All projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;builds&quot;&gt;&lt;aside class=&quot;left&quot;&gt;&lt;h4&gt;Needs you (4)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;City art palette&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;5 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;Question:&lt;/b&gt; &amp;ldquo;Which colour set for night streets?&amp;rdquo;&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Open&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;More guns&lt;/b&gt;&lt;span class=&quot;chip bad&quot;&gt;Blocked&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 hours&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;Question:&lt;/b&gt; &amp;ldquo;Should a new gun replace the old one, or can you carry two?&amp;rdquo;&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Open&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;b&gt;Session &amp;ldquo;Farm art&amp;rdquo;&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Needs you&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;Waits for: permission to run a command.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; 1 more&lt;/div&gt;&lt;h4&gt;In progress (3)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Debug replays&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 4 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Replays&amp;rdquo; working, 4 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Record the seed in each replay.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Several projects&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Infra&amp;rdquo; working, 12 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Write the design page.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Crop growth&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 3 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Farm&amp;rdquo; working, 31 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Add the last growth step.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;Finished lately&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;ul class=&quot;fin&quot;&gt;&lt;li&gt;&lt;b&gt;Estate guards&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;yesterday&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Menu everywhere&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 days ago&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Watering can&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 days ago&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; Done (37)&lt;/div&gt;&lt;/aside&gt;&lt;article class=&quot;panel&quot;&gt;&lt;div class=&quot;fhead&quot;&gt;&lt;h2&gt;City art palette&lt;/h2&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Session &amp;ldquo;City art&amp;rdquo; &amp;middot; status set 5 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;h5&gt;What you have to do&lt;/h5&gt;&lt;p&gt;&lt;b&gt;Answer the question:&lt;/b&gt; &amp;ldquo;Which colour set for night streets, warm or cold?&amp;rdquo;&lt;/p&gt;&lt;p class=&quot;muted&quot;&gt;Answer in the session &amp;ldquo;City art&amp;rdquo;. The dashboard cannot answer it yet.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Documents&lt;/h5&gt;&lt;div class=&quot;docs3&quot;&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Design&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;draft, being written&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc none&quot;&gt;&lt;b&gt;Acceptance&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;not written yet&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Brief&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;ready&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Timeline&lt;/h5&gt;&lt;ul class=&quot;time&quot;&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Question for you&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 12:25&lt;/span&gt;&lt;p&gt;Which colour set for night streets, warm or cold?&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#1b2446&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#10263a&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Designing&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 09:40, City art&lt;/span&gt;&lt;p&gt;Looking at how each district is lit today.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;fold card&quot;&gt;&amp;#9656; Git details (branch, commits, folder)&lt;/div&gt;&lt;/article&gt;&lt;/main&gt;&lt;/div&gt;"></iframe><figcaption>Same layout, nothing to run. The box holds only your question.</figcaption></figure>
+<h3>Board</h3>
+<figure class="screenfig"><iframe class="shotframe" title="Board" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+html,body{overflow:hidden;background:#10191d}.screen{margin:0;transform-origin:0 0;transform:scale(tan(atan2(100vw,1600px)))}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;cur&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn&quot;&gt;All projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;boardpage&quot;&gt;&lt;p class=&quot;muted&quot;&gt;Click a card to open it on Builds. Parked and dropped (1) &amp;#9656;&lt;/p&gt;&lt;div class=&quot;cols&quot;&gt;&lt;div class=&quot;col&quot;&gt;&lt;h4&gt;Planned, next (6)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Write to a session&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;Every session&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Selling crops&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;First harvest&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Rain and reflections&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;City art&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Boss fights&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;Combat&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; 2 more&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;col&quot;&gt;&lt;h4&gt;Design (2)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Several projects&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&amp;ldquo;Infra&amp;rdquo; working&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;span class=&quot;chip p4&quot;&gt;Moon Diner (sample)&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;First customers&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;&lt;b&gt;You:&lt;/b&gt; approve the design.&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;col&quot;&gt;&lt;h4&gt;Building (3)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card need&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;More guns&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;&lt;b class=&quot;red&quot;&gt;Blocked.&lt;/b&gt; Replace the old gun, or carry two?&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Debug replays&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&amp;ldquo;Replays&amp;rdquo; working&lt;/div&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Crop growth&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&amp;ldquo;Farm&amp;rdquo; working&lt;/div&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;col&quot;&gt;&lt;h4&gt;Your review (1)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card need&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;City art palette&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;&lt;b&gt;You:&lt;/b&gt; test and play it.&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;col&quot;&gt;&lt;h4&gt;Done (37)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Estate guards&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;yesterday&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Menu everywhere&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;2 days ago&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Watering can&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;3 days ago&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card &quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;block&quot;&gt;Play from the start&lt;/b&gt;&lt;div class=&quot;muted&quot;&gt;4 days ago&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; 33 older&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/main&gt;&lt;/div&gt;"></iframe><figcaption>One column per stage. Clicking a card opens it on Builds. No dragging.</figcaption></figure>
+<h3>Project selector</h3>
+<figure class="screenfig"><iframe class="shotframe" title="Selector" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+html,body{overflow:hidden;background:#10191d}.screen{margin:0;transform-origin:0 0;transform:scale(tan(atan2(100vw,1600px)))}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;cur&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn open&quot;&gt;6 of 12 projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;builds&quot;&gt;&lt;aside class=&quot;left&quot;&gt;&lt;h4&gt;Needs you (4)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;City art palette&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Ready for review&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;20 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;You:&lt;/b&gt; test and play it, then say what to change.&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Test and play&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;b&gt;More guns&lt;/b&gt;&lt;span class=&quot;chip bad&quot;&gt;Blocked&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 hours&lt;/span&gt;&lt;/div&gt;&lt;p&gt;&lt;b&gt;Question:&lt;/b&gt; &amp;ldquo;Should a new gun replace the old one, or can you carry two?&amp;rdquo;&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Open&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;b&gt;Session &amp;ldquo;Farm art&amp;rdquo;&lt;/b&gt;&lt;span class=&quot;chip warn&quot;&gt;Needs you&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 minutes&lt;/span&gt;&lt;/div&gt;&lt;p&gt;Waits for: permission to run a command.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; 1 more&lt;/div&gt;&lt;h4&gt;In progress (3)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Debug replays&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 4 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Replays&amp;rdquo; working, 4 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Record the seed in each replay.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Several projects&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Infra&amp;rdquo; working, 12 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Write the design page.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;Crop growth&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Building, gate 3 of 6&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;Session &amp;ldquo;Farm&amp;rdquo; working, 31 minutes&lt;/div&gt;&lt;p&gt;&lt;span class=&quot;muted&quot;&gt;Next:&lt;/span&gt; Add the last growth step.&lt;/p&gt;&lt;div class=&quot;gates&quot;&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;on&quot;&gt;&lt;/i&gt;&lt;i class=&quot;now&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;i class=&quot;&quot;&gt;&lt;/i&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;Finished lately&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;ul class=&quot;fin&quot;&gt;&lt;li&gt;&lt;b&gt;Estate guards&lt;/b&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;yesterday&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Menu everywhere&lt;/b&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;2 days ago&lt;/span&gt;&lt;/li&gt;&lt;li&gt;&lt;b&gt;Watering can&lt;/b&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;3 days ago&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;&lt;div class=&quot;fold&quot;&gt;&amp;#9656; Done (37)&lt;/div&gt;&lt;/aside&gt;&lt;article class=&quot;panel&quot;&gt;&lt;div class=&quot;fhead&quot;&gt;&lt;h2&gt;City art palette&lt;/h2&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Ready for review&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Session &amp;ldquo;City art&amp;rdquo; &amp;middot; ready 20 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;h5&gt;What you have to do&lt;/h5&gt;&lt;p&gt;Test and play it, then send notes or merge it.&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Play demo slice&lt;/span&gt;&lt;span class=&quot;btn primary&quot;&gt;Play from the start&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run acceptance tests&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run quick&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run full&lt;/span&gt;&lt;span class=&quot;right muted&quot;&gt;&amp;#9656; Named tests &amp;middot; Job log&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;split2&quot;&gt;&lt;div&gt;&lt;table&gt;&lt;tr&gt;&lt;td&gt;Palette changes by district&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;chip ok&quot;&gt;Passed&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;muted&quot;&gt;today 12:02, in the pulled copy&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Enemies stay readable at night&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;chip ok&quot;&gt;Passed&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;muted&quot;&gt;today 12:02&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;notesbox&quot;&gt;&lt;span class=&quot;field&quot;&gt;Playtest notes: where, when, what you were doing and how it felt.&lt;/span&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn &quot;&gt;Looks good&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Send notes&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Documents&lt;/h5&gt;&lt;div class=&quot;docs3&quot;&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Design&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;approved Monday&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Acceptance&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;ready to read&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Brief&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;ready&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Timeline&lt;/h5&gt;&lt;ul class=&quot;time&quot;&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Ready for review&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 12:10, City art&lt;/span&gt;&lt;p&gt;All gates passed. The demo starts on the harbour street.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#1b2446&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#23183a&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Building, gate 4 of 6&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 10:45&lt;/span&gt;&lt;p&gt;Night palette is in. Shop signs were too dim and are now brighter.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#10263a&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Design approved&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;Monday&lt;/span&gt;&lt;p&gt;You picked the warmer colour set.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;fold card&quot;&gt;&amp;#9656; Git details (branch, commits, folder)&lt;/div&gt;&lt;/article&gt;&lt;/main&gt;&lt;div class=&quot;popout&quot;&gt;&lt;span class=&quot;field&quot;&gt;Search 12 projects&amp;hellip;&lt;/span&gt;&lt;div class=&quot;row poprow&quot;&gt;&lt;u&gt;All&lt;/u&gt;&lt;u&gt;None&lt;/u&gt;&lt;span class=&quot;muted right&quot;&gt;6 shown &amp;middot; counts are what needs you&lt;/span&gt;&lt;/div&gt;&lt;ul&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2 on&quot;&gt;&amp;#10003;&lt;/span&gt;&lt;span&gt;ShootScroll&lt;/span&gt;&lt;b class=&quot;badge right&quot;&gt;2&lt;/b&gt;&lt;/li&gt;&lt;li class=&quot;hover&quot;&gt;&lt;span class=&quot;box2 on&quot;&gt;&amp;#10003;&lt;/span&gt;&lt;span&gt;Tiny Farm (sample)&lt;/span&gt;&lt;u&gt;Only this one&lt;/u&gt;&lt;b class=&quot;badge right&quot;&gt;1&lt;/b&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2 on&quot;&gt;&amp;#10003;&lt;/span&gt;&lt;span&gt;Moon Diner (sample)&lt;/span&gt;&lt;b class=&quot;badge right&quot;&gt;1&lt;/b&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2 on&quot;&gt;&amp;#10003;&lt;/span&gt;&lt;span&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2 on&quot;&gt;&amp;#10003;&lt;/span&gt;&lt;span&gt;Space Mail (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2 on&quot;&gt;&amp;#10003;&lt;/span&gt;&lt;span&gt;Tile Lab (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2&quot;&gt;&lt;/span&gt;&lt;span&gt;Rust Rally (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2&quot;&gt;&lt;/span&gt;&lt;span&gt;Cave Choir (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2&quot;&gt;&lt;/span&gt;&lt;span&gt;Paper Boats (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2&quot;&gt;&lt;/span&gt;&lt;span&gt;Night Shift (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2&quot;&gt;&lt;/span&gt;&lt;span&gt;Gear Garden (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;li class=&quot;&quot;&gt;&lt;span class=&quot;box2&quot;&gt;&lt;/span&gt;&lt;span&gt;Kite Duel (sample)&lt;/span&gt;&lt;span class=&quot;right&quot;&gt;&lt;/span&gt;&lt;/li&gt;&lt;/ul&gt;&lt;div class=&quot;muted&quot;&gt;Projects that need you are listed first, then by name.&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;"></iframe><figcaption>One button beside the seven pages, here open over Builds with 12 projects.</figcaption></figure>
+<h3>Projects</h3>
+<figure class="screenfig"><iframe class="shotframe" title="Projects" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+html,body{overflow:hidden;background:#10191d}.screen{margin:0;transform-origin:0 0;transform:scale(tan(atan2(100vw,1600px)))}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;cur&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn&quot;&gt;All projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;projects&quot;&gt;&lt;div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Add a project&lt;/h5&gt;&lt;div class=&quot;addrow&quot;&gt;&lt;span class=&quot;field&quot;&gt;Paste a folder here, for example C:\Duncan\workspace\my-game&lt;/span&gt;&lt;span class=&quot;btn primary&quot;&gt;Add&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;Your projects (12)&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;pgrid&quot;&gt;&lt;div class=&quot;card proj&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Last activity 4 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;code&gt;C:\Duncan\workspace\Shoot-n-Scroll-Godot&lt;/code&gt;&lt;dl&gt;&lt;dt&gt;Documents&lt;/dt&gt;&lt;dd&gt;&lt;b&gt;86&lt;/b&gt; &amp;middot; designs, acceptance pages, briefs, roadmap&lt;/dd&gt;&lt;dt&gt;Commands&lt;/dt&gt;&lt;dd&gt;play, play demo, tests&lt;/dd&gt;&lt;dt&gt;Now&lt;/dt&gt;&lt;dd&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;1 session working, 2 need you&lt;/dd&gt;&lt;dt&gt;Newest&lt;/dt&gt;&lt;dd&gt;&lt;u&gt;City art palette, acceptance&lt;/u&gt;&lt;br&gt;&lt;u&gt;More guns, design&lt;/u&gt;&lt;br&gt;&lt;u&gt;Debug replays, design&lt;/u&gt;&lt;/dd&gt;&lt;/dl&gt;&lt;div class=&quot;row&quot;&gt;&lt;u&gt;Open documents&lt;/u&gt;&lt;u&gt;Open roadmap&lt;/u&gt;&lt;span class=&quot;right muted&quot;&gt;&lt;u&gt;Remove from list&lt;/u&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card proj&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Last activity 12 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;code&gt;C:\Duncan\workspace\utils\config&lt;/code&gt;&lt;dl&gt;&lt;dt&gt;Documents&lt;/dt&gt;&lt;dd&gt;&lt;b&gt;31&lt;/b&gt; &amp;middot; designs, briefs, epics, roadmap&lt;/dd&gt;&lt;dt&gt;Commands&lt;/dt&gt;&lt;dd&gt;tests&lt;/dd&gt;&lt;dt&gt;Now&lt;/dt&gt;&lt;dd&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;1 session working&lt;/dd&gt;&lt;dt&gt;Newest&lt;/dt&gt;&lt;dd&gt;&lt;u&gt;Several projects, brief&lt;/u&gt;&lt;br&gt;&lt;u&gt;Builds dashboard, epic&lt;/u&gt;&lt;br&gt;&lt;u&gt;Menu everywhere, acceptance&lt;/u&gt;&lt;/dd&gt;&lt;/dl&gt;&lt;div class=&quot;row&quot;&gt;&lt;u&gt;Open documents&lt;/u&gt;&lt;u&gt;Open roadmap&lt;/u&gt;&lt;span class=&quot;right muted&quot;&gt;&lt;u&gt;Remove from list&lt;/u&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card proj&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Last activity 31 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;code&gt;C:\Duncan\workspace\tiny-farm&lt;/code&gt;&lt;dl&gt;&lt;dt&gt;Documents&lt;/dt&gt;&lt;dd&gt;&lt;b&gt;3&lt;/b&gt; &amp;middot; brief, design, roadmap&lt;/dd&gt;&lt;dt&gt;Commands&lt;/dt&gt;&lt;dd&gt;play&lt;/dd&gt;&lt;dt&gt;Now&lt;/dt&gt;&lt;dd&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;1 session working&lt;/dd&gt;&lt;dt&gt;Newest&lt;/dt&gt;&lt;dd&gt;&lt;u&gt;Crop growth, design&lt;/u&gt;&lt;br&gt;&lt;u&gt;Crop growth, brief&lt;/u&gt;&lt;br&gt;&lt;u&gt;Roadmap&lt;/u&gt;&lt;/dd&gt;&lt;/dl&gt;&lt;div class=&quot;row&quot;&gt;&lt;u&gt;Open documents&lt;/u&gt;&lt;u&gt;Open roadmap&lt;/u&gt;&lt;span class=&quot;right muted&quot;&gt;&lt;u&gt;Remove from list&lt;/u&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card proj&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;chip p4&quot;&gt;Moon Diner (sample)&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Last activity yesterday&lt;/span&gt;&lt;/div&gt;&lt;code&gt;C:\Duncan\workspace\moon-diner&lt;/code&gt;&lt;dl&gt;&lt;dt&gt;Documents&lt;/dt&gt;&lt;dd&gt;&lt;b&gt;1&lt;/b&gt; &amp;middot; brief&lt;/dd&gt;&lt;dt&gt;Commands&lt;/dt&gt;&lt;dd&gt;&lt;span class=&quot;red&quot;&gt;none found: no run buttons&lt;/span&gt;&lt;/dd&gt;&lt;dt&gt;Now&lt;/dt&gt;&lt;dd&gt;1 needs you&lt;/dd&gt;&lt;dt&gt;Newest&lt;/dt&gt;&lt;dd&gt;&lt;u&gt;First customers, brief&lt;/u&gt;&lt;/dd&gt;&lt;/dl&gt;&lt;div class=&quot;row&quot;&gt;&lt;u&gt;Open documents&lt;/u&gt;&lt;u&gt;Open roadmap&lt;/u&gt;&lt;span class=&quot;right muted&quot;&gt;&lt;u&gt;Remove from list&lt;/u&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;section&gt;&lt;h4&gt;Found beside your projects&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;div&gt;&lt;code&gt;C:\Duncan\workspace\pixel-post&lt;/code&gt;&lt;div class=&quot;muted&quot;&gt;Sample. Git folder, no documents yet&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;right&quot;&gt;&lt;span class=&quot;btn &quot;&gt;Add&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;div&gt;&lt;code&gt;C:\Duncan\workspace\tide-pool&lt;/code&gt;&lt;div class=&quot;muted&quot;&gt;Sample. Git folder, 2 documents&lt;/div&gt;&lt;/div&gt;&lt;span class=&quot;right&quot;&gt;&lt;span class=&quot;btn &quot;&gt;Add&lt;/span&gt;&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;Not in your projects&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;div class=&quot;row&quot;&gt;&lt;b&gt;jam-test&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;last report 12 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;muted&quot;&gt;C:\temp\jam-test. View only.&lt;/div&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn &quot;&gt;Add this folder&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;h4&gt;What adding does&lt;span&gt;&lt;/span&gt;&lt;/h4&gt;&lt;div class=&quot;card&quot;&gt;&lt;p&gt;The dashboard reads the folder&amp;rsquo;s documents and follows its agents. It changes nothing in the folder.&lt;/p&gt;&lt;p&gt;&lt;b&gt;Adding a project trusts it:&lt;/b&gt; its run buttons run the commands in its &lt;code&gt;tools/review.config.json&lt;/code&gt;.&lt;/p&gt;&lt;p class=&quot;muted&quot;&gt;Removing only hides the project. Nothing is deleted.&lt;/p&gt;&lt;/div&gt;&lt;/section&gt;&lt;/main&gt;&lt;/div&gt;"></iframe><figcaption>Paste a folder and press Add. Remove only hides.</figcaption></figure>
+<h3>Roadmap</h3>
+<figure class="screenfig"><iframe class="shotframe" title="Roadmap" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+html,body{overflow:hidden;background:#10191d}.screen{margin:0;transform-origin:0 0;transform:scale(tan(atan2(100vw,1600px)))}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;cur&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn&quot;&gt;6 of 12 projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;road&quot;&gt;&lt;section&gt;&lt;div class=&quot;pname&quot;&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;epic&quot;&gt;&lt;h5&gt;City art&lt;span class=&quot;muted&quot;&gt;1 of 3&lt;/span&gt;&lt;u class=&quot;right&quot;&gt;Plan&lt;/u&gt;&lt;/h5&gt;&lt;ol&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;div&gt;&lt;b&gt;City art palette&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip warn&quot;&gt;Ready for review&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;div&gt;&lt;b&gt;Estate guards&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip ok&quot;&gt;Done&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;3&lt;/i&gt;&lt;div&gt;&lt;b&gt;Rain and reflections&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip loc&quot;&gt;Next&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;div class=&quot;epic&quot;&gt;&lt;h5&gt;Combat&lt;span class=&quot;muted&quot;&gt;0 of 2&lt;/span&gt;&lt;u class=&quot;right&quot;&gt;Plan&lt;/u&gt;&lt;/h5&gt;&lt;ol&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;div&gt;&lt;b&gt;More guns&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip bad&quot;&gt;Blocked&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;div&gt;&lt;b&gt;Boss fights&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip &quot;&gt;Planned&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;div class=&quot;pname&quot;&gt;&lt;span class=&quot;chip p2&quot;&gt;Dashboard and tools&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;epic&quot;&gt;&lt;h5&gt;Every session&lt;span class=&quot;muted&quot;&gt;1 of 3&lt;/span&gt;&lt;u class=&quot;right&quot;&gt;Plan&lt;/u&gt;&lt;/h5&gt;&lt;ol&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;div&gt;&lt;b&gt;Live agent status&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip ok&quot;&gt;Done&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;div&gt;&lt;b&gt;Write to a session&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip loc&quot;&gt;Next&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;3&lt;/i&gt;&lt;div&gt;&lt;b&gt;Start a session&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip &quot;&gt;Planned&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;div class=&quot;epic&quot;&gt;&lt;h5&gt;Builds dashboard&lt;span class=&quot;muted&quot;&gt;1 of 2&lt;/span&gt;&lt;u class=&quot;right&quot;&gt;Plan&lt;/u&gt;&lt;/h5&gt;&lt;ol&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;div&gt;&lt;b&gt;Several projects&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;div&gt;&lt;b&gt;Menu everywhere&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip ok&quot;&gt;Done&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;div class=&quot;pname&quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tiny Farm (sample)&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;epic&quot;&gt;&lt;h5&gt;First harvest&lt;span class=&quot;muted&quot;&gt;1 of 4&lt;/span&gt;&lt;u class=&quot;right&quot;&gt;Plan&lt;/u&gt;&lt;/h5&gt;&lt;ol&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;div&gt;&lt;b&gt;First field&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip ok&quot;&gt;Done&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;div&gt;&lt;b&gt;Crop growth&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip warn&quot;&gt;Building&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;3&lt;/i&gt;&lt;div&gt;&lt;b&gt;Selling crops&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip loc&quot;&gt;Next&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;4&lt;/i&gt;&lt;div&gt;&lt;b&gt;Seasons&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip &quot;&gt;Planned&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;div class=&quot;pname&quot;&gt;&lt;span class=&quot;chip p4&quot;&gt;Moon Diner (sample)&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;epic&quot;&gt;&lt;h5&gt;Opening night&lt;span class=&quot;muted&quot;&gt;0 of 2&lt;/span&gt;&lt;u class=&quot;right&quot;&gt;Plan&lt;/u&gt;&lt;/h5&gt;&lt;ol&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;div&gt;&lt;b&gt;First customers&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip warn&quot;&gt;Designing&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;div&gt;&lt;b&gt;The kitchen&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip &quot;&gt;Planned&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;div class=&quot;pname&quot;&gt;&lt;span class=&quot;chip p2&quot;&gt;Space Mail (sample)&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;epic&quot;&gt;&lt;h5&gt;First letter&lt;span class=&quot;muted&quot;&gt;0 of 2&lt;/span&gt;&lt;u class=&quot;right&quot;&gt;Plan&lt;/u&gt;&lt;/h5&gt;&lt;ol&gt;&lt;li&gt;&lt;i&gt;1&lt;/i&gt;&lt;div&gt;&lt;b&gt;Flying the ship&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip loc&quot;&gt;Next&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;i&gt;2&lt;/i&gt;&lt;div&gt;&lt;b&gt;Sorting mail&lt;/b&gt;&lt;/div&gt;&lt;div class=&quot;st&quot;&gt;&lt;span class=&quot;chip &quot;&gt;Planned&lt;/span&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ol&gt;&lt;/div&gt;&lt;/section&gt;&lt;section&gt;&lt;div class=&quot;pname&quot;&gt;&lt;span class=&quot;chip p3&quot;&gt;Tile Lab (sample)&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;card muted&quot;&gt;No roadmap file yet. Add docs/roadmap.json in the project.&lt;/div&gt;&lt;/section&gt;&lt;/main&gt;&lt;/div&gt;"></iframe><figcaption>One column per shown project. More than fit on a row wrap below.</figcaption></figure>
+<h3>Phone</h3>
+<figure class="screenfig"><iframe class="phoneframe" title="Builds on a phone" srcdoc="&lt;!doctype html&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;style&gt;
+:root{--bg:#10191d;--ink:#e8f0ed;--link:#a4e7d2;--field:#1d3033;--edge:#82cdb4;--muted:#9fb3ad;--panel:#16242a;--ok:#8fe3a4;--bad:#ff9d8a;--warn:#ffd27a;--line:#2a3d43}
+*{box-sizing:border-box}
+body{margin:0;background:#060a0c;color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+.label{margin:24px auto 6px;width:1600px;font-weight:800;color:#10191d}.label span{background:var(--edge);border-radius:5px;padding:2px 12px}
+.screen{width:1600px;height:1000px;margin:0 auto;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;position:relative}
+body.only{background:var(--bg)}body.only .label,body.only .wrap:not(.show){display:none}body.only .screen{margin:0}
+p{margin:4px 0}u{color:var(--link)}code{color:#ffe2a6;font-size:13px;overflow-wrap:anywhere}
+h2{margin:0;color:#fff;font-size:24px}
+h4{margin:12px 0 6px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between}
+h5{margin:0 0 8px;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.top{flex:none;height:56px;display:flex;align-items:center;gap:14px;padding:0 20px;border-bottom:1px solid var(--line)}
+.burger{border:1px solid var(--edge);background:var(--field);border-radius:4px;padding:1px 9px;font-size:17px}
+.title{font-size:20px;color:#fff;min-width:96px}
+nav{display:flex;gap:4px}nav span{padding:4px 11px;border-radius:5px;color:var(--link)}nav .cur{background:var(--field)}
+.badge{background:var(--warn);color:#10191d;border-radius:99px;padding:0 6px;font-size:12px}
+.filter{margin-left:auto;display:flex;gap:7px;align-items:center;font-size:13px}
+.f{border:1px solid var(--line);border-radius:99px;padding:2px 11px;color:var(--muted)}.f.on{border-color:var(--edge);color:var(--ink);background:var(--field)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.right{margin-left:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 13px;margin-bottom:8px;min-width:0}
+.card.need{border-color:var(--warn)}.card.picked{border-color:var(--edge);background:var(--field)}
+.block{display:block;margin:5px 0 2px}
+.chip{display:inline-block;border-radius:99px;padding:0 8px;font-size:12px;background:#263a40;white-space:nowrap}
+.chip.ok{background:#1d3d2a;color:var(--ok)}.chip.warn{background:#43381c;color:var(--warn)}.chip.bad{background:#432420;color:var(--bad)}.chip.loc{background:#1f3550;color:#a9cdfa}
+.chip.p1,.chip.p2,.chip.p3,.chip.p4{background:transparent;border:1px solid;border-radius:4px}
+.chip.p1{color:#a9cdfa}.chip.p2{color:#a4e7d2}.chip.p3{color:#d9b8f5}.chip.p4{color:#f5b8cf}
+.btn{display:inline-block;border:1px solid var(--edge);background:var(--field);border-radius:5px;padding:5px 13px;font-size:14px;white-space:nowrap}
+.btn.primary{background:var(--edge);color:#10191d;font-weight:700}
+.muted{color:var(--muted);font-size:13px;font-weight:400}.red{color:var(--bad)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#a9cdfa;margin-right:6px}
+.hid{color:var(--warn);font-size:13px;margin:2px 0}
+.fold{color:var(--muted);padding:7px 2px}.fold.card{padding:10px 13px}
+.gates{display:flex;gap:3px;margin-top:7px}.gates i{flex:1;height:6px;border-radius:2px;background:#263a40}.gates i.on{background:var(--ok)}.gates i.now{background:var(--warn)}
+.shot{border-radius:5px;display:block}
+.fin{list-style:none;margin:0;padding:0}.fin li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
+.fin li b{font-weight:600}
+main{flex:1;min-height:0}
+.builds{display:grid;grid-template-columns:400px minmax(0,1fr)}
+.left{padding:0 14px 0 20px;border-right:1px solid var(--line);overflow:hidden}
+.left .card{padding:8px 12px;margin-bottom:7px}
+.panel{padding:12px 20px 0;overflow:hidden;min-width:0}
+.fhead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.act{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.notesbox{display:flex;flex-direction:column;gap:7px;align-items:flex-end}
+.field{display:block;background:var(--field);border:1px solid var(--edge);border-radius:5px;padding:7px 12px;color:var(--muted);font-size:14px}
+.notesbox .field{align-self:stretch;flex:1;min-height:56px}
+.docs3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.doc{background:var(--field);border:1px solid var(--edge);border-radius:6px;padding:7px 12px;margin-bottom:8px}.doc span{display:block}.doc p{font-size:13.5px}
+.docs3 .doc{margin:0}
+table{border-collapse:collapse;width:100%;max-width:760px;margin-top:8px;font-size:14px}td{padding:3px 8px 3px 0;border-bottom:1px solid var(--line)}
+.time{list-style:none;margin:0;padding:0}.time li{display:flex;gap:16px;justify-content:space-between;border-left:2px solid var(--line);padding:0 0 10px 12px}
+.time li&gt;div:first-child{max-width:62ch}.pics{display:flex;gap:8px;flex:none}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.home{display:grid;grid-template-columns:600px minmax(0,1fr) 420px;gap:18px;padding:0 20px}
+.home section{min-width:0}.home .tall{padding:14px}.home .fin li{padding:8px 2px}
+.board{display:grid;grid-template-columns:minmax(0,1fr) 600px}
+.boardmain{padding:8px 12px 12px 20px;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:6px}
+.col{background:#0d1518;border-radius:8px;padding:0 7px 7px;min-width:0}
+.col .card{padding:9px}.col .card .btn{margin-top:7px}.col .shot{margin-top:7px;width:100%}
+.side{border-left:1px solid var(--edge);background:#121e23;padding:12px 16px 0;overflow:hidden;box-shadow:-8px 0 20px #0006}
+.side .fhead{position:relative;padding-right:28px}.side .close{position:absolute;right:0;top:4px;color:var(--muted)}.side .btn{padding:5px 9px}.side .fhead .right{margin-left:0;width:100%}
+.side .act{grid-template-columns:minmax(0,1fr);gap:8px}.side .notesbox .field{min-height:36px}.side .notesbox{flex-direction:row;align-items:stretch}
+.side .time li{display:block}.side .pics{margin-top:4px}
+.projects{display:grid;grid-template-columns:minmax(0,1fr) 460px;gap:20px;padding:12px 20px}
+.addrow{display:flex;gap:10px}.addrow .field{flex:1}
+.pgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pgrid .card{margin:0;padding:16px 18px}
+dl{display:grid;grid-template-columns:100px minmax(0,1fr);gap:9px;margin:14px 0}dt{color:var(--muted)}dd{margin:0}
+.road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 20px 0}
+.road section{min-width:0}.pname{display:flex;gap:10px;align-items:center;margin-bottom:8px}.pname .chip{font-size:15px;padding:2px 10px}
+.epic h5{margin:8px 0 5px}.epic ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.epic li{display:flex;gap:9px;padding:6px 11px;border-top:1px solid var(--line);align-items:center}.epic li:first-child{border:0}
+.epic li i{font-style:normal;color:var(--muted);width:12px}.epic li&gt;div:nth-child(2){flex:1;min-width:0}.epic li div span{display:block}
+.st{display:flex;flex-direction:column;align-items:flex-end;font-size:12px;gap:2px}
+@media(max-width:800px){
+.label{width:auto;margin-left:12px}
+.screen{width:auto;height:auto;overflow:visible}
+.top{height:auto;flex-wrap:wrap;padding:8px 12px;gap:8px}nav{flex-wrap:wrap;order:3;width:100%;gap:0}nav span{padding:3px 7px;font-size:14px}.filter{margin:0;flex-wrap:wrap;order:4}
+.builds,.home,.board,.projects,.road,.two,.act,.pgrid,.cols{grid-template-columns:minmax(0,1fr)}
+.left{border:0;padding:0 12px}.panel{padding:16px 12px;border-top:3px solid var(--edge)}
+.home,.projects,.road{padding:8px 12px}
+.docs3{gap:6px}.docs3 .doc{padding:6px 8px}
+.time li{display:block}.pics{margin-top:4px;flex-wrap:wrap}
+.fhead .right{margin-left:0}
+}
+
+.title{min-width:120px}
+.selbtn{margin-left:auto;border:1px solid var(--edge);background:var(--field);border-radius:6px;padding:5px 12px}.selbtn.open{background:var(--edge);color:#10191d;font-weight:700}
+.popout{position:absolute;right:16px;top:52px;width:430px;background:var(--panel);border:1px solid var(--edge);border-radius:10px;padding:12px;box-shadow:0 12px 40px #000c;z-index:3}
+.popout ul{list-style:none;margin:6px 0;padding:0}.popout li{display:flex;gap:10px;align-items:center;padding:6px 8px;border-radius:5px}.popout li.hover{background:var(--field)}
+.popout li u{margin-left:auto;font-size:13px}.popout li.hover .badge{margin-left:8px}
+.box2{width:18px;height:18px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:16px;font-size:13px}.box2.on{background:var(--edge);color:#10191d;border-color:var(--edge)}
+.poprow{margin-top:8px}
+.split2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:6px}
+.split2 .notesbox .field{min-height:44px}
+.doc.none{border-style:dashed;border-color:var(--line);background:transparent}
+.boardpage{padding:6px 20px 12px;display:flex;flex-direction:column}
+.road{overflow:hidden;align-content:start}
+.home .card{margin-bottom:8px}.home section&gt;.fin li{padding:5px 2px}
+.builds .left .card{padding:7px 12px}.left .fin li{padding:3px 2px}.left h4{margin:8px 0 5px}
+@media(max-width:800px){.split2{grid-template-columns:minmax(0,1fr)}.selbtn{order:2;margin-left:auto}.title{min-width:0}}&lt;/style&gt;&lt;body&gt;&lt;div class=&quot;screen&quot;&gt;&lt;div class=&quot;top&quot;&gt;&lt;span class=&quot;title&quot;&gt;Dashboard&lt;/span&gt;&lt;nav&gt;&lt;span class=&quot;&quot;&gt;Home &lt;b class=badge&gt;4&lt;/b&gt;&lt;/span&gt;&lt;span class=&quot;cur&quot;&gt;Builds&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Board&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Roadmap&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Docs&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Sessions&lt;/span&gt;&lt;span class=&quot;&quot;&gt;Projects&lt;/span&gt;&lt;/nav&gt;&lt;span class=&quot;selbtn&quot;&gt;All projects &lt;b class=&quot;badge&quot;&gt;4&lt;/b&gt; &amp;#9662;&lt;/span&gt;&lt;/div&gt;&lt;main class=&quot;builds&quot;&gt;&lt;article class=&quot;panel&quot;&gt;&lt;p&gt;&lt;u&gt;&amp;lsaquo; All builds&lt;/u&gt;&lt;/p&gt;&lt;div class=&quot;fhead&quot;&gt;&lt;h2&gt;City art palette&lt;/h2&gt;&lt;span class=&quot;chip p1&quot;&gt;ShootScroll&lt;/span&gt;&lt;span class=&quot;chip warn&quot;&gt;Ready for review&lt;/span&gt;&lt;span class=&quot;muted right&quot;&gt;Session &amp;ldquo;City art&amp;rdquo; &amp;middot; status set 20 minutes ago&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;card need&quot;&gt;&lt;h5&gt;What you have to do&lt;/h5&gt;&lt;p&gt;Test and play it, then send notes or merge it.&lt;/p&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn primary&quot;&gt;Play demo slice&lt;/span&gt;&lt;span class=&quot;btn primary&quot;&gt;Play from the start&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run acceptance tests&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run quick&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Run full&lt;/span&gt;&lt;span class=&quot;right muted&quot;&gt;&amp;#9656; Named tests &amp;middot; Job log&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;split2&quot;&gt;&lt;div&gt;&lt;table&gt;&lt;tr&gt;&lt;td&gt;Palette changes by district&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;chip ok&quot;&gt;Passed&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;muted&quot;&gt;today 12:02, in the pulled copy&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;Enemies stay readable at night&lt;/td&gt;&lt;td&gt;&lt;span class=&quot;chip ok&quot;&gt;Passed&lt;/span&gt;&lt;/td&gt;&lt;td class=&quot;muted&quot;&gt;today 12:02&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;&lt;/div&gt;&lt;div class=&quot;notesbox&quot;&gt;&lt;span class=&quot;field&quot;&gt;Playtest notes: where, when, what you were doing and how it felt.&lt;/span&gt;&lt;div class=&quot;row&quot;&gt;&lt;span class=&quot;btn &quot;&gt;Looks good&lt;/span&gt;&lt;span class=&quot;btn &quot;&gt;Send notes&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Documents&lt;/h5&gt;&lt;div class=&quot;docs3&quot;&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Design&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;approved Monday&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Acceptance&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;ready to read&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;doc&quot;&gt;&lt;b&gt;Brief&lt;/b&gt;&lt;span class=&quot;muted&quot;&gt;ready&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;card&quot;&gt;&lt;h5&gt;Timeline&lt;/h5&gt;&lt;ul class=&quot;time&quot;&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Ready for review&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 12:10, City art&lt;/span&gt;&lt;p&gt;All gates passed. The demo starts on the harbour street.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#1b2446&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#23183a&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#c98bff&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#8fe3a4&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff9d6b&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Building, gate 4 of 6&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;today 10:45&lt;/span&gt;&lt;p&gt;Night palette is in. Shop signs were too dim and are now brighter.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;svg class=&quot;shot&quot; width=&quot;150&quot; height=&quot;84&quot; viewBox=&quot;0 0 150 84&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;rect width=&quot;150&quot; height=&quot;84&quot; fill=&quot;#10263a&quot;/&gt;&lt;rect x=&quot;0&quot; y=&quot;38&quot; width=&quot;24&quot; height=&quot;46&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;28&quot; y=&quot;22&quot; width=&quot;20&quot; height=&quot;62&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;52&quot; y=&quot;46&quot; width=&quot;26&quot; height=&quot;38&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;82&quot; y=&quot;30&quot; width=&quot;18&quot; height=&quot;54&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;104&quot; y=&quot;16&quot; width=&quot;22&quot; height=&quot;68&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;130&quot; y=&quot;40&quot; width=&quot;20&quot; height=&quot;44&quot; fill=&quot;#0d1220&quot;/&gt;&lt;rect x=&quot;6&quot; y=&quot;46&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;14&quot; y=&quot;58&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;34&quot; y=&quot;30&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;40&quot; y=&quot;44&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;60&quot; y=&quot;54&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;88&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect x=&quot;110&quot; y=&quot;26&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#5fd7e0&quot;/&gt;&lt;rect x=&quot;118&quot; y=&quot;40&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ff6fa8&quot;/&gt;&lt;rect x=&quot;136&quot; y=&quot;50&quot; width=&quot;4&quot; height=&quot;5&quot; fill=&quot;#ffd27a&quot;/&gt;&lt;rect y=&quot;72&quot; width=&quot;150&quot; height=&quot;12&quot; fill=&quot;#262b3a&quot;/&gt;&lt;rect x=&quot;62&quot; y=&quot;64&quot; width=&quot;6&quot; height=&quot;10&quot; fill=&quot;#e8f0ed&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;&lt;/li&gt;&lt;li&gt;&lt;div&gt;&lt;b&gt;Design approved&lt;/b&gt; &lt;span class=&quot;muted&quot;&gt;Monday&lt;/span&gt;&lt;p&gt;You picked the warmer colour set.&lt;/p&gt;&lt;/div&gt;&lt;div class=&quot;pics&quot;&gt;&lt;/div&gt;&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;div class=&quot;fold card&quot;&gt;&amp;#9656; Git details (branch, commits, folder)&lt;/div&gt;&lt;/article&gt;&lt;/main&gt;&lt;/div&gt;"></iframe><figcaption>Builds on a phone, one feature open. The list is its own screen, one step back.</figcaption></figure>
+</section>
+
+<section id="goals">
+<h2>Goals</h2>
+<div class="scroll"><table><tr><th>What you asked for</th><th>What meets it</th><th>Met?</th></tr><tr><td>"a better easier to monitor UI"</td><td>Home, Board, and the new Builds layout</td><td>Yes (parts 1 and 3)</td></tr><tr><td>"make sure multiple project folders can be configured and tracked"</td><td>Projects page, selector, every page shows every project</td><td>Yes (part 2)</td></tr><tr><td>"We should only need some minor changes"</td><td>Parts 1 and 3 change the browser pages only. Part 2 is a real server change.</td><td><b>Partly.</b> Part 2 is not minor.</td></tr><tr><td>"set up the server to monitor several game folders and track them in the database"</td><td>The project list and each project's history live in the work database</td><td>Yes</td></tr><tr><td>Look at documents from any onboarded project; every page treats projects as first-class</td><td>Each project's documents have their own address</td><td><b>Partly.</b> A session shows its project only when it runs inside a listed folder.</td></tr></table></div>
+</section>
+
+<section id="experience">
+<h2>Using it</h2>
+<p>You start a new game in <code>C:\Duncan\workspace\tiny-farm</code>. On Projects you paste the folder and press Add. It appears with the rest, without a restart. Later you open the dashboard and Home says three things need you. One is City art palette in ShootScroll. You click it, press Play demo slice, and send notes.</p>
+<figure><div class="flow"><div>Open the dashboard: Home</div><div>Pick what needs you</div><div>Builds: the thing to do is on top</div><div>Test, play, answer or approve</div></div>
+<div class="branch"><div><b>Unlisted folder reports</b>It shows in a small group with an Add button. View only.</div><div><b>No commands</b>Documents and statuses show. No run buttons.</div><div><b>One project is broken</b>A line names it and why. The others show as usual.</div></div>
+<figcaption>The main path, and three cases.</figcaption></figure>
+</section>
+
+<section id="parts">
+<h2>Parts and size</h2>
+<p>Each part works and can be tested alone. Sizes are rough estimates of changed and new lines, without tests.</p>
+<div class="scroll"><table><tr><th>Part</th><th>What you get</th><th>Server</th><th>Size</th></tr><tr><td><b>1. New layout</b></td><td>Top menu, wider page, Builds with the action box, documents, timeline, Git folded. Today's data.</td><td>Menu names only</td><td>Small, about 300</td></tr><tr><td><b>2a. Several projects</b></td><td>Projects page (add, hide, show). Builds and Roadmap show all of them. Running works per project. The dashboard's own work becomes its own project.</td><td>Most of the work</td><td>Large, about 700</td></tr><tr><td><b>2b. Finding things</b></td><td>Selector, every project's documents, unlisted folders, suggested folders, project on sessions</td><td>Some</td><td>Medium, about 350</td></tr><tr><td><b>3. Home and Board</b></td><td>The two new pages</td><td>No new route or field</td><td>Small to medium, about 400</td></tr></table></div>
+<p>The three-part order is kept, with part 2 split in two so the risky half can be tried first. Part 3 needs no server change and could come second. It is left last because part 2a changes the answers it reads.</p>
+</section>
+
+<section id="decisions">
+<h2>Decisions</h2>
+<h3>Yours</h3>
+<div class="scroll"><table><tr><th>Question</th><th>Chosen</th><th>Not taken</th></tr><tr><td>Screen size</td><td>Desktop first, works on a phone</td><td>Phone first</td></tr><tr><td>Pages</td><td>Home, Builds, Board, Roadmap, Docs, Sessions, Projects</td><td>Builds as first page</td></tr><tr><td>Builds layout</td><td>List on the left, one column, test and play on top, documents right under</td><td>Documents in a right column</td></tr><tr><td>Board</td><td>Its own page; a card opens on Builds</td><td>A side panel</td></tr><tr><td>Projects on screen</td><td>All together, one filter for every page</td><td>A switcher</td></tr><tr><td>Filter</td><td>Pop-out selector with search</td><td>A row of buttons</td></tr><tr><td>Adding a project</td><td>Projects page: paste a folder, Add, no restart</td><td>Editing a file, or asking an agent</td></tr><tr><td>Unlisted folder</td><td>Small group, view only, Add button</td><td>Ignore it</td></tr><tr><td>New games</td><td>New projects, mostly Godot; a simulated one while building</td><td>Old Unity projects</td></tr></table></div>
+<h3>Proposed, please confirm</h3>
+<div class="scroll"><table><tr><th>Question</th><th>Proposed</th><th>Not taken</th><th>Why</th></tr><tr><td>Home and Board data</td><td>Built in the browser from answers the pages already get</td><td>A Home route on the server</td><td>You were worried about the API growing</td></tr><tr><td>Server shape</td><td>One copy of today's service for each project, behind the same routes</td><td>Rewrite the service to hold many</td><td>The service already keeps everything it owns inside one settings object</td></tr><tr><td>Where the list lives</td><td>A new table in the work database</td><td>A settings file</td><td>The page can change it without a restart</td></tr><tr><td>Rolling back</td><td>Add tables without raising the database version</td><td>Version 2</td><td>An older dashboard refuses to open a newer version</td></tr><tr><td>A project's commands</td><td>Its own <code>tools/review.config.json</code></td><td>Typed into the page</td><td>Same as today; Git keeps them</td></tr><tr><td>A report from a folder</td><td>The folder decides the project, then the key in the address</td><td>Trust the key only</td><td>Old copies of the dashboard's branches still say <code>shootscroll</code></td></tr><tr><td>Dashboard's own key</td><td><code>dashboard</code>, shown as "Dashboard and tools"</td><td>Keep sharing <code>shootscroll</code></td><td>Two projects cannot share a key</td></tr><tr><td>A project with no GitHub copy</td><td>The review copy is made from the folder itself</td><td>No rows until you push to GitHub</td><td>A new game starts local</td></tr><tr><td>"Looks good"</td><td>Shows where "Approved locally" shows today</td><td>Approve work that was never pulled</td><td>No new server action. It never merges.</td></tr><tr><td>Seeing project commands</td><td>Projects page lists them before you press Add</td><td>Add silently</td><td>Adding a folder means its commands can run</td></tr></table></div>
+<p>The implementer may decide alone: file and function names, CSS, spacing, and wording of errors.</p>
+</section>
+
+<section id="scope">
+<h2>Scope</h2>
+<div class="cols">
+<div class="card"><h3>In</h3><ul><li>The new layout and the Home, Board and Projects pages</li><li>Many project folders, with or without commands or Git</li><li>Each project's documents, roadmap, builds and jobs</li><li>Moving the dashboard's own history to its own project</li></ul></div>
+<div class="card"><h3>Out, for later</h3><ul><li>Non-game projects and tools at work</li><li>Other code hosts; projects where our files cannot be added</li><li>Server rewrite in Go</li><li>Phone access from away, chatting with sessions</li><li>Notes feed and pictures on Home or Board</li><li>Dragging cards, editing roadmaps in the page</li></ul></div>
+</div>
+</section>
+
+<section id="open">
+<h2>Risks and questions</h2>
+<div class="note"><b>1. A new game with no GitHub copy.</b> Today run buttons and build rows need a remote address. The proposal makes the review copy from the folder itself. This is the least proven piece. <i>Recommendation:</i> accept it; part 2a tests it first. If it fails, such a project shows documents and statuses only until it is on GitHub.</div>
+<div class="note"><b>2. "Looks good" and notes.</b> The server records approval and notes only for a published branch you pulled. Work tried in its own folder has neither. <i>Recommendation:</i> leave it so for now. Changing it needs one change to an existing action.</div>
+<div class="note"><b>3. Size.</b> Parts 1 and 3 are small. Part 2 is not, mainly because one service, one review copy and one set of commands exist today. <i>Recommendation:</i> go ahead, and build 2a before 2b.</div>
+<ul>
+<li><b>Cost of 12 projects.</b> Building the Builds answer for ShootScroll took 2.8 s, and Roadmap 1.4 s, measured on your PC. Twelve like that cannot be built on every 5 s poll. The server keeps each project's last answer and refreshes it in the background. The page can be up to about 30 s behind, except right after a button.</li>
+<li><b>Godot-shaped parts.</b> A demo slice names a Godot scene, and the named-test picker reads this game's list format. A game that is not Godot gets play and plain test buttons; the picker appears only if it prints the same format.</li>
+<li><b>Trust.</b> An added project's buttons run its commands, and its documents open on the dashboard's own address, as ShootScroll's do today. Add only your own folders.</li>
+<li><b>Two jobs at once.</b> Two projects can build at the same time and slow each other down.</li>
+<li><b>Moving history.</b> A backup is made first, and a list of what moved is saved.</li>
+</ul>
+</section>
+
+<section id="prior-art">
+<h2>Prior art</h2>
+<div class="scroll"><table><tr><th>Example</th><th>How it handles this</th><th>What we take or avoid</th></tr><tr><td><a href="https://linear.app/docs/inbox">Linear Inbox</a></td><td>A priority tab keeps attention items apart; you clear finished ones</td><td>Take: one "Needs you" list apart from the rest</td></tr><tr><td><a href="https://github.blog/changelog/2026-07-08-github-mobile-improved-filters-and-sorting-for-copilot-sessions">GitHub mobile agent list</a></td><td>Filters by active, completed, needs attention and repository</td><td>Take: a project filter that applies everywhere</td></tr><tr><td><a href="https://vibekanban.com/docs/settings/projects-repositories">Vibe Kanban</a></td><td>Commands are set for each repository. Its <a href="https://vibekanban.com/blog/shutdown">hosted parts shut down in 2026</a>; the local version kept running</td><td>Take: commands per project, all local</td></tr><tr><td><a href="https://www.conductor.build/docs/reference/settings">Conductor</a></td><td>Commands live on the PC or in a file in the project</td><td>Take: the file in the project</td></tr></table></div>
+<p>We found nothing on how others handle work reported by a project they do not know.</p>
+</section>
+
+<section id="behavior">
+<h2>How it works</h2>
+<h3>Builds page</h3>
+<p>"What you have to do" and the run buttons are one box, so Play demo slice appears once. With nothing to run, the box holds only what is needed from you. With nothing needed, there is no box and documents move up. Done is folded, and Pull and build is hidden for a change that is documents only.</p>
+<h3>Home and Board: where every item comes from</h3>
+<p>Checked against the live answers of <code>/api/review/builds</code>, <code>/api/review/roadmap</code> and <code>/api/v1/sessions</code>. <code>shown</code> is a row's status.</p>
+<div class="scroll"><table><tr><th>On screen</th><th>Comes from</th></tr><tr><td>Home, Needs you: features</td><td>Builds rows that are ready for review, awaiting approval, or have <code>shown.blocked</code>. The question is that text. The sentence "You: ..." is fixed text per stage.</td></tr><tr><td>Home, Needs you: sessions</td><td>Sessions in group needs-you: name, <code>waitingFor</code>, <code>since</code>. One card if its feature already has one.</td></tr><tr><td>Times on cards</td><td>A session's <code>since</code>, or the status time <code>shown.updated</code>. Nothing when neither exists.</td></tr><tr><td>Working now</td><td>Sessions in group working, joined to rows by feature: stage, <code>gatesPassed</code>, <code>shown.next</code></td></tr><tr><td>Next up</td><td>Roadmap features flagged <code>next_up</code>, with their epic</td></tr><tr><td>Finished lately, and its count</td><td>Rows in groups done and small change, dated by <code>main.merged</code> (a day, not a time)</td></tr><tr><td>Project summary, counts on the selector</td><td>Counted in the browser from the rows and sessions</td></tr><tr><td>Not in your projects</td><td>A list part 2b adds to the Builds answer: folder and last report time</td></tr><tr><td>Board, Planned</td><td>Roadmap features in stage planned, next up first</td></tr><tr><td>Board, Design / Building / Your review / Done</td><td>Row stage: designing, awaiting approval and approved / building / ready for review / done. Parked and dropped fold at the top.</td></tr><tr><td>Board card line</td><td><code>shown.blocked</code>, else the session on that feature, else <code>shown.next</code></td></tr></table></div>
+<p><b>Cut from Home and Board</b> because nothing above gives it: a latest-notes feed, pictures on cards, a description of what an agent is doing this minute, test counts, and the state of a session in an unlisted folder. Notes and pictures stay on the feature's timeline on Builds.</p>
+
+<h3>The filter</h3>
+<p>The browser remembers it. It applies to every page. The counts on the selector, the Home badge and alerts always cover every project, and a page says how many items the filter hides.</p>
+
+<h3>Projects</h3>
+<figure><div class="flow"><div>Paste a folder, see what was found</div><div>Add: saved in the database</div><div>Review copy made in the background</div><div>On every page, no restart</div></div>
+<figcaption>Adding. Nothing is written into the project folder.</figcaption></figure>
+<ul>
+<li><b>First start.</b> The folder given by <code>-Root</code> (ShootScroll) and the dashboard's own repo are put on the list.</li>
+<li><b>Adding</b> accepts an existing folder on this PC. It refuses a network share, a folder inside a review copy, and one already listed. The key comes from its settings file, else from the folder name.</li>
+<li><b>Hiding</b> removes it from every page. History and files stay. Adding it again brings it back.</li>
+<li><b>Suggestions</b> are Git folders next to listed ones that are not listed.</li>
+<li><b>Unlisted folder.</b> A report with an unknown key is still refused, so the command keeps it in its outbox. The server now also remembers the folder. After Add, the waiting reports are stored. A folder with no settings file sends no reports, so it appears only as a suggestion.</li>
+<li><b>Commands and review copy.</b> Each project has its own. The copy is <code>reviewHome</code> from its settings, else <code>../&lt;folder name&gt;-review</code>. Today's default is ShootScroll's folder for everyone, which must change.</li>
+<li><b>No commands:</b> documents, roadmap and statuses; no run buttons. <b>Godot is needed</b> only for a command that uses it.</li>
+<li><b>No Git:</b> rows come from the status files in its <code>docs/features</code>. No review copy, no run buttons, no GitHub words.</li>
+<li><b>No GitHub copy:</b> the review copy is made from the folder (question 1). A repo with no commit yet says so and shows its documents.</li>
+<li><b>Same feature name</b> in two projects is fine. Everything is keyed by project and name: rows, page links, seen alerts, saved state.</li>
+<li><b>Jobs.</b> One at a time in each project, so two projects can run at once.</li>
+<li><b>A broken project</b> (folder gone, bad settings, Git error) shows one line with the reason. The others are unaffected.</li>
+<li><b>Documents.</b> <code>/projects/&lt;key&gt;/docs/...</code> serves only that folder's <code>docs/</code> and <code>README.md</code>, with the same checks as <code>/dashboard/</code>: no dot names, no <code>..</code>, no backslash or colon, and the real file must be inside the folder. Pictures outside <code>docs/</code> will not load.</li>
+<li><b>Docs list</b> is built by the server when asked, so a new file or project appears on reload.</li>
+<li><b>Old game branches</b> keep their old copies of the commands. They send to <code>POST /api/v1/projects/shootscroll/reports</code> with the shared token, which stays as it is.</li>
+</ul>
+
+<h3>Moving the dashboard's own history</h3>
+<p>Today the dashboard's settings name it <code>shootscroll</code>, so its work is stored as ShootScroll's. A read-only check of your database found <b>43 features, 4 epics and about 81 updates</b> that belong to the dashboard.</p>
+<ol>
+<li>The settings file changes to key <code>dashboard</code>.</li>
+<li>At start, the server copies the database to <code>backups/before-split.db</code>, once. The daily clean-up does not delete this name.</li>
+<li>In one step it moves the features that are on the dashboard's roadmap or in its <code>docs/features</code>, and not on the game's roadmap, with their epics, updates and folders. It writes the list to <code>backups/split-list.txt</code>.</li>
+<li>Running it again moves nothing. If both projects hold the same name, the updates are merged into the dashboard's.</li>
+<li><b>Going back:</b> stop the server, rename <code>work.db</code>, copy <code>before-split.db</code> in its place, undo the settings change, start. Notes added after the split are lost.</li>
+</ol>
+<p>Once it is a project of its own, the dashboard's roadmap and records are no longer mixed into other projects.</p>
+
+<h3>Starting values</h3>
+<div class="scroll"><table><tr><th>Value</th><th>Start <span class="tag you">Proposed</span></th><th>What changing it does</th></tr><tr><td>Needs you</td><td>Ready for review, awaiting approval, blocked, or a waiting session</td><td>What the counts and Home show</td></tr><tr><td>Finished lately</td><td>8 items</td><td>Length of the list</td></tr><tr><td>Next up on Home</td><td>1 per project</td><td>Length of the list</td></tr><tr><td>Page refresh</td><td>Every 5 s shown, 30 s hidden, as today</td><td>How fresh the page is</td></tr><tr><td>Server rebuild per project</td><td>Every 10 s while a page is open, else every 60 s</td><td>Freshness against PC load</td></tr><tr><td>GitHub check</td><td>Every 180 s per project, one after another, as today</td><td>How soon new branches show</td></tr><tr><td>Unlisted folder remembered</td><td>30 days since its last report</td><td>How long it stays offered</td></tr><tr><td>Selector order</td><td>Needs you first, then name</td><td>How fast you find a project</td></tr><tr><td>Roadmap column</td><td>At least 340 wide</td><td>Projects per row</td></tr><tr><td>Start page</td><td>Home</td><td>Which page the dashboard opens on</td></tr></table></div>
+</section>
+
+<section id="api">
+<h2>API changes</h2>
+<p>This is the whole list. Parts 1 and 3 need none.</p>
+<div class="scroll"><table><tr><th>#</th><th>Change</th><th>Part</th></tr><tr><td>New 1</td><td><code>GET /api/review/projects</code>: listed and hidden projects, what was found in each, its commands, and suggested folders. Also <code>?folder=</code> to look at a folder before adding.</td><td>2a (suggestions 2b)</td></tr><tr><td>New 2</td><td><code>POST /api/review/projects</code>: <code>{"folder"}</code> adds; <code>{"key","hidden"}</code> hides or shows</td><td>2a</td></tr><tr><td>New 3</td><td><code>GET /api/review/docs</code>: the documents list, replacing the file the start script writes</td><td>2b</td></tr><tr><td>Changed 4</td><td><code>builds</code> and <code>roadmap</code> answer for all listed projects. Rows and epics carry <code>key</code>. Job, clone state and errors move into a <code>projects</code> list. <code>unlisted</code> is added.</td><td>2a, unlisted 2b</td></tr><tr><td>Changed 5</td><td>Feature details and actions under <code>/api/review/</code> take <code>?project=&lt;key&gt;</code>. Without it, the first project, as today.</td><td>2a</td></tr><tr><td>Changed 6</td><td>File addresses get <code>/projects/&lt;key&gt;/</code> in front, so links inside pages keep working</td><td>2a, docs 2b</td></tr><tr><td>Changed 7</td><td>Report route: the folder decides the project; an unknown one is remembered</td><td>2a, unlisted 2b</td></tr><tr><td>Changed 8</td><td><code>GET /api/v1/sessions</code>: each session gets <code>project</code>, from its working folder</td><td>2b</td></tr></table></div>
+</section>
+
+<section id="implementation">
+<h2>Implementation</h2>
+<h3>Today</h3>
+<p>Checked against commit <code>4cf1c8c</code>; the mockup commits changed no code.</p>
+<ul>
+<li><code>make_server</code> (<code>tools/docs_server.py:178</code>) builds one <code>ReviewService</code> from <code>--root</code>. <code>OWN_FILES</code> (line 29) lists the page files taken from this repo, and <code>own_document</code> (line 33) is the path check for <code>/dashboard/</code>.</li>
+<li><code>ReviewService</code> (<code>tools/review/service.py</code>) owns its Git, local scan, state, job runner and games. It also makes its own token, <code>Work</code> (<code>open_work</code>, line 70) and <code>Sessions</code> (<code>open_sessions</code>, line 80). Those last three must be shared.</li>
+<li><code>builds()</code> (line 232) gives rows only when the review clone exists. <code>_godot()</code> (line 536) is required before any run. <code>mark()</code> (line 894) needs a pulled branch.</li>
+<li><code>Config</code> (<code>tools/review/config.py</code>) defaults <code>reviewHome</code> to <code>../ShootScroll-review</code>. <code>remote_url()</code> (line 88) is empty without <code>origin</code> or <code>remoteUrl</code>.</li>
+<li>The database already keeps features per project (<code>UNIQUE(project_id, slug)</code>). <code>Store._open</code> refuses a newer version; <code>report()</code> raises <code>NoProject</code> for an unknown key and <code>collect()</code> keeps such reports waiting.</li>
+<li><code>Sessions._features</code> (<code>tools/work/sessions.py:145</code>) looks up one project. <code>agents.session</code> drops the <code>cwd</code> that Claude's list gives.</li>
+<li><code>docs-server.ps1</code> <code>Write-DocsIndex</code> (line 57) makes the documents list only at start.</li>
+<li><code>features.py</code> mixes the dashboard's roadmap and records into the project (<code>with_own_roadmap</code>, <code>dashboard_records</code>), and <code>local.py</code> shows other repos on the same page (<code>_add_others</code>).</li>
+</ul>
+<h3>Changes</h3>
+<figure><div class="layers">
+<div><span class="new">Pages: Home, Builds, Board, Roadmap, Docs, Sessions, Projects, selector</span></div>
+<div><span class="new">Routes: pick the project, merge lists</span><span class="new">Projects registry: one service each, cached answers, one poller</span></div>
+<div><span>ReviewService, per project</span><span>Shared: token, sessions, database</span></div>
+<div><span>Project folders and their review copies</span><span class="new">work.db: two new tables</span></div>
+</div><figcaption>Highlighted parts are new or changed.</figcaption></figure>
+<div class="scroll"><table><tr><th>File</th><th>Change</th></tr><tr><td><code>tools/review/projects.py</code> (new)</td><td>Registry: list, add, hide, suggest, one <code>ReviewService</code> per project, merged and cached answers, one broken project caught</td></tr><tr><td><code>tools/docs_server.py</code></td><td>Build the registry; strip <code>/projects/&lt;key&gt;/</code> and serve documents with the <code>own_document</code> checks; add new page files to <code>OWN_FILES</code></td></tr><tr><td><code>tools/review/api.py</code></td><td>Choose the service by <code>?project=</code> or path; the new routes, with the same token and origin checks as other actions</td></tr><tr><td><code>tools/review/service.py</code></td><td>Take the shared token, work and sessions; call <code>_godot()</code> only when a command uses it; no run actions without commands</td></tr><tr><td><code>tools/review/config.py</code>, <code>gitops.py</code></td><td>Default <code>reviewHome</code> per folder; clone from the folder when there is no remote</td></tr><tr><td><code>tools/review/features.py</code>, <code>local.py</code></td><td>Rows for a folder without Git; leave out folders that belong to another listed project; stop mixing in the dashboard's records when it is listed</td></tr><tr><td><code>tools/work/store.py</code>, <code>schema.sql</code></td><td>Tables for project folders and unlisted folders, made if missing, version stays 1; find a project by folder; the split</td></tr><tr><td><code>tools/work/sessions.py</code>, <code>agents.py</code></td><td>Keep <code>cwd</code>; features across projects; <code>project</code> on each session</td></tr><tr><td><code>tools/review/manifest.py</code></td><td>Demo room may be free text when the command does not use Godot</td></tr><tr><td><code>docs/index.html</code>, <code>docs/review/*.js</code>, <code>builds.css</code></td><td>Layout and top menu; keys by project and name, including the seen-alerts store; new <code>home.js</code>, <code>board.js</code>, <code>projects.js</code></td></tr><tr><td><code>tools/review/pages.py</code></td><td>Menu entries for the new pages</td></tr><tr><td><code>tools/docs-server.ps1</code>, <code>tools/review.config.json</code></td><td>Drop the documents list; key <code>dashboard</code></td></tr><tr><td><code>docs/dashboard.md</code>, <code>README.md</code>, the builds dashboard epic</td><td>How to add projects, and going back</td></tr></table></div>
+<h3>Order of work</h3>
+<ol>
+<li><b>Part 1:</b> menu and width, then the Builds column. Move Done to folded.</li>
+<li><b>Part 2a:</b> first prove a review copy from a folder with no remote. Then shared pieces out of <code>ReviewService</code>, the registry, the tables, routes, Projects page, reports by folder, and the split, last.</li>
+<li><b>Part 2b:</b> documents route and addresses, selector, unlisted and suggestions, sessions.</li>
+<li><b>Part 3:</b> Home, then Board. Home becomes the start page.</li>
+</ol>
+<h3>Tests</h3>
+<p><code>tools/review/tests/test_projects.py</code> (new), on throwaway folders, never the real database:</p>
+<ul>
+<li><b>End-to-end check</b> <code>test_two_games_from_add_to_run</code>: starts the server on one game; adds a second through the POST route; sends a report from it with <code>report.py</code>; reads builds and sees both with keys; runs tests in both at once; opens a document from each; is refused a path outside <code>docs</code>; hides one and sees it gone.</li>
+<li><code>test_no_commands</code>, <code>test_no_git</code>, <code>test_no_remote</code>, <code>test_no_commits</code></li>
+<li><code>test_same_feature_name</code>, <code>test_broken_project</code>, <code>test_unlisted_report_waits_then_lands</code></li>
+<li><code>test_old_command_copy_reports</code>, <code>test_report_from_dashboard_folder_with_old_key</code></li>
+<li><code>test_split_backup_twice_and_back</code>, <code>test_add_refuses_bad_folders</code>, <code>test_cached_answer_with_12_projects</code></li>
+</ul>
+<p>Update <code>test_review.py</code>, <code>test_work.py</code> and <code>test_sessions.py</code> where answer shapes change. The project has no browser test runner, and this design does not add one: the building agent checks pages in a browser against the demo, with steps written in <code>docs/dashboard.md</code>.</p>
+</section>
+
+<section id="demo">
+<h2>Demo slice</h2>
+<pre><code>python tools/review/tests/projects_demo.py</code></pre>
+<p>Starts a trial dashboard on a free port, never 8000, with its own temporary database, and prints the address. It makes the folders it needs and removes them when you press Enter. Your database, folders and real sessions are not read or changed.</p>
+<div class="scroll"><table><tr><th>Simulated project</th><th>What it shows</th></tr><tr><td>Sample Game</td><td>Git, no GitHub copy. Features ready for review, blocked and building. Play and test buttons run a stand-in.</td></tr><tr><td>Tiny Farm (sample)</td><td>A small made-up game with documents and a roadmap, waiting in the next folder to be added by you</td></tr><tr><td>Moon Diner (sample)</td><td>No Git and no commands: documents and statuses only</td></tr><tr><td>jam-test</td><td>Reports without being listed, so it shows with an Add button</td></tr></table></div>
+<p>Try: open Home, add Tiny Farm on Projects, filter to it, open a blocked item from Board, play the ready feature. Part 1 is checked with today's <code>page_demo.py</code>; the new demo arrives with part 2a.</p>
+</section>
+
+<section id="criteria">
+<h2>Acceptance criteria</h2>
+<p>Test rows marked "browser" are run by the agent in a browser on the demo.</p>
+<div class="scroll"><table><tr><th>ID</th><th>What must be true</th><th>By</th><th>How</th></tr><tr><td><span class="id">AC-01</span></td><td>On a ready feature, the action box is first and documents are next, with one Play demo button</td><td><span class="tag test">Test</span></td><td>browser, <code>page_demo.py</code></td></tr><tr><td><span class="id">AC-02</span></td><td>A designing feature has no run buttons; a documents-only one has no Pull and build</td><td><span class="tag test">Test</span></td><td>browser</td></tr><tr><td><span class="id">AC-03</span></td><td>Seven pages and the selector fit one row at 1600 wide, and nothing scrolls sideways at 390</td><td><span class="tag test">Test</span></td><td>browser, measure widths</td></tr><tr><td><span class="id">AC-04</span></td><td>A pasted folder appears on Builds and Roadmap without a restart, and its folder is unchanged</td><td><span class="tag test">Test</span></td><td><code>test_two_games_from_add_to_run</code></td></tr><tr><td><span class="id">AC-05</span></td><td>Projects without commands, Git or a remote show what this page says they show</td><td><span class="tag test">Test</span></td><td><code>test_no_commands</code>, <code>_no_git</code>, <code>_no_remote</code></td></tr><tr><td><span class="id">AC-06</span></td><td>The same feature name in two projects stays two rows</td><td><span class="tag test">Test</span></td><td><code>test_same_feature_name</code></td></tr><tr><td><span class="id">AC-07</span></td><td>Two projects run jobs at the same time</td><td><span class="tag test">Test</span></td><td>end-to-end check</td></tr><tr><td><span class="id">AC-08</span></td><td>A broken project shows its reason and the others still load</td><td><span class="tag test">Test</span></td><td><code>test_broken_project</code></td></tr><tr><td><span class="id">AC-09</span></td><td>No address reads a file outside a project's docs or README</td><td><span class="tag test">Test</span></td><td>end-to-end check</td></tr><tr><td><span class="id">AC-10</span></td><td>Old command copies still report</td><td><span class="tag test">Test</span></td><td><code>test_old_command_copy_reports</code></td></tr><tr><td><span class="id">AC-11</span></td><td>The split backs up, runs twice safely and can be undone</td><td><span class="tag test">Test</span></td><td><code>test_split_backup_twice_and_back</code></td></tr><tr><td><span class="id">AC-12</span></td><td>An unlisted folder shows with Add, and its waiting reports land after</td><td><span class="tag test">Test</span></td><td><code>test_unlisted_report_waits_then_lands</code></td></tr><tr><td><span class="id">AC-13</span></td><td>With 12 projects, the builds answer comes back in under 1 s <span class="tag you">Proposed</span></td><td><span class="tag test">Test</span></td><td><code>test_cached_answer_with_12_projects</code></td></tr><tr><td><span class="id">AC-14</span></td><td>Selector: search, All, None, Only this one; the choice stays after a reload, applies to every page, and a page says what it hides</td><td><span class="tag test">Test</span></td><td>browser</td></tr><tr><td><span class="id">AC-15</span></td><td>Every Home and Board item matches the source table, and a click opens it on Builds</td><td><span class="tag test">Test</span></td><td>browser</td></tr><tr><td><span class="id">AC-16</span></td><td>Within a few seconds of opening Home you know what needs you</td><td><span class="tag you">You</span></td><td>Open Home on your real projects</td></tr><tr><td><span class="id">AC-17</span></td><td>Builds and Board are easy to read on your desktop screen</td><td><span class="tag you">You</span></td><td>Look through a few features</td></tr></table></div>
+</section>
+
+</main>
+</div>
+</body>
+</html>
