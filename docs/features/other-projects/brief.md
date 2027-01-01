@@ -75,3 +75,14 @@ In Duncan's words: "For the builds page I prefer the documents inline like B + 1
 - A project with no GitHub copy gets no review copy. Its own repo is only read, and ready work is tried from the feature's folder: Play and tests, no notes, "Looks good" or pulled copy. Running builds in that folder, as "Already on this PC" does today.
 - A listed folder with no settings file reports by looking itself up in a list the dashboard writes in its work folder. Nothing is written into the project.
 - A planned feature opens on Builds from the roadmap answer the page already has.
+
+## Duncan's answers on the design, 2027-01-01
+
+In Duncan's words: "games will always have a git repo but may not always be on GitHub. The dashboard should still work without a remote." "2 is ok but we should work to test out dashboard/config as a separate project soon after completion." "3 that seems fine."
+
+- **No remote is a normal case.** A game without GitHub gets everything that has a meaning without a remote: documents, statuses, play, tests, playtest notes and "Looks good". Only pulling, pushing and cleaning up remote branches are absent. This replaces the earlier limit.
+- **Every project has a Git repo.** A folder without Git is refused on Add, with the reason. Support for folders without Git is dropped.
+- **The dashboard as its own project** comes soon after this feature: `dashboard-project` on the roadmap, right after this one.
+- **Up to 5 minutes behind for quiet projects** is accepted.
+
+How, set by the agent: notes are added to `docs/features/<slug>/playtest-notes.md` in the feature's own folder, where agents already look for feedback. The dashboard runs no Git command there; the agent commits the file with its next work. "Looks good" is saved by the dashboard with the version it was given for.
