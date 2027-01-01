@@ -1,15 +1,20 @@
 {
   "schema": 1,
   "slug": "other-projects",
-  "stage": "designing",
+  "stage": "awaiting-approval",
   "gatesPassed": 0,
-  "next": "Write the design from the brief",
+  "next": "Duncan reviews the design and approves it or asks for changes",
   "session": "Infra",
-  "updated": "2027-01-01T21:15:49Z",
+  "updated": "2027-01-01T21:35:53Z",
   "history": [
     {
       "stage": "designing",
       "at": "2027-01-01T20:13:34Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "awaiting-approval",
+      "at": "2027-01-01T21:35:53Z",
       "session": "Infra"
     }
   ]
