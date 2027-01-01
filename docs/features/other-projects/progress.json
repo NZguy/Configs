@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "slug": "other-projects",
+  "stage": "designing",
+  "gatesPassed": 0,
+  "next": "Research similar tools, then agree the scope with Duncan",
+  "session": "Infra",
+  "updated": "2027-01-01T20:13:34Z",
+  "history": [
+    {
+      "stage": "designing",
+      "at": "2027-01-01T20:13:34Z",
+      "session": "Infra"
+    }
+  ]
+}
