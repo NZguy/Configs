@@ -24,11 +24,11 @@ Working record for agents. Branch `feature/other-projects`. Session "Infra". The
 - Two parts, each useful alone: (1) the new layout on today's data, (2) several projects.
 - The project list is kept in the work database on this PC. A project's commands stay in its own `tools/review.config.json`. A project without one is tracked, with its documents and statuses, and has no run buttons.
 - Commands are plain commands. Godot is one project's setting, and a project without it can still run.
-- Configs becomes a project of its own, "Dashboard and tools". Its work so far is stored as ShootScroll's and moves over, with a backup first.
+- ~~Configs becomes a project of its own.~~ Put off; see "Changed after the design review".
 - The same feature name can be used in two projects.
 - Removing a project from the list only hides it. Nothing is deleted, in the folder or the database.
 - The filter is remembered by the browser. Alerts and the "needs you" count always cover every project, and say when the filter hides some.
-- The Projects page suggests Git folders beside the ones already listed.
+- ~~The Projects page suggests Git folders beside the ones already listed.~~ Put off; see below.
 
 ## Later, not in this feature
 
@@ -67,3 +67,11 @@ In Duncan's words: "For the builds page I prefer the documents inline like B + 1
 - Roadmap: a column for each shown project, and further ones wrap to the next row.
 - Board: view only, no dragging. Dragging stays with the Kanban item on the roadmap.
 - "Looks good" records Duncan's approval on the dashboard. It never merges. Duncan saw it drawn and did not object, but did not answer on it.
+
+## Changed after the design review (2027-01-01), set by the agent and not by Duncan
+
+- The dashboard's own work stays stored under ShootScroll's key and shows marked "Configs". Duncan saw it as a separate project, "Dashboard and tools", in the pictures. Moving it does not hold: the next read-in writes the old local copies of its status files back under ShootScroll.
+- No suggested neighbour folders. Pasting a folder, and Add on an unlisted folder, stay.
+- A project with no GitHub copy gets no review copy. Its own repo is only read, and ready work is tried from the feature's folder: Play and tests, no notes, "Looks good" or pulled copy. Running builds in that folder, as "Already on this PC" does today.
+- A listed folder with no settings file reports by looking itself up in a list the dashboard writes in its work folder. Nothing is written into the project.
+- A planned feature opens on Builds from the roadmap answer the page already has.
