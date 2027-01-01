@@ -62,7 +62,7 @@ In Duncan's words: "For the builds page I prefer the documents inline like B + 1
 
 - **Home and Board add nothing to the server's API.** They are drawn in the browser from the answers Builds, Roadmap and Sessions already get. Whatever needs a new answer is left out, such as a feed of the latest notes or pictures on cards.
 - Home is the page that opens first.
-- On Builds, "what you have to do" and the test and play buttons are one block at the top, so Play demo is there once. With nothing to run yet, the block holds only what is needed from Duncan, or is absent, and documents move up. Order otherwise: documents, timeline, Git details folded.
+- On Builds, "Next step" and the test and play buttons are one block at the top, so Play demo is there once. With nothing to run yet, the block holds only what is needed from Duncan, or is absent, and documents move up. Order otherwise: documents, timeline, Git details folded.
 - The selector is one button, such as "All projects" or "3 of 12 projects". It opens a searchable list with a tick for each project, its needs-you count, All, None and Only this one.
 - Roadmap: a column for each shown project, and further ones wrap to the next row.
 - Board: view only, no dragging. Dragging stays with the Kanban item on the roadmap.
@@ -86,3 +86,10 @@ In Duncan's words: "games will always have a git repo but may not always be on G
 - **Up to 5 minutes behind for quiet projects** is accepted.
 
 How, set by the agent: notes are added to `docs/features/<slug>/playtest-notes.md` in the feature's own folder, where agents already look for feedback. The dashboard runs no Git command there; the agent commits the file with its next work. "Looks good" is saved by the dashboard with the version it was given for.
+
+## Duncan's comments in Plannotator, 2027-01-01
+
+- On Builds: "Can we change 'what you have to do' to 'next step'"
+- On Home: "Don't need the highlight around the needs you items, maybe just a small badge at most but since they are in their own section it doesn't seem needed."
+
+Done: the box is called "Next step", and cards under "Needs you" have no coloured border, on Home and, set by the agent for the same reason, in the Builds list. The Board keeps it, because there the cards are mixed. The small status label stays, because it says what kind of attention is needed.
