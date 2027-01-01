@@ -1,6 +1,6 @@
 # Brief: several game projects, and an easier dashboard to monitor
 
-Working record for agents. Branch `feature/other-projects`. Session "Infra". Interview still open: see the end.
+Working record for agents. Branch `feature/other-projects`. Session "Infra". The interview is done. The design comes next.
 
 ## Goals, in Duncan's words (2027-01-01)
 
@@ -45,6 +45,25 @@ See "Page problems found" in [the epic](../../epics/builds-dashboard.md#any-proj
 - [Vibe Kanban](https://vibekanban.com/docs/settings/projects-repositories): commands are set for each repository. Its hosted parts [shut down in 2026](https://vibekanban.com/blog/shutdown), and local work kept running.
 - Not found: how any of them treats work from an unknown project, and user complaints with a link.
 
-## Still to decide with Duncan
+## Layout, decided by Duncan on 2027-01-01 from the desktop mockups
 
-The layout of the first screen and of a feature's page, from the mockup board.
+In Duncan's words: "For the builds page I prefer the documents inline like B + 1 but I want test and play buttons to be highest if the build is ready with docs right under." "I like the home page as a new page and also want the board page as a new page to see tasks all together. Clicking on items in board should open them on the builds page." "I also like the projects and roadmap designs." "I'm a little worried about home page increasing the scope of our servers API too much so we should be careful there." "we may need a pop out selector design for the filter since I plan to manage many projects here."
+
+| Topic | Decision | Not taken |
+| --- | --- | --- |
+| Desktop first | Reviewed and designed for desktop. It still has to work at phone size | Phone-first |
+| Pages | Home, Builds, Board, Roadmap, Docs, Sessions, Projects | Builds as the first page |
+| Builds | B + 1: the list on the left, the feature in one column. Test and play on top when the build is ready, documents right under | Documents in a right-hand column |
+| Board | A page of its own, a column for each stage. An item opens on Builds | A side panel on the board |
+| Projects, Roadmap | As drawn | |
+| Filter | A pop-out selector that works for many projects | A row of project buttons |
+
+## Rules that follow, set by the agent
+
+- **Home and Board add nothing to the server's API.** They are drawn in the browser from the answers Builds, Roadmap and Sessions already get. Whatever needs a new answer is left out, such as a feed of the latest notes or pictures on cards.
+- Home is the page that opens first.
+- On Builds, "what you have to do" and the test and play buttons are one block at the top, so Play demo is there once. With nothing to run yet, the block holds only what is needed from Duncan, or is absent, and documents move up. Order otherwise: documents, timeline, Git details folded.
+- The selector is one button, such as "All projects" or "3 of 12 projects". It opens a searchable list with a tick for each project, its needs-you count, All, None and Only this one.
+- Roadmap: a column for each shown project, and further ones wrap to the next row.
+- Board: view only, no dragging. Dragging stays with the Kanban item on the roadmap.
+- "Looks good" records Duncan's approval on the dashboard. It never merges. Duncan saw it drawn and did not object, but did not answer on it.
