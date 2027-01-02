@@ -42,7 +42,8 @@ def _repo(folder):
     """(the repo's shared git folder, where the folder is inside its worktree), or None. Every worktree names the same one."""
     try:
         done = subprocess.run(["git", "rev-parse", "--git-common-dir", "--show-prefix"], cwd=folder, capture_output=True,
-                              text=True, encoding="utf-8", timeout=10, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+                              stdin=subprocess.DEVNULL, text=True, encoding="utf-8", timeout=10,
+                              env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
     except (OSError, subprocess.TimeoutExpired):
         return None
     lines = done.stdout.splitlines()
@@ -117,7 +118,7 @@ def git(root, *args):
     if not os.path.exists(os.path.join(root, ".git")):
         return None
     try:
-        done = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, timeout=10,
+        done = subprocess.run(["git", *args], cwd=root, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10,
                               env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
     except (OSError, subprocess.TimeoutExpired):
         return None
