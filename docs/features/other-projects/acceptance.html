@@ -56,7 +56,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <header>
   <span class="tag">Accepted: not yet</span>
   <h1>Several projects in the dashboard: acceptance</h1>
-  <p class="lead">Part 1 of 4, the new layout and top menu on today's data, is built. Parts 2a, 2b and 3 are not started. <a href="design.html">Design</a></p>
+  <p class="lead">Part 1 of 4 (the new layout and top menu) and part 2a (several projects) are built. Parts 2b and 3 are not started. <a href="design.html">Design</a></p>
 </header>
 
 <section id="status">
@@ -64,25 +64,25 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <div class="scroll"><table>
 <tr><th>Gate</th><th>State</th><th>Evidence</th></tr>
 <tr><td>1. Ready</td><td><span class="tag done">Passed</span></td><td>Design approved; criteria mapped below</td></tr>
-<tr><td>2. Built</td><td><span class="tag todo">Not yet</span></td><td>Part 1 only</td></tr>
+<tr><td>2. Built</td><td><span class="tag todo">Not yet</span></td><td>Parts 1 and 2a</td></tr>
 <tr><td>3. Proven</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 <tr><td>4. Reviewed</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 <tr><td>5. Documented</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 <tr><td>6. Accepted</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 </table></div>
 <div class="cols">
-  <div class="card"><h3>Done</h3><ul><li>API contract test, recorded before any change</li><li>Part 1: top menu, wider page, Builds layout, docs/dashboard.md</li></ul></div>
-  <div class="card"><h3>Remaining</h3><ul><li>Part 2a: several projects</li><li>Part 2b: selector, documents, unlisted folders, sessions</li><li>Part 3: Home and Board</li><li>Onboarding guide docs/add-a-project.md</li><li>Demo slice projects_demo.py, review and overall gates</li></ul></div>
+  <div class="card"><h3>Done</h3><ul><li>API contract test, recorded before any change</li><li>Part 1: top menu, wider page, Builds layout</li><li>Part 2a: the Projects page, Builds and Roadmap for several projects, work with no GitHub copy, notes and Looks good, report commands, demo</li><li><a href="../../add-a-project.md">How to add a project</a> and docs/dashboard.md</li></ul></div>
+  <div class="card"><h3>Remaining</h3><ul><li>Part 2b: selector, documents, unlisted folders, sessions</li><li>Part 3: Home and Board</li><li>Independent review and the overall gates</li></ul></div>
 </div>
 </section>
 
 <section id="try">
 <h2>Try it</h2>
-<p>Part 1 has no new integration test of its own. The server's tests:</p>
+<p>The server's tests:</p>
 <pre><code>python -m unittest discover -s tools/review/tests -t tools</code></pre>
-<p>Demo, from the repo root. It makes a throwaway project and prints the address:</p>
-<pre><code>python tools/review/tests/page_demo.py</code></pre>
-<p>Steps to check are under Page check in <a href="../../dashboard.md">docs/dashboard.md</a>.</p>
+<p>Demo of several projects, from the repo root. It uses made-up folders and its own database, prints the address and removes everything when you press Enter:</p>
+<pre><code>python tools/review/tests/projects_demo.py</code></pre>
+<p>Steps to check are under Several projects demo in <a href="../../dashboard.md">docs/dashboard.md</a>.</p>
 </section>
 
 <section id="decisions">
@@ -94,6 +94,13 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td>Embedded acceptance page</td><td>Kept, closed, under Documents</td><td>Dropped as in the picture</td><td>Nothing Builds had is lost</td><td>Small</td></tr>
 <tr><td>Finished lately on the Builds list (in the picture)</td><td>Left out; Done is folded</td><td>A short list above Done</td><td>Not in part 1's list; comes naturally with Home</td><td>Small</td></tr>
 <tr><td>Menu on document pages</td><td>Only the order of its names changed</td><td>Show it across the top there too</td><td>The design limits the server change to menu names</td><td>Small</td></tr>
+<tr><td>Where notes and Looks good code lives</td><td>New modules folder_notes.py and errors.py</td><td>All of it in service.py, as the design said</td><td>service.py was already very large</td><td>Small</td></tr>
+<tr><td>A project that is a subfolder of a repo</td><td>Runs from the folder, with no review copy, even with a GitHub copy</td><td>A review copy of the whole repo</td><td>A copy would not match the subfolder</td><td>Medium</td></tr>
+<tr><td>Review folder of Shoot n Scroll</td><td>Stays ../ShootScroll-review</td><td>Named after the folder, like the others</td><td>The folder that exists keeps working</td><td>Small</td></tr>
+<tr><td>A project that is not the first with no roadmap</td><td>No message</td><td>The same red message as today</td><td>A roadmap is optional</td><td>Small</td></tr>
+<tr><td>Sessions, session marks, plan and record links, epic records</td><td>First project only for now</td><td>All projects now</td><td>They belong to part 2b</td><td>Part 2b</td></tr>
+<tr><td>Notes in a folder on its main branch</td><td>Refused</td><td>Written anyway</td><td>Main is the record of finished work</td><td>Small</td></tr>
+<tr><td>A project with no name in its settings</td><td>Called after its folder, the first one too</td><td>"this project", as before</td><td>Several projects need different names</td><td>Small</td></tr>
 </table></div>
 </section>
 
@@ -104,23 +111,23 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td class="id">AC-01</td><td>On a ready feature, the action box is first and documents are next, with one Play demo button</td><td>1: builds.js layout</td><td>page_demo.py in a browser: open a ready feature; box, then Documents; one Play demo slice shown</td><td><span class="tag done">Seen on today's data</span></td></tr>
 <tr><td class="id">AC-02</td><td>A designing feature has no run buttons; a documents-only one has no Pull and build; a published ready one that is not pulled offers Pull and build; with a usable folder, Play runs there</td><td>1: builds.js publishedControls</td><td>Browser: open each kind and list the buttons shown</td><td><span class="tag done">Seen on today's data</span></td></tr>
 <tr><td class="id">AC-03</td><td>Seven pages and the selector fit one row at 1600 wide, and nothing scrolls sideways at 390</td><td>1 (menu, four pages), 2b, 3</td><td>Browser: measure menu rows and page width</td><td><span class="tag todo">Four pages: one row, no sideways scroll</span></td></tr>
-<tr><td class="id">AC-04</td><td>A pasted folder appears on Builds and Roadmap without a restart, and its folder is unchanged</td><td>2a: projects.py</td><td>test_two_games_from_add_to_run</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-05</td><td>A project with no GitHub copy, on main or master, plays and tests ready work, refuses the off actions, and no Git command changes it</td><td>2a: FolderGit, service.py</td><td>test_no_remote</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-06</td><td>Without a pulled copy, Send notes adds the note to the file in the feature's folder, changes no Git state, and leaves test results current</td><td>2a: service.py</td><td>test_notes_from_folder</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-07</td><td>"Looks good" holds after a note and its commit, ends when other work changes, and never merges</td><td>2a: service.py</td><td>test_looks_good_version, browser</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-08</td><td>Projects without commands or commits show what the design says they show</td><td>2a</td><td>test_no_commands, test_no_commits</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-09</td><td>A listed folder with no settings file gets notes, blocks and a timeline from its commands, from any worktree, or as a subfolder of a repo</td><td>2a: client.py</td><td>test_report_without_settings_file</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-10</td><td>The same feature name in two projects stays two rows</td><td>2a</td><td>test_same_feature_name</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-11</td><td>Two projects run jobs at the same time</td><td>2a</td><td>end-to-end check test_two_games_from_add_to_run</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-12</td><td>A broken project shows its reason and the others still load</td><td>2a: projects.py</td><td>test_broken_project</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-13</td><td>No address reads a file outside a project's docs or README</td><td>2a, 2b: docs_server.py</td><td>end-to-end check</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-14</td><td>Old command copies still report</td><td>2a</td><td>test_old_command_copy_reports</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-15</td><td>Add refuses what the design lists, a folder without Git included, and a POST without the token or from another origin</td><td>2a</td><td>test_add_refuses</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-16</td><td>A removed project leaves every page; adding it again brings its history back</td><td>2a</td><td>test_hide_and_add_again</td><td><span class="tag todo">Not run</span></td></tr>
+<tr><td class="id">AC-04</td><td>A pasted folder appears on Builds and Roadmap without a restart, and its folder is unchanged</td><td>2a: projects.py</td><td>test_two_games_from_add_to_run</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-05</td><td>A project with no GitHub copy, on main or master, plays and tests ready work, refuses the off actions, and no Git command changes it</td><td>2a: FolderGit, service.py</td><td>test_no_remote</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-06</td><td>Without a pulled copy, Send notes adds the note to the file in the feature's folder, changes no Git state, and leaves test results current</td><td>2a: service.py</td><td>test_notes_from_folder</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-07</td><td>"Looks good" holds after a note and its commit, ends when other work changes, and never merges</td><td>2a: service.py</td><td>test_looks_good_version, browser</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-08</td><td>Projects without commands or commits show what the design says they show</td><td>2a</td><td>test_no_commands, test_no_commits</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-09</td><td>A listed folder with no settings file gets notes, blocks and a timeline from its commands, from any worktree, or as a subfolder of a repo</td><td>2a: client.py</td><td>test_report_without_settings_file</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-10</td><td>The same feature name in two projects stays two rows</td><td>2a</td><td>test_same_feature_name</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-11</td><td>Two projects run jobs at the same time</td><td>2a</td><td>end-to-end check test_two_games_from_add_to_run</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-12</td><td>A broken project shows its reason and the others still load</td><td>2a: projects.py</td><td>test_a_broken_project_shows_why_and_the_others_still_load</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-13</td><td>No address reads a file outside a project's docs or README</td><td>2a, 2b: docs_server.py</td><td>test_files_stay_inside_the_feature</td><td><span class="tag done">Passed for project files; documents are 2b</span></td></tr>
+<tr><td class="id">AC-14</td><td>Old command copies still report</td><td>2a</td><td>test_old_command_copy_reports</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-15</td><td>Add refuses what the design lists, a folder without Git included, and a POST without the token or from another origin</td><td>2a</td><td>test_add_refuses</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-16</td><td>A removed project leaves every page; adding it again brings its history back</td><td>2a</td><td>test_hide_and_add_again</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-17</td><td>Docs lists every listed project's documents, and search finds one by name</td><td>2b</td><td>test_docs_list_has_every_project, browser</td><td><span class="tag todo">Not run</span></td></tr>
 <tr><td class="id">AC-18</td><td>A session in a listed folder shows that project, and an old sessions.json still loads</td><td>2b: sessions.py</td><td>test_session_project</td><td><span class="tag todo">Not run</span></td></tr>
 <tr><td class="id">AC-19</td><td>An unlisted folder shows with Add, and its waiting reports land after</td><td>2b</td><td>test_unlisted_report_waits_then_lands</td><td><span class="tag todo">Not run</span></td></tr>
-<tr><td class="id">AC-20</td><td>With 12 projects the builds answer comes back in under 1 s; a report shows within 15 s, and an unreported change in a quiet project within 6 minutes; Play and test buttons follow a job or game starting and ending at the next page refresh</td><td>2a: projects.py</td><td>test_refresh_with_12_projects</td><td><span class="tag todo">Not run</span></td></tr>
+<tr><td class="id">AC-20</td><td>With 12 projects the builds answer comes back in under 1 s; a report shows within 15 s, and an unreported change in a quiet project within 6 minutes; Play and test buttons follow a job or game starting and ending at the next page refresh</td><td>2a: projects.py</td><td>test_refresh_with_12_projects</td><td><span class="tag done">Passed; the 6 minute limit with shortened turns</span></td></tr>
 <tr><td class="id">AC-21</td><td>Selector: search, All, None, Only this one; the choice stays after a reload, applies to every page, and a page says what it hides</td><td>2b</td><td>Browser</td><td><span class="tag todo">Not run</span></td></tr>
 <tr><td class="id">AC-22</td><td>Every Home and Board item matches the source table, and a click opens it on Builds, planned ones too, with Copy start prompt</td><td>3: home.js, board.js</td><td>Browser</td><td><span class="tag todo">Not run</span></td></tr>
 <tr><td class="id">AC-23</td><td>Opening Home on your real projects, you can name what needs you within 10 seconds</td><td>3</td><td>You: open it and say them</td><td><span class="tag todo">Not run</span></td></tr>
@@ -134,13 +141,17 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><th>Command</th><th>Result</th></tr>
 <tr><td><code>python -m unittest discover -s tools/review/tests -t tools</code>, before any change</td><td>168 tests in 766 s, 2 failures</td></tr>
 <tr><td>The same suite after part 1, in 4 parallel parts split by test class</td><td>170 tests (39, 48, 42, 41), all OK, longest part 385 s</td></tr>
+<tr><td>The whole suite after part 2a, in 4 parallel parts</td><td>194 tests (49, 49, 48, 48), all OK, longest part 328 s. The run before had 6 failures in test_work.SeveralProjectsTests: my fix had renamed the first project's rows; corrected</td></tr>
+<tr><td>Headless Edge on projects_demo.py at 1600x1000, 1920x1080 and 390 wide</td><td>Added a project, ran two games at once, sent a note, pressed Looks good, removed and added back; nothing scrolls sideways; the only console error is the missing favicon</td></tr>
+<tr><td>docs/add-a-project.md followed on a throwaway folder against a trial server</td><td>Worked after two fixes: a project with no name showed as "this project", and feature.py refused a plain demo room</td></tr>
+<tr><td>The dashboard code from before part 2a on a database and server from after it</td><td>Its commands report, and it opens the database; version still 1</td></tr>
 <tr><td>Headless Edge on page_demo.py at 1600x1000, 1920x1080 and 390x844</td><td>Ready, designing, blocked, done, published and not pulled states; buttons pressed; no script errors. The two console errors are the demo's missing docs list and favicon.</td></tr>
 </table></div>
 </section>
 
 <section id="problems">
 <h2>Problems</h2>
-<ul><li>Two tests failed in the run before any change, one of them test_another_program_on_the_port. Both passed in the run after part 1, so they are intermittent. The name of the second was not kept.</li></ul>
+<ul><li>Part 2a: test_another_program_on_the_port failed once more. The cause was the test dashboard's first background read taking in the waiting report during the test; the test now starts it without that read.</li><li>Two tests failed in the run before any change, one of them test_another_program_on_the_port. Both passed in the run after part 1, so they are intermittent. The name of the second was not kept.</li></ul>
 </section>
 </main>
 </div>
