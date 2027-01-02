@@ -25,7 +25,9 @@ Below, `<Configs>` is the folder of the repo that holds this page, and `<project
 
 3. Under **Add a project**, paste the folder's full path and press **Add**.
 4. Read what it found, including every command a button would run. Press **Add** followed by the project's name.
-5. Within a few seconds the project has a card under **Your projects**, and a column on **Roadmap**. Its work shows on **Builds** as there is some.
+5. Within a few seconds the project has a card under **Your projects**, and a column on **Roadmap**. Its work shows on **Builds** as there is some, and its documents on **Docs**.
+
+If the folder's settings file has a `projectKey` and its agents already report, there is a shorter way: on **Projects**, under **Not in your projects**, press **Add this folder**. Their waiting reports are stored then.
 
 Adding writes nothing into your folder. A folder on a network share can't be added. To take a project off the pages, press **Remove from list** on its card. Nothing is deleted, and adding the folder again brings it back.
 
@@ -113,8 +115,6 @@ Add what your build and tests write, such as `TestResults/`, to `.gitignore`. Ot
 **Without a GitHub copy**, you still get the roadmap, the documents, the stages, the run buttons, **Looks good** and **Send notes**. The dashboard runs the work in the folder it is in. **Send notes** adds your note to `docs/features/<name>/playtest-notes.md` in that folder and commits nothing. There is nothing to pull, and nothing is ever merged for you. Notes need the work to be on a branch other than the main one.
 
 **Without commands**, there are no run buttons. Everything else works.
-
-**For now**, the **Docs** and **Sessions** pages cover only the project the dashboard was started for.
 
 ## For agents
 

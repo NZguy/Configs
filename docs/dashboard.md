@@ -1,6 +1,6 @@
 # The dashboard
 
-The dashboard is the local server in this repo: `tools/docs_server.py`, with its commands `tools/feature.py` and `tools/report.py`. It shows every project on its list, each read from its own folder. It is started for one of them, Shoot n Scroll unless you say otherwise, and you add the others on the **Projects** page ([how to add a project](add-a-project.md)). What is only true of that game is in [its page](https://github.com/NZguy/ShootScroll/blob/main/docs/remote-builds.md). "The project" below is the folder the server was started for, and "this repo" is Configs. **Docs**, **Sessions**, **Record** links and plan links cover only that project for now.
+The dashboard is the local server in this repo: `tools/docs_server.py`, with its commands `tools/feature.py` and `tools/report.py`. It shows every project on its list, each read from its own folder. It is started for one of them, Shoot n Scroll unless you say otherwise, and you add the others on the **Projects** page ([how to add a project](add-a-project.md)). What is only true of that game is in [its page](https://github.com/NZguy/ShootScroll/blob/main/docs/remote-builds.md). "The project" below is the folder the server was started for, and "this repo" is Configs.
 
 On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
 
@@ -8,6 +8,7 @@ On a cloud computer, clone https://github.com/NZguy/Configs beside the project's
 
 The menu across the top has **Builds**, **Roadmap**, **Docs**, **Sessions** and **Projects**. On a document the server shows, the same five are under the button at the top left.
 
+- The button at the top right is the project selector (**All projects**, or **2 of 5 projects**). It opens a list with a tick for each project and what needs you in it, a search box, **All**, **None** and, beside a name, **Only this one**. Projects that need you are first, then by name. The choice applies to every page and the browser remembers it. A project added later is ticked. A page says how much the filter hides, with **Show all projects**. The counts on the selector, the menu numbers and alerts always cover every project.
 - A number on **Builds** is the same as the one beside **Needs you** in its list. A number on **Sessions** counts sessions that need you. The tab title shows the Builds number. A browser notification is sent for a new build you have not opened.
 - The pages are laid out for a desktop screen and also work on a phone.
 
@@ -64,9 +65,9 @@ Each entry in `moreRoadmaps` is `{"path": "...", "pages": "https://..."}`. `path
 
 ## Docs
 
-The **Docs** page lists the documents as folders you can open. The box at the top searches by file name, title or folder. Restart the server (`tools/docs-server.ps1 start`) to list files added since.
+The **Docs** page lists the documents of every listed project: each `.html` and `.md` in its `docs/` folder, and its `README.md`. They are folders you can open, under the project's name when there is more than one. The box at the top searches all of them by file name, title or folder. A new file shows within a few seconds.
 
-The server shows this repo's `docs/` and `README.md` under [/dashboard/](http://127.0.0.1:8000/dashboard/README.md), whatever project it serves, and the Docs page lists them with the project's. Nothing else of this repo is served.
+A project's documents open under `/projects/<key>/`, such as `/projects/my-game/docs/plan.html`, and those of the project the server was started for under `/docs/` as before. Nothing outside `docs/` and `README.md` is served that way, so a picture kept elsewhere doesn't load. The server also shows this repo's `docs/` and `README.md` under [/dashboard/](http://127.0.0.1:8000/dashboard/README.md), and the Docs page lists them with the first project's.
 
 From a feature that is ready for review you rerun its tests on this PC and play its demo slice, from the folder it was made in. With a published branch you can also pull it into a folder of its own, and send playtest notes back. You merge to main, or ask the agent to, once you are happy with it.
 
@@ -78,6 +79,7 @@ The **Projects** page lists the projects and adds more. [Add a project](add-a-pr
 
 - **Add a project**: paste a folder's full path and press **Add**. The page says what it found, including every command a run button would run, and adds nothing until you press **Add** with the project's name. **Cancel** leaves it. The folder needs Git in it. It needs no GitHub copy.
 - **Your projects**: a card each, with its name, **Last read**, its folder, **Commands** (or **none found: no run buttons**), **Code** (whether it has a GitHub copy) and **Now** (what needs you or is in progress), then **Open roadmap** and **Open Builds**. A problem with one project is shown on its card and never stops the others.
+- **Not in your projects**: folders that sent a report with a `projectKey` no listed project has, in the last 30 days. Each shows the folder, when it last reported, **View only**, and **Add this folder**, which looks at it as above before adding. Its reports wait in the outbox and are stored once it is added. Only a folder with a settings file can show up here.
 - **Remove from list** hides a project from every page, after asking. Nothing is deleted. **Removed from the list** holds them, each with **Add back**. The project the server was started for has no **Remove from list**.
 - **What adding does** says what is read and written. **Adding a project trusts it:** its run buttons run the commands in its `tools/review.config.json`.
 
@@ -88,7 +90,7 @@ The server reads one project at a time in turns: every 10 seconds while you are 
 1. Install Python 3.10 or newer, and check that `python` and `git` run in PowerShell.
 2. Make sure the Godot console exe is known: either set `GODOT_BIN`, or keep it in `.runsettings` (the dashboard reads the same value as the integ CLI).
 3. Make sure `git fetch` from the remote works without a prompt (Git Credential Manager remembers your sign-in), because the server runs hidden and never asks.
-4. Start the server from this repo: `pwsh tools/docs-server.ps1 start`. It serves `Shoot-n-Scroll-Godot` beside `utils/` when this repo is at `utils/config`. For another folder, add `-Root <folder>`. If it was already running from before a change to the dashboard, run `pwsh tools/docs-server.ps1 restart -Root <folder>` instead (leave out `-Root` for the game), because `start` on a running server only refreshes the doc index and keeps the old code. The server runs this repo as it is checked out, so keep that folder on main.
+4. Start the server from this repo: `pwsh tools/docs-server.ps1 start`. It serves `Shoot-n-Scroll-Godot` beside `utils/` when this repo is at `utils/config`. For another folder, add `-Root <folder>`. If it was already running from before a change to the dashboard, run `pwsh tools/docs-server.ps1 restart -Root <folder>` instead (leave out `-Root` for the game), because `start` on a running server does nothing and keeps the old code. The server runs this repo as it is checked out, so keep that folder on main.
 5. Open [http://127.0.0.1:8000/docs/#builds](http://127.0.0.1:8000/docs/#builds), or open the docs and pick **Builds** from the menu at the top.
 6. Press **Turn on alerts** and allow notifications, so a new branch pops up while the page is open.
 
@@ -155,7 +157,7 @@ The **Sessions** page says how long ago the list was read. The server asks Claud
 | Working | Sessions at work |
 | Idle | The rest. A state the dashboard doesn't know shows here as **New state** |
 
-- Each row has the session's name, state and for how long, what it waits for, and the feature it last reported on with that feature's next step. A session says **No feature** until it runs `tools/feature.py` or `tools/report.py`. Agents have no other step.
+- Each row has the session's name, its project (from the feature it reported on, else from the folder it works in), state and for how long, what it waits for, and the feature it last reported on with that feature's next step. A session says **No feature** until it runs `tools/feature.py` or `tools/report.py`. Agents have no other step.
 - **at least** means the dashboard didn't see the state begin: the session was already in it, or nothing was read for over 30 seconds. A turn that starts and ends between two reads doesn't count as Finished.
 - A feature's card in Builds says whether its session needs you, is finished or is working.
 - **Needs you** counts on **Sessions** in the menu, is part of the Builds number and the tab title, and sends a browser notification (**Turn on alerts** in Builds). A dashboard tab has to be open. An alert takes up to about 20 seconds, or a minute or more when the tab is hidden.
@@ -364,7 +366,7 @@ python -m unittest discover -s tools/review/tests -t tools
 | Test | What it checks |
 | --- | --- |
 | `test_api_contract.py` | Every address the server answers and the shape of every answer, kept as a list in the test. Changes only add. A new address or field is recorded there in the same commit; `API_CONTRACT_PRINT=1` prints the new shapes |
-| `test_projects.py` | Several projects: reading a project with no GitHub copy from its own folder, an existing database, adding and what is refused, two games from add to run, no commands, no commits, gaining a GitHub copy, hiding and adding back, the same feature name in two, twelve projects being read, notes and Looks good, and the report commands finding a folder's key |
+| `test_projects.py` | Several projects: reading a project with no GitHub copy from its own folder, an existing database, adding and what is refused, documents, unlisted folders, sessions' projects, two games from add to run, no commands, no commits, gaining a GitHub copy, hiding and adding back, the same feature name in two, twelve projects being read, notes and Looks good, and the report commands finding a folder's key |
 | `test_end_to_end` | The whole flow through the real HTTP API against throwaway git repos: a pushed branch appears within one poll; pull, build, the test runs and both Play buttons run the configured commands with the right arguments; notes reach the remote branch; ahead and behind counts; an updated branch keeps local commits on pull; discard and delete-remote |
 | `test_security` | Wrong token, Origin, Host or content type are refused on every POST and run nothing; branch files carry a sandbox CSP; traversal paths are refused; the token is never saved |
 | `test_manifest_rules`, `test_invalid_branch_runs_nothing` | Every `review.json` rule, reserved Windows names, and that an invalid branch can't run |
@@ -401,7 +403,7 @@ After a change to `docs/review/` or the Builds routes, check the page in a real 
 python tools/review/tests/page_demo.py
 ```
 
-1. The top menu has Builds, Roadmap, Docs and Sessions. The groups are Needs you and In progress, and Done (1), closed, whose branch is already deleted. Open Crouch and hide: the number on Builds goes down. Its panel shows the name, Next step, Documents, Timeline and Git details, in that order.
+1. The top menu has Builds, Roadmap, Docs, Sessions and Projects. The groups are Needs you and In progress, and Done (1), closed, whose branch is already deleted. Open Crouch and hide: the number on Builds goes down. Its panel shows the name, Next step, Documents, Timeline and Git details, in that order.
 2. Open Enemy hearing. Its card is under Needs you, reads "gate 4 of 6" and asks the question. Both document tiles open, and Next step has the question and no buttons. Its timeline has two stage changes, a note and a picture that opens. Run the printed command: the note appears within a few seconds, without a reload.
 3. Open Crouch and hide, press Pull and build, and type in the playtest notes. Wait for two refreshes (10 seconds). The text, cursor and scroll position stay.
 4. While the note is unsent, push a commit to `review/crouch` from the `agent` folder beside the printed one. The status changes to Updated, and the text and cursor still stay.
@@ -413,18 +415,20 @@ python tools/review/tests/page_demo.py
 
 ### Several projects demo
 
-Made-up projects for trying the **Projects** page, and Builds and Roadmap with several. It has its own work database and folders, on a free port, and removes them when you press Enter. It prints the folder to add.
+Made-up projects and sessions for trying several projects. It has its own work database and folders, on a free port, and removes them when you press Enter. It prints the folder to add.
 
 ```powershell
 python tools/review/tests/projects_demo.py
 ```
 
-1. Open **Projects**. Paste the printed folder, press **Add**, read the commands, and add Tiny Farm.
+1. Open **Projects**. Paste the printed folder, press **Add**, read the commands, and add Tiny Farm. Under **Not in your projects**, add jam-test with **Add this folder**.
 2. On **Builds**, press a play button on Barn door, then on Crop growth. Both games run at once.
 3. On Barn door, send a note and press **Looks good**. Its card says **Looks good**.
 4. Open First customers: Moon Diner has no commands, so there are no run buttons.
 5. **Roadmap** has a column for each project.
-6. Back on **Projects**, remove Tiny Farm and add it back.
+6. Open the selector at the top right and press **Only this one** beside Tiny Farm. Each page shows only it and says what it hides. Reload: the choice stays. Press **All**.
+7. On **Docs**, type `farm`: documents of more than one project are found. On **Sessions**, the made-up sessions show their projects.
+8. Back on **Projects**, remove Tiny Farm and add it back.
 
 ### Sessions demo
 
