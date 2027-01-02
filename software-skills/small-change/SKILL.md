@@ -23,7 +23,7 @@ A change to a feature belongs to that feature: use its status and its `acceptanc
 
 ## Tweak
 
-Make the change, run the related checks, and show before and after. For a matter of feel, give the steps to try it.
+Make the change, run the related checks, and show before and after. For a matter of feel, give the steps to try it. For new or regenerated game art, use the `game-art-gen` skill.
 
 ## Refactor
 

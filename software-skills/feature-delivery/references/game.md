@@ -4,6 +4,8 @@
 
 For a game, the demo slice is a demo level with the feature ready to use, and the feature is done when it can be played there, unless the design records that it needs none. Build the slice in the same change as the feature, following the design's route, pacing and placement. It has to work in a normal build, reached the way the design describes.
 
+When the feature adds or replaces game art, use the `game-art-gen` skill: lock a style anchor and free blockout first, generate single-pass batched assets for the declared camera projection, normalize and re-import them, and inspect them in the Gate 4 screenshots.
+
 ## Gate 3: the demo run
 
 The end-to-end check is an automated scenario that plays the demo slice from start to end. It passes this gate only if it:

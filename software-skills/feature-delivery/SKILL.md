@@ -58,13 +58,13 @@ Remove an item from the remaining list only when it is finished. If the user agr
 ## 1. Ready
 
 1. Read the design, the project's `AGENTS.md` or `CLAUDE.md`, and its test documentation. If the design is not approved, return to the user.
-2. Compare the design with the current code and Git state. Leave unrelated uncommitted work alone. Create a `feature/<slug>` branch if you are not on one.
+2. Fetch from remote (`git fetch origin`) and compare the design with `origin/main`, the current code, and Git state. Leave unrelated uncommitted work alone. Create a `feature/<slug>` branch from `origin/main` (in a dedicated worktree when the repo uses worktrees) if you are not on one.
 3. For each criterion, write down the work that delivers it, the check that proves it, the actions that check performs and what it asserts.
 4. **Status:** building. Set it again, with the gates passed and the next step, as each gate passes.
 
 ## 2. Built
 
-1. Build in steps that each leave the project working. Reuse existing patterns and assets, and make new ones reusable. When something is replaced, move its callers and delete the old version.
+1. Build in steps that each leave the project working. Reuse existing patterns and assets, and make new ones reusable. When something is replaced, move its callers and delete the old version. For new or regenerated game art, use the `game-art-gen` skill instead of drawing programmer art in code.
 2. Add unit tests for new logic and its edge cases as you go. Test behavior, not internals. When a test fails, fix the code, and change the test only if it was wrong about the intended behavior.
 3. Keep test-only code out of release builds, using the project's own mechanism. List it in the acceptance document, and make a release build to confirm it is left out.
 4. Send long test runs and log reading to a `mechanic` agent where you can start one, and check the results yourself.
@@ -107,7 +107,7 @@ Do not publish for review without the integration test, or without the demo slic
 3. Record problems outside the feature's scope in the backlog, or where else the project keeps future work, not as unfinished parts of this feature.
 4. Write the merge description from the What changed section: a one-line title, the summary, how it was checked, follow-ups, and a link to the acceptance document. It is the pull request's body, or the merge commit's message when the user merges with Git directly. Put it at the end of the acceptance document so whoever merges can copy it, and update it after each round of feedback.
 5. Make it ready for review. If the project's docs describe a review manifest, write it, with the host's test results and who made it (local or remote, and the session's name or ID) where the format allows, and commit everything on `feature/<slug>`. **Status:** ready for review, and fix what the status command warns about. On the user's machine that is enough for them to try it from the project's dashboard, if it has one.
-6. Then publish. If the project's docs describe a review branch, push to it with `git push origin feature/<slug>:review/<slug>`. This is the copy on the Git host, and the only way to try work from a remote computer. It needs no approval from the user: only merging, or pushing to the main line, does. If the push fails, the feature stays ready for review, and you tell the user. If the review branch already belongs to another session, use a slug of your own rather than force-pushing. Do not merge to the main line on your own. The user merges after confirming the feature on their own machine, or asks you to. On a remote computer, also publish the acceptance page where the user can open it in their app (for example, through the host's page publishing tool), as feature-design's step 6 says.
+6. Then publish. If the project's docs describe a review branch, always push to it with `git push origin feature/<slug>:review/<slug>` on both local and remote computers. This is the copy on the Git host, and the only way to try work from a remote computer. It needs no approval from the user: only merging to the main line does. If the push fails, report the error — local review can still proceed on the user's machine while the feature stays ready for review. If the review branch already belongs to another session, use a slug of your own rather than force-pushing. Do not merge to the main line on your own. The user merges after confirming the feature on their own machine, or asks you to. On a remote computer, also publish the acceptance page where the user can open it in their app (for example, through the host's page publishing tool), as feature-design's step 6 says.
 
 ## 6. Accepted
 
@@ -123,6 +123,6 @@ If the user's notes arrive in the feature folder, such as `playtest-notes.md` se
 
 Then record the acceptance and date in the document. Merge or push only when the user or the project's instructions say so. Publishing for review in gate 5 is such an instruction where the project's docs describe it. Merging to the main line stays with the user, unless they ask you to merge.
 
-**Merging.** With a status command, a merged feature shows as done by itself. Without one, set the **Status** to done on the branch first, with the date and a link to its folder. Merge the way the project's docs say, using the merge description from gate 5.
+**Merging.** Always `git fetch origin` first so you merge against the latest `origin/main` (rebasing or merging `origin/main` first if it has moved). With a status command, a merged feature shows as done by itself. Without one, set the **Status** to done on the branch first, with the date and a link to its folder. User approval to merge authorizes both merging into `main` (using the project's merge style and the merge description from gate 5) and pushing `main` to `origin` in the same step, unless the user explicitly asks to keep the merge local.
 
 **After merge.** Once the user agrees, delete the review branch and the feature branch, but only when every commit on them is on the main line: use `git branch -d`, never `-D`, and ask the user if that check fails, for example after a squash merge. A review dashboard cleans up its own copy. Before closing this session or starting the next feature, run `wrap-up` while the cache is still warm to capture any undocumented decisions, suggest skill updates, and produce a clean handoff.

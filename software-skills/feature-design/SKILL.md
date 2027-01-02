@@ -56,7 +56,7 @@ Open with what the research changes: the main approaches, what each would be lik
 - Challenge an idea that seems likely to disappoint, and suggest what would work better.
 - Leave out questions the code can answer. Note them for step 3.
 - If only trying it would settle a question, offer a small throwaway prototype. Say what it would answer, and have a `builder` build it only if the user agrees.
-- **Mockup boards for anything visual.** Before designing art, interface, rooms or levels, have a `designer` agent make a board of two or three labelled options (A, B, C), drawn at game scale with the project's own sprites where they exist, and have the user pick or mix them. The boards and the choice go in the design.
+- **Mockup boards for anything visual.** Before designing art, interface, rooms or levels, have a `designer` agent make a board of two or three labelled options (A, B, C), drawn at game scale with the project's own sprites where they exist, and have the user pick or mix them. The boards and the choice go in the design. When new or overhauled game art is part of the design, follow `game-art-gen` (declare the camera projection, anchor style, start with a free blockout when layout matters, and batch efficiently).
 
 Continue until you could explain to someone else how the feature behaves, including its edge cases, what is out of scope, and which choices the implementer may make alone. Each rule needs a starting value, even a proposed one. Propose values for the small details during the interview, in chat, so the design does not hold surprises.
 

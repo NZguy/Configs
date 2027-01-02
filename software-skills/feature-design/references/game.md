@@ -30,7 +30,7 @@ Cover the ones that matter for this feature:
 - where enemies and pickups go, with a reason for each
 - what the player should notice at each step
 
-Use an existing room unless the feature needs its own. When the work includes building a level, give every area a purpose a player could recognize, enough decoration to feel lived in, and a list of the art it reuses or adds. Make new art reusable.
+Use an existing room unless the feature needs its own. When the work includes building a level, give every area a purpose a player could recognize, enough decoration to feel lived in, and a list of the art it reuses or adds. Make new art reusable. When adding or overhauling visual assets, declare the camera projection and plan generation with the `game-art-gen` skill.
 
 **Demo run.** Name the automated scenario that plays this route from start to end. List what it does at each step and what it asserts: the state, hits or on-screen result that prove the feature had its effect. Loading the room or walking through it is not enough.
 

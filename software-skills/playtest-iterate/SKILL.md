@@ -15,7 +15,7 @@ Feedback arrives in chat, or as notes the user sent from a review dashboard into
 
 Feedback comes in two kinds, often in one message. A **request** says what to change, such as "four rounds in the magazine" or "smoke should come out the back". An **observation** says how it felt, such as "the tracking is too subtle". List every point as its own row under Feedback in the feature's `acceptance.html`, or where the project keeps future work if there is no feature.
 
-**Requests:** do all of them, with the exact values given. Do not trim the list or ask whether to continue. Hand them to a fresh `builder` agent, naming `feature-delivery` as its skill, with the feature's demo run to rerun, and have each one checked in the running game.
+**Requests:** do all of them, with the exact values given. Do not trim the list or ask whether to continue. Hand them to a fresh `builder` agent, naming `feature-delivery` as its skill (and `game-art-gen` when requests add or replace visual assets), with the feature's demo run to rerun, and have each one checked in the running game.
 
 **Observations:** find out what causes them, as below.
 

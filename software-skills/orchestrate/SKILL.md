@@ -11,7 +11,7 @@ Hold the whole picture, talk to the user, and hand the rest to smaller agents. T
 
 **Status.** Each feature has one status. Where the project's docs give a status command, use it at each step marked **Status**, and commit the file it writes with the work. Otherwise write the same stage in `docs/tracking.md`. The order of features is the backlog in `docs/roadmap.json`, described under The backlog below, or wherever the project's docs say it is kept. On a cloud computer, commit and push `feature/<slug>` after each status change, because that is how the user sees it.
 
-At the start or resume of a feature, read the project's `AGENTS.md` or `CLAUDE.md`, and inspect the active feature's status and folder. Compare it with Git and correct notes that are wrong. Read only the design or acceptance material for the current phase. Check every feature only when the user asks for a roadmap or overall status review. If the main line has moved past an unfinished branch, decide whether to update, rework or close it, as `feature-delivery` describes, before sending an agent to continue it.
+At the start or resume of a feature, read the project's `AGENTS.md` or `CLAUDE.md`, run `git fetch origin`, and inspect the active feature's status and folder. Compare it with Git (`origin/main` as well as local `main`) and correct notes that are wrong. Read only the design or acceptance material for the current phase. Check every feature only when the user asks for a roadmap or overall status review. If the main line has moved past an unfinished branch, decide whether to update, rework or close it, as `feature-delivery` describes, before sending an agent to continue it.
 
 ## Who does what
 
@@ -21,6 +21,7 @@ At the start or resume of a feature, read the project's `AGENTS.md` or `CLAUDE.m
 | Read the code and write the design page | `feature-design`, steps 3 and 4 | `designer` agent |
 | Look something up, in code or on the web | none | `scout` agent |
 | Build an approved feature, part by part, through to review | `feature-delivery` | `builder` agents |
+| Generate or overhaul game art | `game-art-gen` | `designer` or `builder` agent |
 | Review a design or a finished feature independently | none | `checker` agent |
 | Exact edits, long test runs | none | `mechanic` agent |
 | Bug, tweak or refactor | `small-change` | `builder` agent |
@@ -89,8 +90,8 @@ Between approval and acceptance, keep the work moving without asking whether to 
 1. Verify the report against the acceptance document, changed files, test summary and key screenshots. Read the parts of the diff that support a gate or decision. Rerun only checks whose evidence is missing or inconclusive, using a `mechanic` when needed.
 2. If a gate is not met or an item remains, send the builder what is missing. If its independent review did not happen, start a fresh `checker`.
 3. After two failed attempts at the same thing, find out why before a third. Usually a fact is missing or the feature is too big for one pass. Add the fact, or hand over one part at a time. Only after that, start one agent on a bigger model for that one problem.
-4. When gates 1 to 5 hold, present it to the user. Check that its status is ready for review, that the latest work is committed, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. If the project uses review branches, check that the branch was pushed too. On the user's machine a missing push doesn't hold up the review. Give the branch name and the command for each, and send the round's note as `feature-delivery` describes under gate 6. The user merges, or asks you to.
-5. Nothing merges until the user has tried the feature on their own machine and approved it. After a merge, check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
+4. When gates 1 to 5 hold, present it to the user. Check that its status is ready for review, that the latest work is committed, and that it has the integration test and, unless the design skipped it, the demo slice that `feature-delivery` asks for. If the project uses review branches, always push `review/<slug>` on both local and remote computers (if the push fails, report the error — local review can still proceed on the user's machine). Give the branch name and the command for each, and send the round's note as `feature-delivery` describes under gate 6. The user merges, or asks you to.
+5. Nothing merges until the user has tried the feature on their own machine and approved it. When the user approves merging, fetch `origin`, merge into `main`, push `main` to `origin` in the same step (unless they ask to keep it local), and check that the feature shows as done. Ask the user before deleting its branches, and delete only branches whose commits are all on the main line.
 
 ## Game milestones
 
