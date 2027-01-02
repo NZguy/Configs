@@ -56,9 +56,9 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 </nav>
 <main>
 <header>
-  <span class="tag">Accepted: not yet</span>
+  <span class="tag">Accepted: 2027-01-01</span>
   <h1>Several projects in the dashboard: acceptance</h1>
-  <p class="lead">All parts are built: 1 (new layout and top menu), 2a (several projects), 2b (finding things) and 3 (Home and Board), and what the independent review and the guide trial found is fixed. Your own checks are left. <a href="design.html">Design</a></p>
+  <p class="lead">All parts are built: 1 (new layout and top menu), 2a (several projects), 2b (finding things) and 3 (Home and Board), and what the independent review and the guide trial found is fixed. Accepted and merged on 2027-01-01. <a href="design.html">Design</a></p>
 </header>
 
 <section id="status">
@@ -70,11 +70,11 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>215 tests, all OK in 4 parallel parts, before row G; after it the page check and the part holding it; the demos in headless Edge</td></tr>
 <tr><td>4. Reviewed</td><td><span class="tag done">Passed</span></td><td>Two rounds of independent review and a short confirmation, findings fixed below. The confirmation's one finding (row F) is checked by its tests and was not reviewed again</td></tr>
 <tr><td>5. Documented</td><td><span class="tag done">Passed</span></td><td>This page, docs/dashboard.md, the guide, review.json</td></tr>
-<tr><td>6. Accepted</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
+<tr><td>6. Accepted</td><td><span class="tag done">Passed</span></td><td>Duncan, 2027-01-01, with the trial open to him: "Merge it and restart the live dashboard". He gave no separate result for AC-23 and AC-24</td></tr>
 </table></div>
 <div class="cols">
   <div class="card"><h3>Done</h3><ul><li>API contract test, recorded before any change</li><li>Part 1: top menu, wider page, Builds layout</li><li>Part 2a: the Projects page, Builds and Roadmap for several projects, work with no GitHub copy, notes and Looks good, report commands, demo</li><li>Part 2b: project selector, every project's documents, unlisted folders, a project on each session</li><li>Part 3: Home (the start page), Board, and a roadmap feature opening on Builds</li><li><a href="../../add-a-project.md">How to add a project</a> and docs/dashboard.md</li></ul></div>
-  <div class="card"><h3>Remaining</h3><ul><li>Your checks: AC-23 and AC-24, then your acceptance</li></ul></div>
+  <div class="card"><h3>Remaining</h3><ul><li>Nothing to build. AC-23 and AC-24 have no recorded result; say so if either falls short in daily use</li></ul></div>
 </div>
 </section>
 
@@ -246,7 +246,8 @@ Checked: the whole suite (python -m unittest discover -s tools/review/tests -t t
 215 tests, all OK, before a last page-only fix found on real data, after which the page check and its part were
 run again. The demos were run in headless Edge, and a trial server on a copy of the
 real work data showed the same features as the live dashboard. Two rounds of independent review and a
-confirmation; the last fix is checked by its tests only. Left for Duncan: AC-23 and AC-24.
+confirmation; the last fix is checked by its tests only. Accepted by Duncan on 2027-01-01; AC-23 and
+AC-24 have no separate result.
 
 Follow-ups: project-filter on the roadmap still reads as planned; a dashboard-project of its own; a review
 box can lag a few seconds after a quick second click; the 6 minute limit was tested with shortened turns.
