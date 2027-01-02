@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "slug": "other-projects",
-  "stage": "approved",
+  "stage": "building",
   "gatesPassed": 0,
-  "next": "Duncan says when to start part 1: the new Builds layout and top menu",
+  "next": "Part 1: the new Builds layout and top menu",
   "session": "Infra",
-  "updated": "2027-01-01T23:51:35Z",
+  "updated": "2027-01-01T23:59:46Z",
   "history": [
     {
       "stage": "designing",
@@ -20,6 +20,11 @@
     {
       "stage": "approved",
       "at": "2027-01-01T23:51:35Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "building",
+      "at": "2027-01-01T23:59:46Z",
       "session": "Infra"
     }
   ]

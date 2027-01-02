@@ -93,3 +93,17 @@ How, set by the agent: notes are added to `docs/features/<slug>/playtest-notes.m
 - On Home: "Don't need the highlight around the needs you items, maybe just a small badge at most but since they are in their own section it doesn't seem needed."
 
 Done: the box is called "Next step", and cards under "Needs you" have no coloured border, on Home and, set by the agent for the same reason, in the Builds list. The Board keeps it, because there the cards are mixed. The small status label stays, because it says what kind of attention is needed.
+
+## Duncan's go and two additions, 2027-01-01
+
+Duncan approved the design in Plannotator and asked for every part to be built, tested along the way, with a copy to review at the end. Also, in Duncan's words:
+
+- "If we need to make any API changes for this, I want to make sure that those are made in a structured and controlled way. Review with me if anything seems out of the ordinary." The rules are in [api-changes.md](api-changes.md).
+- "Let's make sure that the documentation for the process to onboard a new project is very simple for this as well. All of the different parts of the UI should be well documented, and the process to integrate with it should be clear for agents or myself."
+
+How, set by the agent. Each part updates its documents before the next part starts:
+
+- `docs/add-a-project.md`, new and short: the steps for a person, the smallest example that works, then what more each optional file gives. A section for agents has exact commands and how to check each step.
+- `docs/dashboard.md`: every page and every part of it, in the words shown on screen.
+- The Projects page links to the guide.
+- Check: an agent that has not seen the code follows only the guide on a made-up project, and the project shows up with a feature.

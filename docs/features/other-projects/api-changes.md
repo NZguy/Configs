@@ -1,0 +1,16 @@
+# API changes: how they are controlled
+
+The approved list is in [design.html](design.html), section "API changes": two new routes and six changed answers. Parts 1 and 3 change nothing. Duncan asked on 2027-01-01 for API changes to be structured and controlled, and to review anything out of the ordinary.
+
+## Rules
+
+1. `tools/review/tests/test_api_contract.py` records every route, its method, and the field names of its answer. It was written against the code before this feature changed anything.
+2. An API change is its own commit: the code, the contract test and a row in the log below, together. The commit message names the number from the design's list.
+3. Changes add. An existing field keeps its name, type and meaning, and a request without the new parameters behaves as before. Old copies of the report commands keep working.
+4. Anything that is not on the approved list, removes or renames something, or changes the database beyond the new tables, is not built. It goes to Duncan first.
+5. Every new POST has the same token, origin and host checks as today's actions, with a test that a request without them changes nothing.
+
+## Log
+
+| Design number | Part | What changed | Commit |
+| --- | --- | --- | --- |
