@@ -4,27 +4,66 @@ The dashboard is the local server in this repo: `tools/docs_server.py`, with its
 
 On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
 
+## The pages
+
+The menu across the top has **Builds**, **Roadmap**, **Docs** and **Sessions**. On a document the server shows, the same four are under the button at the top left.
+
+- A number on **Builds** counts new builds you have not opened. A number on **Sessions** counts sessions that need you. The tab title shows the total.
+- The pages are laid out for a desktop screen and also work on a phone.
+
 ## Builds
 
-The Builds view in the docs server lists every feature being made or finished, one row each, whichever computer the work is on:
+The Builds page lists every feature being made or finished, one card each, whichever computer the work is on. The list is on the left and the feature you pick is on the right. On a phone the list and the feature are two screens, and **‹ All builds** goes back to the list.
+
+Above both are **Refresh** (checks GitHub now), **Last checked**, **Turn on alerts** until you have answered it, and any error.
+
+### The list
 
 | Group | Holds |
 | --- | --- |
-| Ready for review | Finished features: ready work in a folder on this PC, published or not, and `review/<slug>` branches from this PC or the cloud. These wait for you |
-| In progress | Features being designed or built, on this PC or in the cloud. View only. A published feature comes back here while the agent works on your notes |
-| Done | Every finished feature on main, newest first, with its documents, integ tests and demo slice. It stays here after its branch is deleted |
+| Needs you | Work ready for review, work waiting for your approval, blocked work, and sessions that wait for you |
+| In progress | Features being designed or built, on this PC or in the cloud. A published feature comes back here while the agent works on your notes |
+| Done | Every finished feature on main, newest first. It stays here after its branch is deleted. Closed until you open it |
 | Small changes | Finished changes that belong to no feature. Closed until you open it |
 | Parked and dropped | Stopped work that still has a branch. Closed until you open it |
 
-The **Roadmap** view shows every epic with its features in order, done and planned together. Press **Copy start prompt** on a planned or parked feature and paste it into any session to start it. The list comes from the project's `docs/roadmap.json` on its main. After it comes this repo's own [roadmap.json](roadmap.json), which holds the infrastructure features, as it is on disk. Then come the roadmaps named in `moreRoadmaps` in the project's `tools/review.config.json`. An infrastructure feature's status and record are read from this repo's `docs/features/`. To change a roadmap, ask an agent.
+A card shows the feature's name, project, stage or status, and how long ago the status was set. A dot means you have not opened it. Under **Needs you** it also says **Question:** with what blocks it, or **You:** with what to do. Under **In progress** it says **Next:** and, while building, shows a bar of the six delivery gates. A session's card reads **Session "name"** and **Waits for:**, and opens the Sessions page.
+
+### One feature
+
+From top to bottom:
+
+1. The name, its chips, and **Session "name" · status set ... ago**. While it is building, the six delivery gates show under the name. Any warning about the feature comes next, and **Next:** with the agent's next step.
+2. **Next step**, when something is needed from you. It says what, and holds the buttons to test and play it. When nothing is needed but there is something to run, the box is called **Test and play**. With neither there is no box.
+3. **Documents**: one tile each for the design, acceptance page, brief and playtest notes that exist. The tile says where that copy is, and **Also ...** opens another copy. **Read the acceptance page here** shows it inside the page.
+4. **Timeline**: when each stage started, with notes and pictures.
+5. **Git details (branch, commits, folder)**, closed: branch, commits, folder, uncommitted files, host results badge, **Discard local copy** and **Delete branch on GitHub**.
+
+The parts of **Next step** and **Test and play**, each only when it applies:
+
+| Part | Holds |
+| --- | --- |
+| Already on this PC | Play and tests from the feature's own folder, with their results |
+| Build, test and play on this PC | **Pull and build** and the buttons for the pulled copy. It is called **Or pull a separate copy** and closed when the folder above can be used |
+| Run named tests | A picker for single tests in the pulled copy |
+| Test results | The agent's own run and yours |
+| Your review | **Playtested**, **Approved locally** and **Playtest notes** with **Send notes**, once a copy is pulled |
+| Test and play on the latest main | For finished work. Beside a newer published version it is closed, as **Or test and play the version on main** |
+| Job log | What the running or last job printed. Closed, except while a job for this feature runs or after it failed |
+
+A published change whose `review.json` names no acceptance test and no demo slice, such as one that only changes documents, has no **Pull and build** in the box. **Pull a copy anyway** is under **Git details**.
+
+## Roadmap
+
+The **Roadmap** page shows every epic with its features in order, done and planned together. Each epic shows how many are done and a **Plan** link. Each feature shows its number, name, summary and stage, **Planned, next** on the next one, **Local** or **Remote** for where its work is, and **Record** for its acceptance page. Click a name to open it in Builds, or else its record or plan. Work on no epic is under **Other work**. Press **Copy start prompt** on a planned or parked feature and paste it into any session to start it. The list comes from the project's `docs/roadmap.json` on its main. After it comes this repo's own [roadmap.json](roadmap.json), which holds the infrastructure features, as it is on disk. Then come the roadmaps named in `moreRoadmaps` in the project's `tools/review.config.json`. An infrastructure feature's status and record are read from this repo's `docs/features/`. To change a roadmap, ask an agent.
 
 Each entry in `moreRoadmaps` is `{"path": "...", "pages": "https://..."}`. `path` is the roadmap file, absolute or from the project's folder, read from disk as it is now, not from Git. `pages` goes in front of each epic's `page` to make its link. A file that can't be read is named on the page, the other roadmaps still show, and the database keeps its epics as they were. A slug or epic id used twice is reported, and the first one wins, the project's own before the others. An entry that names this repo's roadmap, here or in another copy of this repo, is ignored.
 
-## This repo's documents
+## Docs
 
-The server shows this repo's `docs/` and `README.md` under [/dashboard/](http://127.0.0.1:8000/dashboard/README.md), whatever project it serves, and the Docs view lists them with the project's. Nothing else of this repo is served.
+The **Docs** page lists the documents as folders you can open. The box at the top searches by file name, title or folder. Restart the server (`tools/docs-server.ps1 start`) to list files added since.
 
-The **Sessions** view lists the Claude sessions on this PC and which ones need you ([Sessions](#sessions)).
+The server shows this repo's `docs/` and `README.md` under [/dashboard/](http://127.0.0.1:8000/dashboard/README.md), whatever project it serves, and the Docs page lists them with the project's. Nothing else of this repo is served.
 
 From a feature that is ready for review you rerun its tests on this PC and play its demo slice, from the folder it was made in. With a published branch you can also pull it into a folder of its own, and send playtest notes back. You merge to main, or ask the agent to, once you are happy with it.
 
@@ -36,7 +75,7 @@ Designs: [the dashboard](features/review-dashboard/design.html), [local builds](
 2. Make sure the Godot console exe is known: either set `GODOT_BIN`, or keep it in `.runsettings` (the dashboard reads the same value as the integ CLI).
 3. Make sure `git fetch` from the remote works without a prompt (Git Credential Manager remembers your sign-in), because the server runs hidden and never asks.
 4. Start the server from this repo: `pwsh tools/docs-server.ps1 start`. It serves `Shoot-n-Scroll-Godot` beside `utils/` when this repo is at `utils/config`. For another folder, add `-Root <folder>`. If it was already running from before a change to the dashboard, run `pwsh tools/docs-server.ps1 restart -Root <folder>` instead (leave out `-Root` for the game), because `start` on a running server only refreshes the doc index and keeps the old code. The server runs this repo as it is checked out, so keep that folder on main.
-5. Open [http://127.0.0.1:8000/docs/#builds](http://127.0.0.1:8000/docs/#builds), or open the docs and pick **Builds** from the menu (the button at the top left).
+5. Open [http://127.0.0.1:8000/docs/#builds](http://127.0.0.1:8000/docs/#builds), or open the docs and pick **Builds** from the menu at the top.
 6. Press **Turn on alerts** and allow notifications, so a new branch pops up while the page is open.
 
 The settings are in the project's `tools/review.config.json`. The first time you open Builds, press **Set up review clone**. The dashboard keeps everything in its own folder beside the project, such as `..\ShootScroll-review\` (`reviewHome` in the config):
@@ -52,13 +91,13 @@ One clone per side: you and any local Claude Code session work in the project's 
 
 ## See work in progress
 
-A feature appears under **In progress** as soon as its folder, `docs/features/<slug>/`, exists on this PC, before any commit. The row shows its stage, its session, its branch and how many files are uncommitted. Open it for the delivery gates, the next step, the latest commits, the uncommitted files, and links to its design and acceptance pages. The page updates every 5 seconds while you look at it. Work in progress never raises an alert.
+A feature appears as soon as its folder, `docs/features/<slug>/`, exists on this PC, before any commit. It is under **In progress**, or under **Needs you** when it is blocked or waits for your approval. The card shows its stage, its session and how many files are uncommitted. Open it for the delivery gates, the next step and its documents. The latest commits and uncommitted files are under **Git details**. The page updates every 5 seconds while you look at it. Work in progress never raises an alert.
 
-- Work an agent pushed to `feature/<slug>` on GitHub shows here too, marked **Remote**, before it is published. Its panel shows the commits and links to its pages. A copy with newer work, on this PC or on GitHub, is the one shown.
+- Work an agent pushed to `feature/<slug>` on GitHub shows here too, marked **Remote**, before it is published. Its documents open from the feature, and its commits are under **Git details**. A copy with newer work, on this PC or on GitHub, is the one shown.
 - **Timeline** in the panel shows when each stage started and which session set it.
 - **From Git** means the status says Approved, but code has changed since, so the page shows Building.
 - **Status may be out of date** means the work is more than 30 minutes newer than the status (`statusStaleMinutes` in the config).
-- When the feature says ready for review and its newest work is in a folder here, it moves to **Ready for review**, published or not ([below](#try-work-that-isnt-published)). Publishing it later keeps the same row, with no second alert unless the commit changed. If this PC has commits that are not published yet, the row says how many, and the panel has an **On this PC** section.
+- When the feature says ready for review and its newest work is in a folder here, it moves to **Needs you**, published or not ([below](#try-work-that-isnt-published)). Publishing it later keeps the same row, with no second alert unless the commit changed. If this PC has commits that are not published yet, the row says how many, and **Git details** has an **On this PC** section.
 - A stage marked **(guess)** means the feature has no usable `progress.json` ([how to set one](#for-agents-the-status-command)).
 - "review/<slug> is someone else's work" means a branch with the same name was published from other work. The agent has to rename the local feature before publishing it.
 - The dashboard looks in this repo and its git worktrees. It also looks in every folder on this computer that an agent has reported from, such as a separate clone. A new report shows at the next refresh.
@@ -71,7 +110,7 @@ A feature appears under **In progress** as soon as its folder, `docs/features/<s
 
 This PC comes first and GitHub second. A feature of this project that says ready for review, with its newest work in a folder here, needs no review branch to be tried.
 
-- Its panel has **Already on this PC**: the acceptance tests, the quick and full runs, the demo slice, play from the start, their results and the job log. It links the design and acceptance pages and shows the acceptance page.
+- **Next step** has **Already on this PC**: the acceptance tests, the quick and full runs, the demo slice, play from the start, their results and the job log. **Documents** opens the design and acceptance pages.
 - The folder's own `review.json` names the tests and demo slice. The folder must have `feature/<slug>` open. Uncommitted files are counted on the panel and on each result.
 - There is no pull and no notes until it is published.
 - When something is missing, the panel says what, in one sentence: no `review.json` or a broken one, no test or demo slice named, the branch not open in any folder, another project's work, newer work on GitHub, or work that is only on GitHub under `feature/` and not published. Of these, `tools/feature.py` gives the `review.json` ones, the branch not open (it checks only the folder it runs in) and a name taken by other work. Another project's work and work on GitHub only the panel can tell.
@@ -90,7 +129,7 @@ A folder an agent reported from, or one in `localFolders`, may hold another proj
 
 ## Sessions
 
-The server asks Claude for its list of sessions every 10 seconds (`claude agents --json`) and shows them in four groups:
+The **Sessions** page says how long ago the list was read. The server asks Claude for its list of sessions every 10 seconds (`claude agents --json`) and shows them in four groups:
 
 | Group | Holds |
 | --- | --- |
@@ -101,8 +140,8 @@ The server asks Claude for its list of sessions every 10 seconds (`claude agents
 
 - Each row has the session's name, state and for how long, what it waits for, and the feature it last reported on with that feature's next step. A session says **No feature** until it runs `tools/feature.py` or `tools/report.py`. Agents have no other step.
 - **at least** means the dashboard didn't see the state begin: the session was already in it, or nothing was read for over 30 seconds. A turn that starts and ends between two reads doesn't count as Finished.
-- A feature's row in Builds says whether its session needs you, is finished or is working.
-- **Needs you** counts on the menu button and tab title, and sends a browser notification (**Turn on alerts** in Builds). A dashboard tab has to be open. An alert takes up to about 20 seconds, or a minute or more when the tab is hidden.
+- A feature's card in Builds says whether its session needs you, is finished or is working.
+- **Needs you** counts on **Sessions** in the menu and in the tab title, and sends a browser notification (**Turn on alerts** in Builds). A dashboard tab has to be open. An alert takes up to about 20 seconds, or a minute or more when the tab is hidden.
 - When the list can't be read, the page says why and shows no state, and a `?` takes the place of the count.
 - The program is the desktop app's own `claude.exe`, found on every read. To use another, set `claudeCommand` in `tools/review.config.json` to a list such as `["C:/path/claude.exe"]`. `[]` turns reading off.
 - Nothing about a conversation is read or stored. The times and Finished marks are in `sessions.json` in the work folder; if that file is lost, only they are. Without a work folder they are kept in memory.
@@ -111,21 +150,21 @@ Design: [live agent status](features/live-agent-status/design.html).
 
 ## Review a branch
 
-1. A new build shows a badge on the menu button, a count in the tab title and a browser notification. Work on this PC shows at the next refresh. The server checks GitHub for new branches every 3 minutes; **Refresh** checks now.
-2. Pick the build. For a published branch you see its host results (the run on the agent's machine), its commits, and how far it is ahead of and behind main. Nothing from the branch has run yet.
-3. The build, test and play controls are at the top of a feature's panel, under its title, for published, in-progress and finished features alike. **Already on this PC** shows when the feature's branch is open in a folder here and that folder has the published commit, either as its latest or with newer commits on top. Play and test it there, with no pull. It runs the folder as it is, uncommitted files and newer commits included, and the box says how many of each. The tests and demo slice come from the folder's own `review.json` when it can be read. The dashboard imports and builds first, which takes seconds when nothing changed and is how it knows the folder is built. Play goes ahead even if an agent saved a file meanwhile. Tests stop if the folder changed during the build, and are marked if it changed while they ran. Each result says which commit and folder it came from, and shows **Includes unpublished changes** when that was more than the published version. A folder that is behind the published commit, has diverged from it or is on another branch is not offered. This works for every folder listed under [See work in progress](#see-work-in-progress), reported clones included. To send notes or tick **Playtested**, or to test exactly what was published, pull a copy.
-4. Otherwise press **Pull and build**. When the folder here can be used, it is under **Or pull a separate copy**, closed until a pulled copy exists. This makes the branch folder, imports assets, builds, and reads the list of tests. The log shows each step. While a job runs, or after one fails, the log sits under the buttons.
+1. A new build shows a number on **Builds** in the menu, a count in the tab title and a browser notification. Work on this PC shows at the next refresh. The server checks GitHub for new branches every 3 minutes; **Refresh** checks now.
+2. Pick the build under **Needs you**. For a published branch, **Test results** has the run on the agent's machine, and **Git details** has its commits and how far it is ahead of and behind main. Nothing from the branch has run yet.
+3. The build, test and play controls are in **Next step**, above the documents, for published, in-progress and finished features alike. **Already on this PC** shows when the feature's branch is open in a folder here and that folder has the published commit, either as its latest or with newer commits on top. Play and test it there, with no pull. It runs the folder as it is, uncommitted files and newer commits included, and the box says how many of each. The tests and demo slice come from the folder's own `review.json` when it can be read. The dashboard imports and builds first, which takes seconds when nothing changed and is how it knows the folder is built. Play goes ahead even if an agent saved a file meanwhile. Tests stop if the folder changed during the build, and are marked if it changed while they ran. Each result says which commit and folder it came from, and shows **Includes unpublished changes** when that was more than the published version. A folder that is behind the published commit, has diverged from it or is on another branch is not offered. This works for every folder listed under [See work in progress](#see-work-in-progress), reported clones included. To send notes or tick **Playtested**, or to test exactly what was published, pull a copy.
+4. Otherwise press **Pull and build**. When the folder here can be used, it is under **Or pull a separate copy**, closed until you open it. This makes the branch folder, imports assets, builds, and reads the list of tests. The log shows each step. While a job runs, or after one fails, **Job log** is open under the buttons.
 5. Press **Run acceptance integs** to rerun the feature's own tests here. **Run quick** and **Run full** run the other suites. **Run named tests** opens a picker: the branch's acceptance tests come first, then the rest grouped by suite (quick, full, legacy, manual only), each with its description. Filter by name or description, tick a group's Select all, and press **Run selected**. Manual-only tests never end by themselves, so Select all leaves them out; tick one on its own if you want to drive it. One job runs at a time, and **Cancel** stops it.
 6. Press **Play demo slice** to start in the feature's demo slice, or **Play from the start** for the normal start in the Hub.
 7. Write playtest notes and press **Send notes**. They are committed to `docs/features/<slug>/playtest-notes.md` on the review branch and pushed, so the next round of work reads them.
 8. Tick **Playtested**, and **Approved locally** when you are happy. These only record your status.
 9. Merge it yourself, or ask the agent to, for example `git merge --no-ff origin/review/<slug>` on main, then push. Use the merge description at the end of the feature's acceptance page as the merge message or pull request text.
-10. Once main holds every commit of the branch, it shows **Done** and moves into the **Done** group at the bottom of the list, where it no longer raises alerts. Open it and press **Clean up**: after you type its name, it removes the branch folder and deletes the branch on GitHub. It checks GitHub again first, refuses if the branch has moved since, and stops and lists the files or commits if the folder holds work that is not on main. The feature's record stays in `docs/features/<slug>/`, readable in the Docs view.
+10. Once main holds every commit of the branch, it shows **Done** and moves into the **Done** group at the bottom of the list, where it no longer raises alerts. Open it and press **Clean up**: after you type its name, it removes the branch folder and deletes the branch on GitHub. It checks GitHub again first, refuses if the branch has moved since, and stops and lists the files or commits if the folder holds work that is not on main. The feature's record stays in `docs/features/<slug>/`, readable on the Docs page.
 11. **Discard local copy** removes the branch folder. **Delete branch on GitHub** removes the branch for everyone and asks you to type its name first.
 
 ## Open, test or play a finished feature
 
-The **Done** group lists every feature with an acceptance page on main, whether or not its branch still exists. When a new round of work starts on a feature, it moves back to **In progress** or **Ready for review**, and its panel keeps everything below. Open one for:
+The **Done** group lists every feature with an acceptance page on main, whether or not its branch still exists. When a new round of work starts on a feature, it moves back to **In progress** or **Needs you**, and keeps everything below. Open one for:
 
 - **Documents:** its acceptance page, design and brief.
 - **Run integ tests:** runs the tests named in its `review.json` on the latest main, so you can see that it still works. The last result stays, and says so when main has moved since.
@@ -342,14 +381,15 @@ After a change to `docs/review/` or the Builds routes, check the page in a real 
 python tools/review/tests/page_demo.py
 ```
 
-1. The groups are Ready for review (1), In progress (2) and Done (1), whose branch is already deleted. Open Crouch and hide: the badge on the menu button disappears, although two features are in progress.
-2. Open Enemy hearing. Its row reads "gate 4 of 6" and shows why it is blocked, both page links open, and its panel has no buttons. Its timeline has two stage changes, a note and a picture that opens. Run the printed command: the note appears within a few seconds, without a reload.
+1. The top menu has Builds, Roadmap, Docs and Sessions. The groups are Needs you and In progress, and Done (1), closed, whose branch is already deleted. Open Crouch and hide: the number on Builds goes down. Its panel shows the name, Next step, Documents, Timeline and Git details, in that order.
+2. Open Enemy hearing. Its card is under Needs you, reads "gate 4 of 6" and asks the question. Both document tiles open, and Next step has the question and no buttons. Its timeline has two stage changes, a note and a picture that opens. Run the printed command: the note appears within a few seconds, without a reload.
 3. Open Crouch and hide, press Pull and build, and type in the playtest notes. Wait for two refreshes (10 seconds). The text, cursor and scroll position stay.
 4. While the note is unsent, push a commit to `review/crouch` from the `agent` folder beside the printed one. The status changes to Updated, and the text and cursor still stay.
-5. In the printed folder, run `git push origin feature/enemy-hearing:review/enemy-hearing`. The feature moves to Ready for review and the badge counts it. It shows as Invalid, because the sample has no `review.json`.
-6. Open Old round under Done. Its document links open. Press Run integ tests: main is built, then the result shows. Press Play demo slice: the page says the game is running (a stand-in that ends by itself).
+5. In the printed folder, run `git push origin feature/enemy-hearing:review/enemy-hearing`. The number on Builds counts it. It shows as Invalid, because the sample has no `review.json`.
+6. Open Old round under Done. Its document tiles open. Press Run integ tests: main is built, then the result shows. Press Play demo slice: the page says the game is running (a stand-in that ends by itself).
 7. In the browser's network log, `api/review/builds` is requested every 5 seconds while the page is visible, and every 30 seconds while it is hidden.
-8. Stop it, and start it again with `--damaged`. Builds says that the database can't be opened, and lists the same features.
+8. Make the window about 390 wide. Nothing scrolls sideways, the list and a feature are two screens, and All builds goes back.
+9. Stop it, and start it again with `--damaged`. Builds says that the database can't be opened, and lists the same features.
 
 ### Sessions demo
 
@@ -368,7 +408,7 @@ Turn on alerts in Builds first. It starts with a count of 2: one new build and o
 5. It comes back: count 2, no new notification.
 6. The server stops answering: the page says it can't read the list after about 40 seconds.
 
-Opening the new build marks it seen, which takes one off each count.
+Opening the new build marks it seen, which takes one off the Builds and tab title counts.
 
 ### Another project's records
 
