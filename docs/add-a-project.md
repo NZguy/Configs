@@ -46,6 +46,8 @@ It writes `docs/features/hello/progress.json`. Within a few seconds **Builds** s
 
 The settings file and the roadmap, below, are for the whole project. Commit them on `main` or `master`, not on a feature's branch.
 
+**For a new project, do this before the first feature's branch.** The dashboard reads the settings from the project's own folder, not from a feature's worktree. If they are only on the feature's branch, its build shows no run buttons. A Godot game needs two files there: `tools/review.config.json`, and `.runsettings` with `GODOT_BIN`, unless `GODOT_BIN` is set on the PC. The commands may name tests the first feature has yet to write. To check, open **Projects**: the project's card lists its commands and shows no Godot error.
+
 ## What each file adds
 
 All of these are optional. Paths are inside your project.
