@@ -19,7 +19,7 @@ from work.store import CantOpen, Refused, Store, utc
 
 from . import documents
 from .config import Config
-from .features import dashboard_home
+from .features import ROADMAP, dashboard_home, is_dashboard_roadmap
 from .gitops import folder_prefix, norm, read_git, repo_top
 from .manifest import valid_slug
 from .service import ApiError, ReviewService
@@ -308,6 +308,8 @@ class Projects:
             try:
                 service = self._open(p)
                 service.choose_git()
+                service.features.own_roadmap = not any(
+                    q is not p and is_dashboard_roadmap(os.path.join(q.folder, *ROADMAP.split("/"))) for q in self.shown())
                 if not p.first and service.remote and not service.git.ready() and not p.cloning:
                     p.cloning = True  # once: a failed copy shows why, and Set up asks again
                     service.setup()
@@ -489,6 +491,7 @@ class Projects:
             p = Project(key, name, folder)
             self.all = [p if q is old else q for q in self.all] if old else [*self.all, p]
             self._write_list()
+            self.first.press()  # its roadmap leaves out the dashboard's own, when that is the project added
             try:
                 self.store.collect()  # reports that waited for this project
             except (sqlite3.Error, OSError):
@@ -512,6 +515,7 @@ class Projects:
             except (sqlite3.Error, OSError, Refused) as e:
                 raise ApiError(503, f"The database can't be written: {e}")
             p.hidden, p.read, p.cache = hidden, None, None
+            self.first.press()
         self._wake.set()
         return {"key": key, "hidden": hidden}
 

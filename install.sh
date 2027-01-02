@@ -72,7 +72,10 @@ install_skill_links() {
     done
 }
 
+notes=("$dest/CLAUDE.md")
+
 if [ "$codex" = true ]; then
+    notes+=("$codex_dest/AGENTS.md")
     install_skill_links "$codex_dest" false
     mkdir -p "$codex_dest/agents"
     cp "$src"/.codex/agents/*.toml "$codex_dest/agents/"
@@ -80,6 +83,7 @@ if [ "$codex" = true ]; then
 fi
 
 if [ "$gemini" = true ]; then
+    notes+=("$gemini_dest/AGENTS.md")
     install_skill_links "$gemini_dest" false
     mkdir -p "$gemini_dest/agents"
     cp "$src"/.gemini/agents/*.md "$gemini_dest/agents/"
@@ -90,3 +94,10 @@ install_skill_links "$dest" true
 mkdir -p "$dest/agents"
 cp "$src"/.claude/agents/*.md "$dest/agents/"
 echo "Copied agents to $dest/agents"
+
+# The note that tells every session how to report its status to the dashboard. The dashboard needs Python too.
+if command -v python3 >/dev/null 2>&1; then
+    python3 "$src/tools/install_note.py" "${notes[@]}" || echo "A status note was not written. See above." >&2
+else
+    echo "Skipped the status note: python3 is not installed." >&2
+fi

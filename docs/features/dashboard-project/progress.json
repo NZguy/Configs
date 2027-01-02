@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "slug": "dashboard-project",
+  "stage": "building",
+  "gatesPassed": 2,
+  "next": "Full test run, then add both projects to the live dashboard",
+  "session": "Infra",
+  "updated": "2027-01-02T06:34:28Z",
+  "history": [
+    {
+      "stage": "building",
+      "at": "2027-01-02T06:34:28Z",
+      "session": "Infra"
+    }
+  ]
+}
