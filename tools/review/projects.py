@@ -458,17 +458,20 @@ class Projects:
 
     def _checks(self):
         """GitHub, the waiting reports and the daily backup, one project after another."""
+        woken = False  # by Refresh, whose request has already seen to the first project
         while not self._stop.is_set():
             for p in self.shown():
                 if self._stop.is_set():
                     return
+                if woken and p.first:
+                    continue
                 try:
                     self._open(p).refresh(check=p.first)
                 except Exception as e:  # the next project must still be checked
                     if p.service:
                         p.service.fetch_error = p.service.fetch_error or str(e)
                 p.due, p.stale = True, False
-            self._poll_wake.wait(self.first.service.config.poll_seconds)
+            woken = self._poll_wake.wait(self.first.service.config.poll_seconds)
             self._poll_wake.clear()
 
     def refresh(self):
