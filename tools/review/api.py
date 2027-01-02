@@ -105,6 +105,8 @@ def handle_get(handler, projects, port):
             send_json(handler, 200, projects.builds())
         elif route == "roadmap":
             send_json(handler, 200, projects.roadmap())
+        elif route == "docs":
+            send_json(handler, 200, {"docs": projects.documents()})
         else:
             _project_get(handler, projects, _asked(url), url, route)
     except ApiError as e:

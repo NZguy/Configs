@@ -3,7 +3,7 @@
 Every page gets the menu that switches between Docs and Builds (tools/review/pages.py). Markdown opens as
 readable text (the stock http.server would download it), and /docs/ opens the searchable index at docs/index.html. The review routes live in tools/review/.
 --root is the folder it reads. The index and Builds page come from the folder this file is in, which can be another copy.
-Addresses under /dashboard/ give this repo's own docs/ and README.md, whatever --root is, and nothing else of it.
+Addresses under /dashboard/ give this repo's own docs/ and README.md (DASHBOARD_HOME names another copy), whatever --root is, and nothing else of it.
 Addresses under /projects/<key>/ give the same two of a listed project's folder.
 Started by tools/docs-server.ps1; run it directly with --root <repo> if needed.
 """
@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from review import api as review_api  # noqa: E402
 from review import documents  # noqa: E402
 from review import pages  # noqa: E402
+from review.features import dashboard_home  # noqa: E402
 from review.projects import Projects  # noqa: E402
 from work import client  # noqa: E402
 
@@ -78,7 +79,7 @@ class DocsHandler(SimpleHTTPRequestHandler):
         name = unquote(urlsplit(path).path).lstrip('/')
         parts = posixpath.normpath('/' + name).lstrip('/').split('/')
         if parts[0] == 'dashboard':
-            return document(CODE_ROOT, parts[1:])
+            return document(dashboard_home(), parts[1:])
         if parts[0] == 'projects' and len(parts) > 2:
             folder = self.review and self.review.folder_of(parts[1])
             if folder or parts[2] in ('docs', 'README.md'):
@@ -100,6 +101,9 @@ class DocsHandler(SimpleHTTPRequestHandler):
             return
         if self.review is not None and review_api.handle_get(self, self.review, self.port):
             return
+        if self.review is None and urlsplit(self.path).path == review_api.API + 'docs':
+            own = documents.listing(self.directory, '', skip=('docs/index.html',))  # no Git and no settings: no projects
+            return review_api.send_json(self, 200, {'docs': own})
         if self._to_index():
             return
         if urlsplit(self.path).path in ('/docs', '/docs/'):

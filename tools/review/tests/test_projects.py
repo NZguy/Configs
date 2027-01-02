@@ -555,6 +555,38 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         dash.call("POST", "/api/review/projects", {"key": key, "hidden": True})
         self.assertEqual(read(f"/projects/{key}/docs/guide.md")[0], 404)
 
+    def test_docs_list_has_every_project(self):
+        """AC-17"""
+        dash = Dash(self)
+        own = temp(self)
+        write(own, "docs/dashboard.md", "# The dashboard")
+        write(own, "docs/index.html", "<title>Index</title>")
+        patch = mock.patch.dict(os.environ, {"DASHBOARD_HOME": own})
+        patch.start()
+        self.addCleanup(patch.stop)
+        write(dash.first, "docs/plan.html", "<title>The &amp; plan</title>")
+        folder = dash.game("second")
+        write(folder, "docs/guide.md", "# The guide")
+        write(folder, "docs/.secret.md", "no")
+        write(folder, "docs/data.json", "{}")
+        key = dash.add(folder)
+
+        def listed():
+            status, answer = dash.call("GET", "/api/review/docs")
+            self.assertEqual(status, 200)
+            return {(d["key"], d["path"]): (d["title"], d["url"]) for d in answer["docs"]}
+
+        self.assertEqual(listed(), {("first", "docs/plan.html"): ("The & plan", "/docs/plan.html"),
+                                    ("first", "dashboard/docs/dashboard.md"): ("The dashboard", "/dashboard/docs/dashboard.md"),
+                                    (key, "docs/guide.md"): ("The guide", f"/projects/{key}/docs/guide.md")})
+        write(folder, "README.md", "# Read me")  # a new file shows with no restart
+        self.assertEqual(listed()[(key, "README.md")], ("Read me", f"/projects/{key}/README.md"))
+        for _, url in listed().values():
+            with urllib.request.urlopen(f"http://127.0.0.1:{dash.port}{url}", timeout=30) as answer:
+                self.assertEqual(answer.status, 200, url)
+        dash.call("POST", "/api/review/projects", {"key": key, "hidden": True})
+        self.assertNotIn(key, [k for k, _ in listed()])
+
     def test_no_commits(self):
         """AC-08"""
         dash = Dash(self)

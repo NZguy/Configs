@@ -303,7 +303,9 @@ def scenario(test):
     r.get("no such route", "/api/review/nothing")
     r.file("/docs/", "/docs/")
     r.file("/docs/review/{file}", "/docs/review/builds.js")
-    r.file("/dashboard/{path}", "/dashboard/README.md")
+    with mock.patch.dict(os.environ, {"DASHBOARD_HOME": docs_server.CODE_ROOT}):
+        r.file("/dashboard/{path}", "/dashboard/README.md")
+    r.get("docs", "/api/review/docs")
     r.file("/{a file under --root}", "/README.md")
     return r.shapes
 
@@ -329,6 +331,7 @@ ROUTES = {
     ("GET", "/api/review/^remote/([^/]+)$"),
     ("GET", "/api/review/branches"),
     ("GET", "/api/review/builds"),
+    ("GET", "/api/review/docs"),
     ("GET", "/api/review/job"),
     ("GET", "/api/review/roadmap"),
     ("GET", "/api/review/token"),
@@ -488,6 +491,10 @@ SHAPES = {
 .projects[].commands[] = *:s
 .projects[].errors[] = *:s
 .work = error:z project:s refused:n refusedFolder:s
+""",
+    "GET docs 200": """
+. = docs:a
+.docs[] = key:s path:s title:s url:s
 """,
     "GET job 200": """
 . = job:o

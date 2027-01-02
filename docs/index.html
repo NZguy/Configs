@@ -40,8 +40,9 @@
     </nav>
   </header>
   <section id="view-docs">
-    <p class="muted">Start the server with <code>tools/docs-server.ps1 start</code> in the Configs repo, then reload this page. Starting it again refreshes the list after you add files.</p>
+    <p class="muted">Every listed project's <code>docs/</code> folder and README. A new file shows within a few seconds.</p>
     <input id="search" type="search" placeholder="Search by file name, title or folder (fuzzy)" autofocus>
+    <div id="docs-hidden"></div>
     <div id="results"></div>
     <div id="tree"></div>
   </section>
@@ -50,8 +51,10 @@
   <section id="view-sessions" hidden></section>
   <section id="view-projects" hidden></section>
   <script>
-    const INDEX_URL = '../TestResults/docs-index.json';
+    // The documents of every listed project, asked for each time the page is shown.
     let docs = [];
+    let loaded = false;
+    let problem = null;
 
     // Subsequence match: every query character must appear in order. Contiguous matches score higher.
     function fuzzyScore(query, text) {
@@ -70,17 +73,24 @@
       return score;
     }
 
+    // The projects that have documents, as the list gives them, and a project's name.
+    function keysOf(list) { return [...new Set(list.map(d => d.key))]; }
+    function nameOf(key) {
+      const p = window.RemoteBuilds.data().projects.find(x => x.key === key);
+      return p ? p.name : key;
+    }
+
     function makeLink(doc) {
       const a = document.createElement('a');
-      a.href = '/' + doc.path;
+      a.href = doc.url;
       a.textContent = doc.title;
       return a;
     }
 
-    function renderSearch(query) {
+    function renderSearch(query, list, several) {
       const results = document.getElementById('results');
       results.textContent = '';
-      const ranked = docs
+      const ranked = list
         .map(d => ({ d, s: Math.max(fuzzyScore(query, d.path), fuzzyScore(query, d.title)) }))
         .filter(x => x.s >= 0)
         .sort((a, b) => b.s - a.s);
@@ -89,6 +99,7 @@
       for (const { d } of ranked) {
         const li = document.createElement('li');
         li.appendChild(makeLink(d));
+        if (several) li.append(' ', window.RemoteBuilds.chip(nameOf(d.key), 'rb-project'));
         const path = document.createElement('span');
         path.className = 'muted';
         path.textContent = '  ' + d.path;
@@ -112,15 +123,23 @@
       return root;
     }
 
-    function renderNode(node, container, depth) {
+    const opened = {};  // the folders opened or closed by hand, kept across redraws
+
+    function folder(id, label, container, openAtFirst) {
+      const details = document.createElement('details');
+      details.open = opened[id] ?? openAtFirst;
+      details.addEventListener('toggle', () => { opened[id] = details.open; });
+      const summary = document.createElement('summary');
+      summary.append(label);
+      details.appendChild(summary);
+      container.appendChild(details);
+      return details;
+    }
+
+    function renderNode(node, container, depth, id) {
       for (const name of Object.keys(node.folders).sort()) {
-        const details = document.createElement('details');
-        details.open = depth < 1;
-        const summary = document.createElement('summary');
-        summary.textContent = name + '/';
-        details.appendChild(summary);
-        renderNode(node.folders[name], details, depth + 1);
-        container.appendChild(details);
+        const details = folder(id + name + '/', name + '/', container, depth < 1);
+        renderNode(node.folders[name], details, depth + 1, id + name + '/');
       }
       if (node.files.length) {
         const ul = document.createElement('ul');
@@ -133,26 +152,48 @@
       }
     }
 
-    function renderTree() {
+    // Every project's, each under its name once there is more than one.
+    function drawDocs() {
+      if (!loaded && !problem) return;
       const tree = document.getElementById('tree');
+      const query = document.getElementById('search').value.trim();
+      const several = keysOf(docs).length > 1;
+      const list = docs.filter(d => !window.ProjectFilter || window.ProjectFilter.shows(d.key));
+      document.getElementById('docs-hidden').replaceChildren(...(window.ProjectFilter ? window.ProjectFilter.line(docs.length - list.length, 'document') : []));
+      document.getElementById('results').hidden = !query;
+      tree.hidden = !!query;
+      if (query) renderSearch(query, list, several);
       tree.textContent = '';
-      renderNode(buildTree(docs), tree, 0);
+      if (problem) tree.textContent = problem;
+      else if (!several) renderNode(buildTree(list), tree, 0, '');
+      else {
+        for (const key of keysOf(list)) {
+          const box = folder(key + ':', window.RemoteBuilds.chip(nameOf(key), 'rb-project'), tree, true);
+          renderNode(buildTree(list.filter(d => d.key === key)), box, 0, key + ':');
+        }
+      }
     }
 
-    document.getElementById('search').addEventListener('input', e => {
-      const query = e.target.value.trim();
-      const showingSearch = query.length > 0;
-      document.getElementById('results').hidden = !showingSearch;
-      document.getElementById('tree').hidden = showingSearch;
-      if (showingSearch) renderSearch(query);
-    });
+    let asked = '';  // the last answer, so an unchanged one redraws nothing
+    async function loadDocs() {
+      try {
+        const r = await window.RemoteBuilds.api('GET', 'docs');
+        if (!r.ok) throw new Error(r.data.error);
+        const now = JSON.stringify([r.data.docs, window.RemoteBuilds.data().projects.map(p => p.name)]);
+        if (now === asked && !problem) return;
+        asked = now;
+        docs = r.data.docs;
+        loaded = true;
+        problem = null;
+      } catch (err) {
+        if (loaded) return;  // keep the list shown
+        problem = 'Could not load the documents (' + err.message + '). Start the server with tools/docs-server.ps1 start in the Configs repo.';
+      }
+      drawDocs();
+    }
 
-    fetch(INDEX_URL)
-      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(list => { docs = list; renderTree(); })
-      .catch(err => {
-        document.getElementById('tree').textContent = 'Could not load the doc list (' + err.message + '). Start the server with tools/docs-server.ps1 start in the Configs repo.';
-      });
+    document.getElementById('search').addEventListener('input', drawDocs);
+    setInterval(() => { if (!document.hidden && !document.getElementById('view-docs').hidden) loadDocs(); }, 5000);
 
     // Views: #docs (default), #builds and #roadmap, switched from the top menu. The hash keeps the view across reloads.
     const views = ['docs', 'builds', 'roadmap', 'sessions', 'projects'];
@@ -167,6 +208,7 @@
       if (window.Roadmap) window.Roadmap.visible(view === 'roadmap');
       if (window.Sessions) window.Sessions.visible(view === 'sessions');
       if (window.Projects) window.Projects.visible(view === 'projects');
+      if (view === 'docs') loadDocs();
     }
     window.addEventListener('hashchange', showView);
   </script>

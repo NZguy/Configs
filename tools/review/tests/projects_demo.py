@@ -112,7 +112,6 @@ def build(top):
         "docs/epics/growing.html": page("Growing things"), "README.md": "# Tiny Farm\n"})
     feature(farm, os.path.join(top, "next-folder", "tiny-farm-crops"), "crops", "Crop growth", "ready-for-review",
             ready_files("crops", "Crop growth"), gatesPassed=5, next=None)
-    write(sample, "TestResults/docs-index.json", "[]")  # the documents list, which the server's start script makes
     return sample, diner, farm
 
 
@@ -130,6 +129,8 @@ def main():
     try:
         t.setUpModule()
         sample, diner, farm = build(top)
+        with open(os.path.join(os.path.dirname(TOOLS), "docs", "add-a-project.md"), encoding="utf-8") as f:
+            write(os.environ["DASHBOARD_HOME"], "docs/add-a-project.md", f.read())  # the Projects page links to it
         port = t.free_port()
         assert port != docs_server.NORMAL_PORT
         httpd, service = docs_server.make_server(sample, port, "tools/review.config.json")

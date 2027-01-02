@@ -12,6 +12,7 @@ import unittest
 from unittest import mock
 
 from .test_feature_status import StatusFixture
+import docs_server
 from .test_review import TOOLS, LocalFixture, git, manifest, progress, setUpModule  # noqa: F401
 
 ORIGIN = "https://github.com/Example/Configs.git"
@@ -62,6 +63,9 @@ class OwnRepo:
 class OwnDocumentTests(unittest.TestCase):
     def test_only_docs_and_the_readme_open_under_dashboard(self):
         fx = LocalFixture(self)
+        patch = mock.patch.dict(os.environ, {"DASHBOARD_HOME": docs_server.CODE_ROOT})  # this repo's own documents
+        patch.start()
+        self.addCleanup(patch.stop)
         browser = {"Accept": "text/html,*/*", "Sec-Fetch-Dest": "document"}
 
         def read(path):

@@ -16,7 +16,9 @@ import time
 from work import client
 from work.store import CantOpen, Refused, Store
 
+from . import documents
 from .config import Config
+from .features import dashboard_home
 from .gitops import folder_prefix, norm, read_git, repo_top
 from .manifest import valid_slug
 from .service import ApiError, ReviewService
@@ -214,6 +216,20 @@ class Projects:
     def folder_of(self, key):
         """A listed project's folder, for its documents. None when no project has this key, or it is removed."""
         return next((p.folder for p in self.shown() if p.key == key), None)
+
+    def documents(self):
+        """Every shown project's documents. The dashboard's own go with the first project, as its roadmap does."""
+        found = []
+        for p in self.shown():
+            if p.first:  # the index page takes the place of its docs/index.html
+                found += documents.listing(p.folder, p.key, skip=("docs/index.html",))
+            else:
+                found += documents.listing(p.folder, p.key, address=f"/projects/{p.key}/")
+        own = dashboard_home()
+        listed = any(norm(os.path.realpath(p.folder)) == norm(os.path.realpath(own)) for p in self.shown())
+        if not self.first.hidden and not listed:
+            found += documents.listing(own, self.first.key, "dashboard/", "/dashboard/", skip=("docs/index.html",))
+        return found
 
     def used(self, key=None, changed=False):
         """A report, a button or a look at one of its features: it is read often for a while."""
