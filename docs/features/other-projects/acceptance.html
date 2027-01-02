@@ -56,7 +56,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <header>
   <span class="tag">Accepted: not yet</span>
   <h1>Several projects in the dashboard: acceptance</h1>
-  <p class="lead">Parts 1 (new layout and top menu), 2a (several projects) and 2b (finding things) are built. Part 3 (Home and Board) is not started. <a href="design.html">Design</a></p>
+  <p class="lead">All parts are built: 1 (new layout and top menu), 2a (several projects), 2b (finding things) and 3 (Home and Board). The independent review and your own checks are left. <a href="design.html">Design</a></p>
 </header>
 
 <section id="status">
@@ -64,15 +64,15 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <div class="scroll"><table>
 <tr><th>Gate</th><th>State</th><th>Evidence</th></tr>
 <tr><td>1. Ready</td><td><span class="tag done">Passed</span></td><td>Design approved; criteria mapped below</td></tr>
-<tr><td>2. Built</td><td><span class="tag todo">Not yet</span></td><td>Parts 1, 2a and 2b</td></tr>
-<tr><td>3. Proven</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
+<tr><td>2. Built</td><td><span class="tag done">Passed</span></td><td>Parts 1, 2a, 2b and 3</td></tr>
+<tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>200 tests OK, and the design's Try path on the demo in headless Edge</td></tr>
 <tr><td>4. Reviewed</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 <tr><td>5. Documented</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 <tr><td>6. Accepted</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 </table></div>
 <div class="cols">
-  <div class="card"><h3>Done</h3><ul><li>API contract test, recorded before any change</li><li>Part 1: top menu, wider page, Builds layout</li><li>Part 2a: the Projects page, Builds and Roadmap for several projects, work with no GitHub copy, notes and Looks good, report commands, demo</li><li>Part 2b: project selector, every project's documents, unlisted folders, a project on each session</li><li><a href="../../add-a-project.md">How to add a project</a> and docs/dashboard.md</li></ul></div>
-  <div class="card"><h3>Remaining</h3><ul><li>Part 3: Home and Board</li><li>Independent review and the overall gates</li></ul></div>
+  <div class="card"><h3>Done</h3><ul><li>API contract test, recorded before any change</li><li>Part 1: top menu, wider page, Builds layout</li><li>Part 2a: the Projects page, Builds and Roadmap for several projects, work with no GitHub copy, notes and Looks good, report commands, demo</li><li>Part 2b: project selector, every project's documents, unlisted folders, a project on each session</li><li>Part 3: Home (the start page), Board, and a roadmap feature opening on Builds</li><li><a href="../../add-a-project.md">How to add a project</a> and docs/dashboard.md</li></ul></div>
+  <div class="card"><h3>Remaining</h3><ul><li>Your checks: AC-23 and AC-24</li><li>Independent review and the overall gates</li></ul></div>
 </div>
 </section>
 
@@ -105,6 +105,10 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td>A worktree that reported from an unlisted folder</td><td>Its main folder is offered, when both have the same projectKey</td><td>The worktree itself</td><td>A worktree is removed after its feature</td><td>Small</td></tr>
 <tr><td>Notes in a folder on its main branch</td><td>Refused</td><td>Written anyway</td><td>Main is the record of finished work</td><td>Small</td></tr>
 <tr><td>A project with no name in its settings</td><td>Called after its folder, the first one too</td><td>"this project", as before</td><td>Several projects need different names</td><td>Small</td></tr>
+<tr><td>Static files of the two new pages</td><td>docs/review/home.js and board.js are served and recorded in the contract test, like the other page files. No route that answers data, and no field, was added in part 3</td><td>Put both into builds.js</td><td>The design says to list new page files</td><td>Small</td></tr>
+<tr><td>Where Home, Board and the planned page get the roadmap</td><td>Builds asks for /api/review/roadmap with every refresh of the builds answer</td><td>Ask only while one of them is shown</td><td>One refresh, one picture; the answer is already kept by the server</td><td>Small</td></tr>
+<tr><td>All finished work (N) on Home</td><td>Opens the Done list on Builds</td><td>A fold on Home</td><td>With 8 or fewer the fold would be empty</td><td>Small</td></tr>
+<tr><td>project-filter on the roadmap</td><td>Its summary says it was built with this feature; it still reads as planned</td><td>A status file marking it dropped, or removing the entry</td><td>The roadmap file has no field for it, and removing is not ours to decide</td><td>Small</td></tr>
 </table></div>
 </section>
 
@@ -114,7 +118,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><th>ID</th><th>What must be true</th><th>Work (part and files)</th><th>Check</th><th>Result</th></tr>
 <tr><td class="id">AC-01</td><td>On a ready feature, the action box is first and documents are next, with one Play demo button</td><td>1: builds.js layout</td><td>page_demo.py in a browser: open a ready feature; box, then Documents; one Play demo slice shown</td><td><span class="tag done">Seen on today's data</span></td></tr>
 <tr><td class="id">AC-02</td><td>A designing feature has no run buttons; a documents-only one has no Pull and build; a published ready one that is not pulled offers Pull and build; with a usable folder, Play runs there</td><td>1: builds.js publishedControls</td><td>Browser: open each kind and list the buttons shown</td><td><span class="tag done">Seen on today's data</span></td></tr>
-<tr><td class="id">AC-03</td><td>Seven pages and the selector fit one row at 1600 wide, and nothing scrolls sideways at 390</td><td>1 (menu, four pages), 2b, 3</td><td>Browser: measure menu rows and page width</td><td><span class="tag todo">Four pages: one row, no sideways scroll</span></td></tr>
+<tr><td class="id">AC-03</td><td>Seven pages and the selector fit one row at 1600 wide, and nothing scrolls sideways at 390</td><td>1 (menu, four pages), 2b, 3</td><td>Browser: measure menu rows and page width</td><td><span class="tag done">Seen: one row at 1600 and 1920, no sideways scroll at 390</span></td></tr>
 <tr><td class="id">AC-04</td><td>A pasted folder appears on Builds and Roadmap without a restart, and its folder is unchanged</td><td>2a: projects.py</td><td>test_two_games_from_add_to_run</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-05</td><td>A project with no GitHub copy, on main or master, plays and tests ready work, refuses the off actions, and no Git command changes it</td><td>2a: FolderGit, service.py</td><td>test_no_remote</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-06</td><td>Without a pulled copy, Send notes adds the note to the file in the feature's folder, changes no Git state, and leaves test results current</td><td>2a: service.py</td><td>test_notes_from_folder</td><td><span class="tag done">Passed</span></td></tr>
@@ -133,7 +137,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td class="id">AC-19</td><td>An unlisted folder shows with Add, and its waiting reports land after</td><td>2b</td><td>test_unlisted_report_waits_then_lands</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-20</td><td>With 12 projects the builds answer comes back in under 1 s; a report shows within 15 s, and an unreported change in a quiet project within 6 minutes; Play and test buttons follow a job or game starting and ending at the next page refresh</td><td>2a: projects.py</td><td>test_refresh_with_12_projects</td><td><span class="tag done">Passed; the 6 minute limit with shortened turns</span></td></tr>
 <tr><td class="id">AC-21</td><td>Selector: search, All, None, Only this one; the choice stays after a reload, applies to every page, and a page says what it hides</td><td>2b</td><td>Browser</td><td><span class="tag done">Seen on the demo</span></td></tr>
-<tr><td class="id">AC-22</td><td>Every Home and Board item matches the source table, and a click opens it on Builds, planned ones too, with Copy start prompt</td><td>3: home.js, board.js</td><td>Browser</td><td><span class="tag todo">Not run</span></td></tr>
+<tr><td class="id">AC-22</td><td>Every Home and Board item matches the source table, and a click opens it on Builds, planned ones too, with Copy start prompt</td><td>3: home.js, board.js</td><td>Browser</td><td><span class="tag done">Seen on the demo</span></td></tr>
 <tr><td class="id">AC-23</td><td>Opening Home on your real projects, you can name what needs you within 10 seconds</td><td>3</td><td>You: open it and say them</td><td><span class="tag todo">Not run</span></td></tr>
 <tr><td class="id">AC-24</td><td>Builds and Board are easy to read on your desktop screen</td><td>1, 3</td><td>You: look through a few features</td><td><span class="tag todo">Not run</span></td></tr>
 </table></div>
@@ -151,6 +155,8 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td>The dashboard code from before part 2a on a database and server from after it</td><td>Its commands report, and it opens the database; version still 1</td></tr>
 <tr><td>Headless Edge on page_demo.py at 1600x1000, 1920x1080 and 390x844</td><td>Ready, designing, blocked, done, published and not pulled states; buttons pressed; no script errors. The two console errors are the demo's missing docs list and favicon.</td></tr>
 <tr><td>Headless Edge on projects_demo.py after part 2b, 1600x1000 and 390 wide</td><td>Added Tiny Farm and jam-test, search and Only this one in the selector, each page filtered and saying what it hides, plan link and document opened, no sideways scroll; the only console error is the missing favicon</td></tr>
+<tr><td>Headless Edge on projects_demo.py after part 3, at 1600x1000, 1920x1080 and 390x844</td><td>Opened Home, added jam-test from its card and Tiny Farm, filtered to it, opened a blocked feature from Board, played the ready one, sent a note, pressed Looks good, opened a planned feature and pressed Copy start prompt, searched documents. The Home number equalled Needs you (N). No sideways scroll and no console errors</td></tr>
+<tr><td>The whole suite after part 3, in 4 parallel parts split by test class (quick tier and end to end)</td><td>200 tests (50, 50, 50, 50), all OK, longest part 322 s</td></tr>
 </table></div>
 </section>
 
