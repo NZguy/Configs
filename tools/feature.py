@@ -24,7 +24,7 @@ from review import ready  # noqa: E402
 from review import status as st  # noqa: E402
 from review.config import Config  # noqa: E402
 from review.features import ROADMAP, Features, join_roadmaps, with_own_roadmap  # noqa: E402
-from review.gitops import Git, GitError  # noqa: E402
+from review.gitops import Git, GitError, find_main  # noqa: E402
 from review.local import FEATURES, LocalFeatures, LocalGit  # noqa: E402
 from review.manifest import valid_slug  # noqa: E402
 from work import client  # noqa: E402
@@ -45,7 +45,16 @@ def default_root():
     except OSError:
         return os.getcwd()
     top = done.stdout.strip() if done.returncode == 0 else ""
-    return os.path.normpath(top) if top else os.getcwd()
+    if not top:
+        return os.getcwd()
+    # A project that is a subfolder of a repo, in whichever worktree this is.
+    entry = client.listed(os.getcwd())
+    inside = entry and entry.get("inside")
+    folder = os.path.join(top, *inside.strip("/").split("/")) if inside else None
+    here = os.path.normcase(os.path.realpath(os.getcwd())) + os.sep
+    if folder and here.startswith(os.path.normcase(os.path.realpath(folder)) + os.sep):
+        return os.path.normpath(folder)
+    return os.path.normpath(top)
 
 
 class Parser(argparse.ArgumentParser):
@@ -104,7 +113,7 @@ def find_feature(root, slug, title=None, inside=None):
     if error:
         raise Refused(error)
     more, unknown = more_roadmaps(root)
-    epics, problem, _ = join_roadmaps(epics, None, with_own_roadmap(root, more))
+    epics, problem, _ = join_roadmaps(epics, None, with_own_roadmap(root, more) if client.dashboards_own(root) else more)
     planned = {f["slug"]: f["title"] for e in epics for f in e["features"]}
     if slug not in folders and slug not in planned and not title:
         close = difflib.get_close_matches(slug, sorted(folders | set(planned)), 1)
@@ -313,12 +322,16 @@ def gather(root):
 
     blocks is None when this folder reports and the dashboard doesn't answer.
     """
-    config = Config.load(root, os.path.join(root, "tools", "review.config.json"))
+    settings = os.path.join(root, "tools", "review.config.json")
+    config = Config.load(root, settings) if os.path.isfile(settings) else Config(root, {})
+    if not config.main_named:
+        config.main_branch = find_main(root, config.remote) or config.main_branch
     config.clone_dir = root
     git = HereGit(config)
     main = git.main_sha()
     in_main = git.reachable(main) if main else frozenset()
     features = Features(config, git, LocalFeatures(config))
+    features.own = client.dashboards_own(root)
     blocks = client.blocks(root) if client.reports(root) else {}
     features.blocks = lambda: blocks or {}
     branches = [{"slug": slug, "sha": sha, "status": "merged" if sha in in_main else "new", "pulledSha": None,

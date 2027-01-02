@@ -7,8 +7,11 @@ import json
 import os
 import shutil
 import sqlite3
+import subprocess
+import sys
 import tempfile
 import unittest
+from unittest import mock
 
 from . import test_review as base
 from .test_review import LocalFixture, git, manifest, progress, remove_read_only, setUpModule  # noqa: F401
@@ -16,6 +19,7 @@ from review import gitops
 from review.config import Config
 from review.gitops import FolderGit, GitError
 from review.projects import Projects
+from work import client
 from work import store as work_store
 from work.store import Store
 
@@ -291,6 +295,52 @@ class FolderNotesTests(unittest.TestCase):
         fx.refresh()
         self.assertFalse(good(), "a newer published version ends it")
         self.assertEqual(git(fx.root, "rev-parse", "main"), main, "it never merges")
+
+
+class ReportLookupTests(unittest.TestCase):
+    """The report commands find a folder's key in the dashboard's list when its settings don't give one."""
+
+    def command(self, name, cwd, *args):
+        done = subprocess.run([sys.executable, os.path.join(base.TOOLS, name), *args], cwd=cwd, capture_output=True,
+                              text=True, encoding="utf-8", errors="replace")
+        return done.returncode, done.stdout + done.stderr
+
+    def test_report_without_settings_file(self):
+        """AC-09: from the folder, from another worktree, and as a subfolder of a repo."""
+        top = temp(self)
+        home = os.path.join(top, "work-home")
+        first, plain = repo(os.path.join(top, "first")), repo(os.path.join(top, "plain"))
+        mono = repo(os.path.join(top, "mono"), files={"game/code.txt": "one", "other.txt": "two"})
+        with mock.patch.dict(os.environ, {"AGENT_WORK_HOME": home}):
+            projects = Projects(first, None, home, "")
+            self.addCleanup(projects.first.service.stop)
+            projects.fresh = True
+            projects.add(plain)
+            projects.add(os.path.join(mono, "game"))
+            projects.first.service.stop()  # off: reports wait in the outbox
+
+            tree = os.path.join(top, "elsewhere")
+            git(plain, "worktree", "add", "-q", "-b", "feature/x", tree, "main")
+            mono_tree = os.path.join(top, "mono-tree")
+            git(mono, "worktree", "add", "-q", "-b", "feature/y", mono_tree, "main")
+            for cwd, slug, key in ((plain, "one", "plain"), (tree, "two", "plain"), (os.path.join(mono, "game"), "three", "game"),
+                                   (os.path.join(mono_tree, "game"), "four", "game")):
+                code, out = self.command("feature.py", cwd, slug, "building", "--title", slug, "--session", "One")
+                self.assertEqual((code, "Saved" in out), (0, True), out)
+                self.assertTrue(os.path.isfile(os.path.join(cwd, "docs", "features", slug, "progress.json")), out)
+                self.assertEqual(client.project(cwd)["key"], key)
+                code, out = self.command("report.py", cwd, slug, "--note", f"note on {slug}", "--session", "One")
+                self.assertEqual(code, 0, out)
+            self.assertIsNone(client.project(mono)["key"], "the rest of that repo is not listed")
+            self.assertIsNone(client.project(top)["key"])
+            again = Projects(first, None, home, "")
+            self.addCleanup(again.first.service.stop)
+            for slug, key in (("one", "plain"), ("two", "plain"), ("three", "game"), ("four", "game")):
+                notes = [u["message"] for u in again.first.service.work.store.feature(key, slug)["updates"] if u["kind"] == "note"]
+                self.assertEqual(notes, [f"note on {slug}"])
+            # A blocked item is kept for a folder with no settings file too.
+            code, out = self.command("feature.py", plain, "one", "--blocked", "Which art?", "--session", "One")
+            self.assertEqual(code, 0, out)
 
 
 if __name__ == "__main__":

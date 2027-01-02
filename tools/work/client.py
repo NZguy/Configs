@@ -34,15 +34,59 @@ def home():
     return os.environ.get("AGENT_WORK_HOME") or normal_home()
 
 
+def _path(folder):
+    return os.path.normcase(os.path.realpath(folder)).rstrip("\\/") + os.sep
+
+
+def _repo(folder):
+    """(the repo's shared git folder, where the folder is inside its worktree), or None. Every worktree names the same one."""
+    try:
+        done = subprocess.run(["git", "rev-parse", "--git-common-dir", "--show-prefix"], cwd=folder, capture_output=True,
+                              text=True, encoding="utf-8", timeout=10, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0"})
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    lines = done.stdout.splitlines()
+    return (_path(os.path.join(folder, lines[0])), lines[1] if len(lines) > 1 else "") if done.returncode == 0 and lines else None
+
+
+def listed(root):
+    """The dashboard's entry for a folder, or None, from the projects.json it writes. It need not be running.
+
+    The nearest listed folder at or above this one, else a listed folder of the same git repo, so any worktree counts.
+    """
+    try:
+        with open(os.path.join(home(), "projects.json"), encoding="utf-8") as f:
+            entries = [e for e in json.load(f)["projects"] if valid_slug(e["key"])]
+        here = _path(root)
+        above = [e for e in entries if here.startswith(_path(e["folder"]))]
+        if above:
+            return max(above, key=lambda e: len(_path(e["folder"])))
+        repo = _repo(root) if os.path.isdir(root) else None
+        same = [e for e in entries if repo and e["git"] and _path(e["git"]) == repo[0] and repo[1].startswith(e["inside"])]
+        return max(same, key=lambda e: len(e["inside"])) if same else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def dashboards_own(root):
+    """Whether the dashboard's own roadmap goes with this folder. It goes with one project, not the others it lists."""
+    entry = listed(root)
+    return not entry or entry.get("first") is True
+
+
 def project(root):
-    """{"key", "name"} from the project's settings. key is None when nothing should be reported."""
+    """{"key", "name"} from the project's settings, else from the dashboard's list. key is None when nothing should be
+    reported."""
     try:
         with open(os.path.join(root, "tools", "review.config.json"), encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
         data = {}
-    key = data.get("projectKey")
-    return {"key": key if isinstance(key, str) and valid_slug(key) else None, "name": str(data.get("projectName") or "this project")}
+    key, name = data.get("projectKey"), data.get("projectName")
+    if isinstance(key, str) and valid_slug(key):
+        return {"key": key, "name": str(name or "this project")}
+    entry = listed(root)
+    return {"key": entry["key"] if entry else None, "name": str(name or (entry and entry.get("name")) or "this project")}
 
 
 def reports(root):

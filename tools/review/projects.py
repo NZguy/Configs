@@ -152,7 +152,7 @@ class Projects:
         for p in self.all:
             shared = common_dir(p.folder) if os.path.isdir(p.folder) else None
             found.append({"key": p.key, "name": p.name, "folder": p.folder, "git": shared,
-                          "inside": folder_prefix(p.folder) if shared else ""})
+                          "inside": folder_prefix(p.folder) if shared else "", "first": p.first})
         try:
             client.write_file(os.path.join(self.home, "projects.json"), json.dumps({"projects": found}, indent=2).encode("utf-8"))
         except OSError as e:
