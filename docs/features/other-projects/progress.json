@@ -1,11 +1,11 @@
 {
   "schema": 1,
   "slug": "other-projects",
-  "stage": "building",
-  "gatesPassed": 3,
-  "next": "Fix what the independent review and the guide trial found, then test again",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Duncan tries the trial on port 8010, then decides on the merge",
   "session": "Infra",
-  "updated": "2027-01-02T02:24:38Z",
+  "updated": "2027-01-02T03:50:08Z",
   "history": [
     {
       "stage": "designing",
@@ -25,6 +25,11 @@
     {
       "stage": "building",
       "at": "2027-01-01T23:59:46Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2027-01-02T03:50:08Z",
       "session": "Infra"
     }
   ]
