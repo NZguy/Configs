@@ -39,7 +39,7 @@ const document = {
 
 // A server with three projects. The first has no features, so that a and b are asked for with ?project=.
 const posts = [];
-let stall = false, notes = null, onConfirm = null;
+let stall = false, notes = null, onConfirm = null, cloneReady = true;
 const ready = k => ({ key: k, id: 'door', group: 'ready', title: k + ' door', shown: { stage: 'ready-for-review' }, local: { slug: 'door' }, waiting: 'x', looksGood: false });
 const done = k => ({ key: k, id: 'old', group: 'done', title: k + ' old', main: { slug: 'old' }, review: { slug: 'old', status: 'merged', sha: null } });
 const project = k => ({ key: k, name: k, hidden: false, state: 'ok', errors: [], commands: [], job: null });
@@ -51,7 +51,7 @@ function answer(url, options) {
   }
   const key = url.includes('project=b') ? 'b' : 'a';
   if (url.endsWith('token')) return [200, { token: 't' }];
-  if (url.endsWith('builds')) return [200, { rows: [ready('a'), ready('b'), done('a'), done('b')], projects: ['z', 'a', 'b'].map(project), branches: [], unlisted: [] }];
+  if (url.endsWith('builds')) return [200, { cloneReady, rows: [ready('a'), ready('b'), done('a'), done('b')], projects: ['z', 'a', 'b'].map(project), branches: [], unlisted: [] }];
   if (url.endsWith('roadmap')) return [200, { epics: [], other: [], projects: [] }];
   if (url.includes('branches/old')) return [200, { slug: 'old', pulled: true, sha: null, status: 'gone', uncommitted: [], localCommits: [], commits: [] }];
   if (url.includes('merged/old')) return [200, { slug: 'old', title: 'Old', docs: [], manifest: null, hostResults: { tests: [] }, lastLog: [] }];
@@ -130,5 +130,15 @@ function check(what, ok, got) {
   heard.pointerup({});
   await settle();
   check('the redraw follows the release', byId('rb-approve') !== approve, null);
+
+  cloneReady = false;  // the first project, z, has no review clone, and the others have rows
+  posts.length = 0;
+  B.reload();
+  await settle();
+  const setup = byId('rb-setup');
+  check('Set up stays offered while the first project has no review clone', !!setup, null);
+  if (setup) setup.ev.click();
+  await settle();
+  check('Set up is the first project\'s, whichever feature is open', posts.length === 1 && posts[0] === '/api/review/setup', posts);
   process.exit(failed ? 1 : 0);
 })();
