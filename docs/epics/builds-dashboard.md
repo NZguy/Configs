@@ -2,7 +2,7 @@
 
 One place to see and steer all work on the game, from idea to finished feature, wherever an agent is doing it. How to use it: [dashboard.md](../dashboard.md). The code is in this repo.
 
-The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadmap) page (agents: `python tools/feature.py --root .`). Keep the names and order here the same as in [roadmap.json](../roadmap.json). Features 4 to 7, 9 and 10 were asked for by Duncan. The order of the rest is a proposal.
+The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadmap) page (agents: `python tools/feature.py --root .`). Keep the names and order here the same as in [roadmap.json](../roadmap.json). Features 4 to 7, 9, 10 and 15 were asked for by Duncan. The order of the rest is a proposal.
 
 ## Features in order
 
@@ -22,6 +22,7 @@ The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadm
 | 12 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in the game's `tools/Integ/Registry.cs` |
 | 13 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
 | 14 | Filter by project | Built as part of Any project on the dashboard: the project selector at the top right | Any project on the dashboard |
+| 15 | Check that agents follow the flow | Nothing says when an agent skips a step or stops reporting. [Notes](#check-that-agents-follow-the-flow) | |
 
 What to build first, across the tooling epics, is in [the order](work-queue.md#the-order-across-the-tooling-epics).
 
@@ -80,6 +81,26 @@ The server's move to Configs was part of this and is done on its own first, with
 4. Is work a separate computer with its own server and database? Proposed: design for that. Its list of projects stays there, so nothing about work is kept in this repository.
 5. Which code host, kinds of projects and operating system are used at work, and how is work tracked and reviewed there? See [work-setup.md](../work-setup.md).
 6. Does [the server in Go](#features-in-order) still come before a second project? Proposed: no, so the two changes stay apart.
+
+## Check that agents follow the flow
+
+Asked for by Duncan on 2027-01-01, to be designed later. He wants to audit whether agents follow the flow. It compares the statuses agents reported with what Git shows they did, in every project, and changes nothing.
+
+**What it should list**
+
+- Skipped steps, such as designing straight to approved with no "awaiting approval", or done with no "ready for review".
+- Work committed on a feature's branch after its last status.
+- Features merged while still marked as building.
+- Features kept on another feature's branch, which the dashboard doesn't list.
+
+**What a first try by hand found,** on features updated from 2026-12-29 to 2027-01-01: most followed the flow. Tidal Quarter and Bank Shot had no "awaiting approval". City Themes started at "approved". Static provider configs was merged while marked building. Workflow usage regression was done with no "ready for review".
+
+**To settle in the design**
+
+- A command, a view on the dashboard, or both.
+- A skipped step doesn't prove that the work was skipped: an approval given in chat may not have been recorded. Small changes skip the design steps on purpose.
+- A commit that only merges main into the branch isn't new work.
+- Updates from before Configs was its own project are stored under ShootScroll, so its features appear twice.
 
 ## Rules to keep
 
