@@ -83,6 +83,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .rb-next h3 + .rb-section { border-top: 0; margin-top: 0; padding-top: 0; }
 .rb-next p { margin: .4rem 0; overflow-wrap: anywhere; }
 .rb-detail h4 { margin: .4rem 0; font-size: .98rem; }
+#rb-review .rb-actions + textarea { margin-top: .6rem; }
 .rb-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: .6rem; }
 .rb-doc { border: 1px solid var(--edge); background: var(--field); border-radius: 6px; padding: .45rem .8rem; min-width: 0; overflow-wrap: anywhere; }
 .rb-doc a { display: block; text-decoration: none; }
@@ -140,7 +141,6 @@ a.rm-name { text-decoration: none; }
 .pj-top, .pj-links { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
 .pj-top > span:last-child { margin-left: auto; font-size: .85rem; }
 .pj-links button.pj-remove { margin-left: auto; min-height: 0; padding: 0; color: var(--link); background: none; border: 0; text-decoration: underline; }
-.pj-none { color: var(--bad); }
 .pj-back { overflow-wrap: anywhere; }
 @media (max-width: 760px) { #view-projects { grid-template-columns: minmax(0, 1fr); } }
 /* Roadmap with several projects: a column each */

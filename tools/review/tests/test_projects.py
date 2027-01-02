@@ -195,6 +195,14 @@ class RegistryTests(unittest.TestCase):
         os.remove(os.path.join(top, "three", "tools", "review.config.json"))
         self.assertEqual({p["key"]: p["state"] for p in projects.builds()["projects"]}["three"], "ok")
 
+    def test_godot_is_only_missed_by_a_project_with_a_command_that_uses_it(self):
+        top, home, projects = self.registry(("one", "two", "three"))
+        write(os.path.join(top, "two"), "project.godot", "")  # a Godot game with no commands
+        write(os.path.join(top, "three"), "tools/review.config.json", json.dumps({"play": ["{godot}"]}))
+        with mock.patch.object(Config, "resolve_godot", return_value=None):
+            missing = [p["key"] for p in projects.builds()["projects"] if any("Godot was not found" in e for e in p["errors"])]
+        self.assertEqual(missing, ["three"])
+
     def test_the_first_project_keeps_its_key_and_the_list_survives_a_restart(self):
         top, home, projects = self.registry()
         projects.hide("two", True)

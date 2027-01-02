@@ -91,7 +91,7 @@
   function card(p, rows, only) {
     const facts = el('dl', { class: 'rb-facts' },
       el('dt', { text: 'Commands' }),
-      el('dd', {}, p.commands.length ? readable(p.commands) : p.state === 'problem' ? 'not known' : el('span', { class: 'pj-none', text: 'none found: no run buttons' })),
+      el('dd', {}, p.commands.length ? readable(p.commands) : p.state === 'problem' ? 'not known' : 'none found: no run buttons'),
       el('dt', { text: 'Code' }), el('dd', { text: p.remote ? 'Has a GitHub copy' : 'No GitHub copy' }),
       el('dt', { text: 'Now' }), el('dd', { text: doing(p, rows) }));
     return el('article', { class: 'rb-section pj-card', id: 'pj-' + p.key },

@@ -258,7 +258,8 @@ class Projects:
         job = None
         if service and not p.hidden and not p.problem:
             config = service.config
-            if config.needs_godot() and config.resolve_godot() is None:
+            # Only a command of it can miss Godot.
+            if config.command_names() and config.needs_godot() and config.resolve_godot() is None:
                 errors.append("Godot was not found. Set GODOT_BIN, or GODOT_BIN in .runsettings.")
             if service.no_main:
                 errors.append("This project has no main or master branch. Set mainBranch in tools/review.config.json.")
