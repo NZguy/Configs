@@ -1353,7 +1353,7 @@ class LocalBuildsTests(unittest.TestCase):
         self.assertEqual(snapshot(), before)
 
     def test_progress_rules(self):
-        fx = LocalFixture(self)
+        fx = LocalFixture(self, config_overrides={"pollSeconds": 3600})  # a check in the background would use up the one stand-in
         fx.feature("demo")
         rel = "docs/features/demo/progress.json"
 
