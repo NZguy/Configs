@@ -20,7 +20,7 @@ The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadm
 | 10 | Play reviews | Duncan plans to write reviews after play sessions, to make the game more fun. The format is not settled | The database, and one or two real reviews to base it on |
 | 11 | The server in Go | One program file for another PC or project, and more mistakes found before it runs. Duncan chose on 2026-12-27 to do it later. The comparison is in the brief of the database feature, `docs/features/status-database/brief.md` | Installing Go |
 | 12 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in the game's `tools/Integ/Registry.cs` |
-| 13 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
+| 13 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review. Tidal Quarter did this on 2027-01-01: it was rebased after publishing, so its old review branch had to be deleted by hand | A rule that can't mistake unmerged work for merged |
 | 14 | Filter by project | Built as part of Any project on the dashboard: the project selector at the top right | Any project on the dashboard |
 | 15 | Check that agents follow the flow | Nothing says when an agent skips a step or stops reporting. [Notes](#check-that-agents-follow-the-flow) | |
 
@@ -101,6 +101,7 @@ Asked for by Duncan on 2027-01-01, to be designed later. He wants to audit wheth
 - A skipped step doesn't prove that the work was skipped: an approval given in chat may not have been recorded. Small changes skip the design steps on purpose.
 - A commit that only merges main into the branch isn't new work.
 - Updates from before Configs was its own project are stored under ShootScroll, so its features appear twice.
+- An old copy of ShootScroll can still hold dashboard work on `feature/` branches, which then shows under ShootScroll. Two in `local-builds-design/ShootScroll` were renamed to `archive/` on 2027-01-01. Nothing detects a new one.
 
 ## Rules to keep
 
