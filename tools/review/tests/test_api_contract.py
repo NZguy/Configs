@@ -37,6 +37,7 @@ def declared_routes():
         found.update((method, prefix + getattr(module, name).pattern) for name in re.findall(r"\b([A-Z_]+)\.match\(", code))
 
     scan("GET", api.API, api.handle_get, api)
+    scan("GET", api.API, api._project_get, api)
     scan("POST", api.API, api.handle_post, api)
     scan("POST", api.API + "branches/{slug}/", api._branch_action, api)
     scan("GET", work_api.API, work_api.get, work_api)
@@ -273,6 +274,12 @@ def scenario(test):
     r.post("projects", "/api/review/projects", {"folder": other})
     r.post("projects", "/api/review/projects", {"folder": os.path.join(fx.dir, "nowhere")})
     r.post("projects", "/api/review/projects", {})
+    # ?project= picks one of the listed projects, on the same routes.
+    r.get("local/{slug}?project=", "/api/review/local/wip?project=game")
+    r.get("local/{slug}?project=", "/api/review/local/nothing-here?project=other-one")
+    r.get("local/{slug}?project=", "/api/review/local/wip?project=unknown")
+    r.get("job?project=", "/api/review/job?project=other-one")
+    r.action("wip", "mark?project=other-one", {"approved": True})
     r.get("no such route", "/api/review/nothing")
     r.file("/docs/", "/docs/")
     r.file("/docs/review/{file}", "/docs/review/builds.js")
@@ -610,6 +617,21 @@ SHAPES = {
 """,
     "POST setup 202": """
 . = exitCode:z finished:z id:s kind:s lineCount:n lines:a slug:s started:n state:s
+""",
+    "GET job?project= 200": """
+. = job:z
+""",
+    "GET local/{slug}?project= 200": """
+. = ahead:n alsoIn:a branch:s commits:a files:a folder:s lastCommit:o mergedBefore:b newer:n open:b pages:a progressError:z progressIgnored:a session:s slug:s slugTaken:b uncommitted:n updated:s
+.commits[] = author:s date:s sha:s subject:s
+.lastCommit = at:n subject:s
+.pages[] = *:s
+""",
+    "GET local/{slug}?project= 404": """
+. = error:s
+""",
+    "POST branches/{slug}/mark?project=other-one 409": """
+. = error:s
 """,
 }
 

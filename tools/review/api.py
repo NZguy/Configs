@@ -65,6 +65,11 @@ def send_json(handler, status, payload):
     handler.wfile.write(body)
 
 
+def _asked(url):
+    """The ?project= of a route about one project's features. None means the first project, as before there were several."""
+    return parse_qs(url.query).get("project", [None])[0]
+
+
 def handle_get(handler, projects, port):
     """Returns True if the path belonged to the review routes."""
     url = urlsplit(handler.path)
@@ -92,24 +97,33 @@ def handle_get(handler, projects, port):
             send_json(handler, 200, projects.builds())
         elif route == "roadmap":
             send_json(handler, 200, projects.roadmap())
-        elif REMOTE.match(route):
-            send_json(handler, 200, service.remote_detail(unquote(REMOTE.match(route).group(1))))
-        elif MERGED.match(route):
-            send_json(handler, 200, service.merged_detail(unquote(MERGED.match(route).group(1))))
-        elif LOCAL.match(route):
-            send_json(handler, 200, service.local_detail(unquote(LOCAL.match(route).group(1))))
-        elif route == "job":
-            since = parse_qs(url.query).get("since", ["0"])[0]
-            send_json(handler, 200, {"job": service.job(int(since) if since.isdigit() else 0)})
-        elif BRANCH.match(route):
-            send_json(handler, 200, service.detail(unquote(BRANCH.match(route).group(1))))
         else:
-            send_json(handler, 404, {"error": "no such route"})
+            _project_get(handler, projects, _asked(url), url, route)
     except ApiError as e:
         send_json(handler, e.status, e.payload)
     except GitError as e:
         send_json(handler, 502, {"error": f"git: {e}"})
     return True
+
+
+def _project_get(handler, projects, key, url, route):
+    service = projects.service(key)
+    if REMOTE.match(route):
+        send_json(handler, 200, service.remote_detail(unquote(REMOTE.match(route).group(1))))
+    elif MERGED.match(route):
+        send_json(handler, 200, service.merged_detail(unquote(MERGED.match(route).group(1))))
+    elif LOCAL.match(route):
+        send_json(handler, 200, service.local_detail(unquote(LOCAL.match(route).group(1))))
+    elif route == "job":
+        since = parse_qs(url.query).get("since", ["0"])[0]
+        send_json(handler, 200, {"job": service.job(int(since) if since.isdigit() else 0)})
+    elif BRANCH.match(route):
+        send_json(handler, 200, service.detail(unquote(BRANCH.match(route).group(1))))
+    else:
+        send_json(handler, 404, {"error": "no such route"})
+        return
+    if not route.startswith(("job", "branches")) or BRANCH.match(route):
+        projects.used(key)  # one of its features is being looked at
 
 
 def checked_body(handler, token, port):
@@ -165,8 +179,10 @@ def handle_post(handler, projects, port):
             projects.used(unquote(report.group(1)), changed=True)
         return
 
-    route = url.path[len(API):]
+    route, key = url.path[len(API):], _asked(url)
     try:
+        if route not in ("refresh", "projects"):
+            service = projects.service(key)
         if route == "setup":
             send_json(handler, 202, service.setup())
         elif route == "refresh":
@@ -196,7 +212,7 @@ def handle_post(handler, projects, port):
     except GitError as e:
         send_json(handler, 502, {"error": f"git: {e}"})
     finally:
-        projects.used(changed=True)  # whatever was pressed, the next answer reads the project again
+        projects.used(key, changed=True)  # whatever was pressed, the next answer reads the project again
 
 
 def _projects(projects, body):
