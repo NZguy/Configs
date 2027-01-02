@@ -14,3 +14,4 @@ The approved list is in [design.html](design.html), section "API changes": two n
 
 | Design number | Part | What changed | Commit |
 | --- | --- | --- | --- |
+| New 1 | 2a | New route POST /api/review/projects: {"folder", "check": true} looks, {"folder"} adds, {"key", "hidden"} hides or shows. | API change New 1: the projects route |

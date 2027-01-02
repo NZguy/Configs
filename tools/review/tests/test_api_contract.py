@@ -262,6 +262,17 @@ def scenario(test):
 
     # Clean up a merged branch, last.
     r.action("pub", "clean-up", {"confirm": "pub"})
+    other = os.path.join(fx.dir, "other")
+    os.makedirs(os.path.join(other, "tools"))
+    git(other, "init", "-q")
+    with open(os.path.join(other, "tools", "review.config.json"), "w", encoding="utf-8") as f:
+        json.dump({"projectKey": "other-one", "play": ["{godot}"]}, f)
+    r.post("projects", "/api/review/projects", {"folder": other, "check": True})
+    r.post("projects", "/api/review/projects", {"folder": other})
+    r.post("projects", "/api/review/projects", {"key": "other-one", "hidden": True})
+    r.post("projects", "/api/review/projects", {"folder": other})
+    r.post("projects", "/api/review/projects", {"folder": os.path.join(fx.dir, "nowhere")})
+    r.post("projects", "/api/review/projects", {})
     r.get("no such route", "/api/review/nothing")
     r.file("/docs/", "/docs/")
     r.file("/docs/review/{file}", "/docs/review/builds.js")
@@ -329,6 +340,7 @@ ROUTES = {
     ("POST", "/api/review/branches/{slug}/run-here"),
     ("POST", "/api/review/branches/{slug}/throw-away"),
     ("POST", "/api/review/job/cancel"),
+    ("POST", "/api/review/projects"),
     ("POST", "/api/review/refresh"),
     ("POST", "/api/review/setup"),
     ("POST", "/api/v1/^projects/([^/]+)/reports$"),
@@ -572,6 +584,16 @@ SHAPES = {
 """,
     "POST merged/{slug}/run 202": """
 . = exitCode:z finished:z id:s kind:s lineCount:n lines:a slug:s started:n state:s
+""",
+    "POST projects 200": """
+. = added:b commands:a folder:s hidden:b key:s name:s remote:b
+.commands[] = name:s run:s
+""",
+    "POST projects 400": """
+. = error:s
+""",
+    "POST projects 409": """
+. = error:s
 """,
     "POST refresh 200": """
 . = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n remoteUrl:s reviewHome:s

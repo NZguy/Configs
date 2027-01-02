@@ -173,6 +173,8 @@ def handle_post(handler, projects, port):
             service.refresh()
             projects.refresh()
             send_json(handler, 200, service.branches())
+        elif route == "projects":
+            send_json(handler, 200, _projects(projects, body))
         elif route == "job/cancel":
             send_json(handler, 200, service.cancel())
         elif MERGED_ACTION.match(route):
@@ -193,6 +195,15 @@ def handle_post(handler, projects, port):
         send_json(handler, e.status, e.payload)
     except GitError as e:
         send_json(handler, 502, {"error": f"git: {e}"})
+
+
+def _projects(projects, body):
+    """{"folder", "check": true} looks at a folder, {"folder"} adds it, {"key", "hidden"} takes it off the list or back."""
+    if isinstance(body.get("key"), str) and isinstance(body.get("hidden"), bool):
+        return projects.hide(body["key"], body["hidden"])
+    if "folder" not in body:
+        raise ApiError(400, "send a folder, or a key and hidden")
+    return (projects.look if body.get("check") is True else projects.add)(body["folder"])
 
 
 def _branch_action(service, slug, action, body):
