@@ -20,6 +20,7 @@
   const GATES = ['Ready', 'Built', 'Proven', 'Reviewed', 'Documented', 'Accepted'];
   const PAGES = { 'acceptance.html': 'Acceptance', 'design.html': 'Design', 'brief.md': 'Brief', 'playtest-notes.md': 'Playtest notes' };
   const SEEN_KEY = 'remoteBuildsSeen';
+  const FINISHED_LATELY = 3;  // how many the list shows above the folded Done
 
   const root = document.getElementById('view-builds');
   let token = null;
@@ -147,10 +148,12 @@
   function updateAlerts() {
     const fresh = unseen();
     const { needs, unreadable } = window.Sessions ? window.Sessions.alerts() : { needs: [], unreadable: false };
-    // "?" while the sessions can't be read, so an empty badge isn't taken to mean that nobody needs you.
-    const total = unreadable ? (fresh.length || '') + '?' : String(fresh.length + needs.length || '');
-    setBadge('menu-badge', total);
-    setBadge('builds-badge', String(fresh.length || ''));
+    // The same number as the "Needs you" heading of the list. "?" while the sessions can't be read, so an empty badge
+    // isn't taken to mean that nobody needs you.
+    const waits = needsList();
+    const count = waits.rows.length + waits.sessions.length;
+    const total = unreadable ? (count || '') + '?' : String(count || '');
+    setBadge('builds-badge', String(count || ''));
     setBadge('sessions-badge', unreadable ? '?' : String(needs.length || ''));
     const base = document.title.replace(/^\((?:\d+\??|\?)\) /, '');
     document.title = total ? `(${total}) ${base}` : base;
@@ -440,7 +443,7 @@
       what = u.stage === 'building' && u.gates_passed != null ? `Building, gate ${Math.min(u.gates_passed + 1, GATES.length)} of ${GATES.length}` : LABELS[u.stage] || u.stage;
     }
     const from = [when(Date.parse(u.created_at) / 1000), u.session, u.commit_id && 'commit ' + u.commit_id.slice(0, 8)].filter(Boolean).join(', ');
-    return el('li', {}, what ? el('strong', { text: what }) : null,
+    return el('li', {}, what ? el('strong', { text: what }) : null, what ? ' ' : null,
       u.blocked_reason ? el('p', { class: 'rb-blocked', text: 'Blocked: ' + u.blocked_reason }) : null,
       u.reason ? el('p', { text: 'Why: ' + u.reason }) : null,
       u.next_step ? el('p', { text: 'Next: ' + u.next_step }) : null,
@@ -512,9 +515,8 @@
     };
     const of = name => rows.filter(x => x.group === name);
     // A waiting session has its own card, unless its feature already has one.
-    const needing = rows.filter(needsYou);
-    const covered = new Set(needing.map(slugOf));
-    const waiting = waitingSessions().filter(x => !(x.feature && covered.has(x.feature.slug))).map(x =>
+    const { rows: needing, sessions } = needsList();
+    const waiting = sessions.map(x =>
       el('button', { type: 'button', id: 'rb-session-' + x.id, class: 'rb-item', onclick: () => { location.hash = '#sessions'; } },
         el('span', { class: 'rb-title', text: `Session “${x.name}”` }),
         el('span', { class: 'rb-meta' }, chip('Needs you', 'warn'), x.since ? el('span', { class: 'muted rb-when' }, agoText(x.since)) : null),
@@ -533,6 +535,8 @@
       box.querySelector('summary').addEventListener('click', () => { drafts.open[key] = !box.open; });
       list.append(box);
     };
+    const lately = finishedLately();
+    if (lately) list.append(lately);
     folded('done', 'Done', 'Already on main. Open one for its documents, tests and demo.', newest('done'), doneItem);
     folded('small', 'Small changes', 'Finished changes that belong to no feature.', newest('small-change'), doneItem);
     folded('stopped', 'Parked and dropped', 'Stopped, with a branch that still holds work.', of('stopped'), workItem);
@@ -540,6 +544,38 @@
   }
 
   function waitingSessions() { return window.Sessions ? window.Sessions.alerts().needs : []; }
+
+  // What the "Needs you" group holds: features, and waiting sessions whose feature has no card there.
+  function needsList() {
+    const needing = rows.filter(needsYou);
+    const covered = new Set(needing.map(slugOf));
+    return { rows: needing, sessions: waitingSessions().filter(x => !(x.feature && covered.has(x.feature.slug))) };
+  }
+
+  // When a finished feature was finished: the day it merged, else the time of its last status. Null leaves it out.
+  function finishedDay(row) {
+    const merged = row.main && row.main.merged;
+    if (merged) return new Date(merged + 'T00:00:00');
+    const updated = row.shown && row.shown.updated;
+    if (!updated) return null;
+    const at = new Date(updated);
+    return new Date(at.getFullYear(), at.getMonth(), at.getDate());
+  }
+
+  function dayText(day) {
+    const now = new Date();
+    const n = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - day) / 86400000);
+    return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`;
+  }
+
+  function finishedLately() {
+    const found = rows.filter(r => ['done', 'small-change'].includes(r.group)).map(r => [r, finishedDay(r)])
+      .filter(([, day]) => day && !isNaN(day)).sort((a, b) => b[1] - a[1]).slice(0, FINISHED_LATELY);
+    if (!found.length) return null;
+    return el('section', { class: 'rb-group-rows rb-lately', 'aria-label': 'Finished lately' }, el('h2', { text: 'Finished lately' }),
+      ...found.map(([r, day]) => el('button', { type: 'button', id: 'rb-lately-' + r.id, class: 'rb-short', 'aria-current': String(r.id === selected), onclick: () => select(r.id) },
+        el('span', { class: 'rb-title', text: r.title }), projectChip(r.project), el('span', { class: 'muted rb-when', text: dayText(day) }))));
+  }
 
   function commitList(commits) {
     const list = el('ul', {});

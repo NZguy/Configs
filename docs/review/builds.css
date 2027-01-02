@@ -14,6 +14,11 @@
 .rb-item .rb-gates li { flex: 1; height: .35rem; padding: 0; font-size: 0; }
 .rb-item .rb-gates .done { background: var(--ok); }
 .rb-item .rb-gates .now { background: var(--warn); }
+.rb-lately { gap: 0; }
+.rb-short { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; padding: .4rem .2rem; text-align: left; font: inherit; color: var(--ink); background: none; border: 0; border-bottom: 1px solid #2a3d43; cursor: pointer; }
+.rb-short[aria-current="true"] { background: var(--field); }
+.rb-short .rb-title { font-weight: 600; overflow-wrap: anywhere; }
+.rb-short .rb-when { margin-left: auto; }
 .rb-new-dot { color: var(--warn); font-weight: 700; margin-left: .3rem; }
 .rb-chip { display: inline-block; padding: 0 .5rem; border-radius: 99px; font-size: .78rem; background: #263a40; color: var(--ink); white-space: nowrap; }
 .rb-chip.ok { background: #1d3d2a; color: var(--ok); }

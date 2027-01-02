@@ -8,7 +8,7 @@ On a cloud computer, clone https://github.com/NZguy/Configs beside the project's
 
 The menu across the top has **Builds**, **Roadmap**, **Docs** and **Sessions**. On a document the server shows, the same four are under the button at the top left.
 
-- A number on **Builds** counts new builds you have not opened. A number on **Sessions** counts sessions that need you. The tab title shows the total.
+- A number on **Builds** is the same as the one beside **Needs you** in its list. A number on **Sessions** counts sessions that need you. The tab title shows the Builds number. A browser notification is sent for a new build you have not opened.
 - The pages are laid out for a desktop screen and also work on a phone.
 
 ## Builds
@@ -23,6 +23,7 @@ Above both are **Refresh** (checks GitHub now), **Last checked**, **Turn on aler
 | --- | --- |
 | Needs you | Work ready for review, work waiting for your approval, blocked work, and sessions that wait for you |
 | In progress | Features being designed or built, on this PC or in the cloud. A published feature comes back here while the agent works on your notes |
+| Finished lately | The last 3 finished features, with when. A feature's day is when it merged, else when its status was last set. One with neither is only under Done |
 | Done | Every finished feature on main, newest first. It stays here after its branch is deleted. Closed until you open it |
 | Small changes | Finished changes that belong to no feature. Closed until you open it |
 | Parked and dropped | Stopped work that still has a branch. Closed until you open it |
@@ -141,7 +142,7 @@ The **Sessions** page says how long ago the list was read. The server asks Claud
 - Each row has the session's name, state and for how long, what it waits for, and the feature it last reported on with that feature's next step. A session says **No feature** until it runs `tools/feature.py` or `tools/report.py`. Agents have no other step.
 - **at least** means the dashboard didn't see the state begin: the session was already in it, or nothing was read for over 30 seconds. A turn that starts and ends between two reads doesn't count as Finished.
 - A feature's card in Builds says whether its session needs you, is finished or is working.
-- **Needs you** counts on **Sessions** in the menu and in the tab title, and sends a browser notification (**Turn on alerts** in Builds). A dashboard tab has to be open. An alert takes up to about 20 seconds, or a minute or more when the tab is hidden.
+- **Needs you** counts on **Sessions** in the menu, is part of the Builds number and the tab title, and sends a browser notification (**Turn on alerts** in Builds). A dashboard tab has to be open. An alert takes up to about 20 seconds, or a minute or more when the tab is hidden.
 - When the list can't be read, the page says why and shows no state, and a `?` takes the place of the count.
 - The program is the desktop app's own `claude.exe`, found on every read. To use another, set `claudeCommand` in `tools/review.config.json` to a list such as `["C:/path/claude.exe"]`. `[]` turns reading off.
 - Nothing about a conversation is read or stored. The times and Finished marks are in `sessions.json` in the work folder; if that file is lost, only they are. Without a work folder they are kept in memory.
@@ -399,7 +400,7 @@ After a change to `docs/review/sessions.js` or the alerts in `builds.js`, run th
 python tools/review/tests/sessions_demo.py
 ```
 
-Turn on alerts in Builds first. It starts with a count of 2: one new build and one session that needs you.
+Turn on alerts in Builds first. It starts with a count of 2 in the tab title: one build and one session that need you.
 
 1. A working session asks for a permission: count 3 and a notification.
 2. It finishes: count 2.
@@ -408,7 +409,7 @@ Turn on alerts in Builds first. It starts with a count of 2: one new build and o
 5. It comes back: count 2, no new notification.
 6. The server stops answering: the page says it can't read the list after about 40 seconds.
 
-Opening the new build marks it seen, which takes one off the Builds and tab title counts.
+Opening the new build clears its dot. The counts stay, because it still needs you.
 
 ### Another project's records
 
