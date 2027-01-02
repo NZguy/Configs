@@ -1329,12 +1329,11 @@
     approved.addEventListener('change', save);
     section.append(el('p', {}, el('label', {}, playtested, ' Playtested'), '   ', el('label', {}, approved, ' Approved locally (merging to main is still a separate step)')));
 
-    // The row's "Looks good" with this copy's box unticked was said for the feature's own folder. Sending the two boxes
-    // as they show (not as last read) changes nothing of this copy's, and takes that one back.
+    // The row's "Looks good" with this copy's box unticked was said for the feature's own folder.
     if (rowOf(selected).looksGood && !d.approved) {
       section.append(el('p', {}, chip('Looks good', 'ok'), ' Said for the work in the feature\'s own folder. It is not an approval of this pulled copy.'),
         el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-unapprove', text: 'Take back “Looks good”',
-          onclick: save })));
+          onclick: () => go(`branches/${slug}/mark`, { takeBack: true }) })));
     }
 
     if (d.uncommitted.length) {
@@ -1378,7 +1377,7 @@
     const section = el('div', { class: 'rb-section', id: 'rb-review' }, el('h4', { text: 'Your review' }));
     if (d.approved) {
       section.append(el('p', {}, chip('Looks good', 'ok'), ' Ask its session to merge it. This ends if the work changes.'),
-        el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-unapprove', text: 'Take back “Looks good”', onclick: () => mark(d.playtested, false) })));
+        el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-unapprove', text: 'Take back “Looks good”', onclick: () => go(`branches/${slug}/mark`, { takeBack: true }) })));
     } else if (ready) {
       section.append(el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-approve', class: 'primary', text: 'Looks good', onclick: () => mark(true, true) })),
         el('p', { class: 'muted', text: 'Remembered for the work as it is now. It never merges.' }));

@@ -66,7 +66,7 @@ The parts of **Next step** and **Test and play**, each only when it applies:
 | Build, test and play on this PC | **Pull and build** and the buttons for the pulled copy. It is called **Or pull a separate copy** and closed when the folder above can be used |
 | Run named tests | A picker for single tests in the pulled copy |
 | Test results | The agent's own run and yours |
-| Your review | With a pulled copy: **Playtested**, **Approved locally**, and notes with **Send notes**. A **Looks good** given for the folder before pulling shows there with **Take back “Looks good”**; it is not an approval of the pulled copy. With the work only in a folder: **Looks good**, **Take back “Looks good”** and **Send notes** ([below](#try-work-that-isnt-published)) |
+| Your review | With a pulled copy: **Playtested**, **Approved locally**, and notes with **Send notes**. A **Looks good** given for the folder before pulling shows there with **Take back “Looks good”**; it is not an approval of the pulled copy, and taking it back leaves the two boxes as they are. With the work only in a folder: **Looks good**, **Take back “Looks good”** and **Send notes** ([below](#try-work-that-isnt-published)) |
 | Test and play on the latest main | For finished work. Beside a newer published version it is closed, as **Or test and play the version on main** |
 | Job log | What the running or last job printed. Closed, except while a job for this feature runs or after it failed |
 

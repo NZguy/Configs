@@ -959,14 +959,24 @@ class ReviewService(FolderNotes):
             if not (self.remote and self._pulled(slug, self.state.branch(slug))):
                 return self._folder_mark(slug, playtested, approved)
             playtested = bool(playtested) or bool(approved)
-            st = self.state.branch(slug)
-            same = (playtested, bool(approved)) == (bool(st.get("playtested")), bool(st.get("approved")))
-            entry = self.state.update(slug, playtested=playtested, approved=bool(approved))
+            return self._marked(self.state.update(slug, playtested=playtested, approved=bool(approved)))
+
+    def take_back(self, slug):
+        """Takes back the folder's "Looks good" and nothing else: a pulled copy's own marks stay as they are."""
+        self._check_slug(slug)
+        with self._lock(slug):
+            entry = self.state.branch(slug)
+            pulled = bool(self.remote and self._pulled(slug, entry))
+            if not pulled:
+                folder, why = self._notes_place(slug, press=True)
+                if not folder:
+                    raise ApiError(409, why)
             kept = entry.get("folderMark")
-            # A request that changes neither box of this copy can only be about the folder's "Looks good": take it back.
-            if same and not approved and kept and kept.get("approved"):
+            if kept:
                 entry = self.state.update(slug, folderMark={**kept, "approved": False})
-            return self._marked(entry)
+            if pulled:
+                return {"playtested": False, "approved": False, **self._marked(entry)}
+            return {"playtested": self._folder_marks(slug)[1], "approved": False, "folder": folder}
 
     @staticmethod
     def _marked(entry):

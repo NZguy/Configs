@@ -185,6 +185,7 @@ def scenario(test):
     while fx.service.games.running("pub"):
         pass
     r.action("pub", "mark", {"playtested": True})
+    r.post("branches/{slug}/mark, takeBack", "/api/review/branches/pub/mark", {"takeBack": True})
     r.action("pub", "notes", {"text": "Felt slow."})
     copy = fx.service.config.worktree_path("pub")
     fx.write("src/pub.txt", "two", copy)
@@ -301,6 +302,8 @@ def scenario(test):
     r.post("branches/{slug}/notes, no pulled copy", "/api/review/branches/folder-work/notes", {"text": "Fine."})
     r.post("branches/{slug}/mark, no pulled copy", "/api/review/branches/folder-work/mark", {"approved": True})
     r.get("local/{slug}, no pulled copy", "/api/review/local/folder-work")
+    r.post("branches/{slug}/mark, takeBack, no pulled copy", "/api/review/branches/folder-work/mark", {"takeBack": True})
+    r.post("branches/{slug}/mark, no pulled copy", "/api/review/branches/folder-work/mark", {"approved": True})
     r.get("builds after looks good", "/api/review/builds")
     git(folder, "push", "-q", "origin", "feature/folder-work:review/folder-work")
     fx.refresh()
@@ -600,6 +603,17 @@ SHAPES = {
 .tests[] = description:s kind:s name:s suites:a
 .tests[].suites[] = *:s
 """,
+    "POST branches/{slug}/mark, takeBack 200": """
+. = approved:b builtSha:s lastJob:o playtested:b pulledSha:s results:o tests:a
+.lastJob = at:n id:s kind:s log:s sha:s state:s
+.results = acceptance:o named:o
+.results.acceptance = at:n folder:s log:s passed:b sha:s state:s tests:a
+.results.acceptance.tests[] = failures:a passed:b scenario:s ticks:n
+.results.named = at:n folder:s log:s passed:b sha:s state:s tests:a
+.results.named.tests[] = failures:a passed:b scenario:s ticks:n
+.tests[] = description:s kind:s name:s suites:a
+.tests[].suites[] = *:s
+""",
     "POST branches/{slug}/notes 200": """
 . = sent:b
 """,
@@ -742,6 +756,9 @@ SHAPES = {
 .ready.lastLog[] = *:s
 """,
     "POST branches/{slug}/mark, no pulled copy 200": """
+. = approved:b folder:s playtested:b
+""",
+    "POST branches/{slug}/mark, takeBack, no pulled copy 200": """
 . = approved:b folder:s playtested:b
 """,
     "POST branches/{slug}/notes, no pulled copy 200": """

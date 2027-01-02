@@ -951,12 +951,13 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
     def test_playtested_never_gives_or_takes_an_approval(self):
         fx, mark = self.approved_then_pulled()
         detail = lambda: fx.get("/api/review/branches/demo")[1]
-        # With only the folder's mark: the page sends both boxes as they are.
-        for ticked in (True, False, True):
+        # With only the folder's mark, and a request that changes neither box among them.
+        for ticked in (True, True, False, False, True):
             fx.post(mark, {"playtested": ticked, "approved": False})
             self.assertEqual((detail()["playtested"], detail()["approved"], fx.row("demo")["looksGood"]), (ticked, False, True))
         # With neither mark.
-        fx.post(mark, {"playtested": True, "approved": False})  # neither box changes: taken back
+        self.assertEqual(fx.post(mark, {"takeBack": True})[0], 200)
+        self.assertEqual((detail()["playtested"], detail()["approved"]), (True, False), "the copy's boxes stay")
         self.assertFalse(fx.row("demo")["looksGood"])
         for ticked in (False, True):
             fx.post(mark, {"playtested": ticked, "approved": False})
@@ -978,12 +979,26 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         """Given for the folder, then pulled. The mark answer holds only what it always did."""
         fx, mark = self.approved_then_pulled()
         self.assertTrue(fx.row("demo")["looksGood"])
-        status, answer = fx.post(mark, {"playtested": False, "approved": False})
+        for bad in ({"takeBack": "yes"}, {"takeBack": 1}, {"takeBack": None},
+                    {"takeBack": True, "approved": False}, {"takeBack": True, "playtested": True}):
+            self.assertEqual(fx.post(mark, bad)[0], 400, bad)
+        self.assertTrue(fx.row("demo")["looksGood"], "a refused request changes nothing")
+        status, answer = fx.post(mark, {"takeBack": True})
         self.assertEqual(status, 200)
         self.assertLessEqual(set(answer), {"playtested", "approved", "pulledSha", "builtSha", "lastJob", "tests", "results",
                                            "hereResults", "notesError"})
         self.assertFalse(fx.row("demo")["looksGood"])
         self.assertFalse(fx.get("/api/review/branches/demo")[1]["approved"])
+
+    def test_looks_good_is_taken_back_with_no_pulled_copy(self):
+        fx = LocalFixture(self)
+        fx.feature("demo", stage="ready-for-review")
+        fx.publish("demo")
+        mark = "/api/review/branches/demo/mark"
+        self.assertEqual(fx.post(mark, {"playtested": True, "approved": True})[0], 200)
+        status, answer = fx.post(mark, {"takeBack": True})
+        self.assertEqual((status, answer["playtested"], answer["approved"]), (200, True, False))
+        self.assertFalse(fx.row("demo")["looksGood"])
 
     def test_reports_from_one_project_never_starve_the_others(self):
         dash = Dash(self)

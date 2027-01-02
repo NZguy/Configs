@@ -248,6 +248,13 @@ def _branch_action(service, slug, action, body):
     if action == "play-here":
         return service.play_here(slug, body.get("mode"))
     if action == "mark":
+        take = body.get("takeBack", False)
+        if not isinstance(take, bool):
+            raise ApiError(400, "takeBack is true or false.")
+        if take:
+            if "playtested" in body or "approved" in body:
+                raise ApiError(400, "takeBack goes alone, without playtested or approved.")
+            return service.take_back(slug)
         return service.mark(slug, body.get("playtested") is True, body.get("approved") is True)
     if action == "notes":
         return service.notes(slug, body.get("text") if isinstance(body.get("text"), str) else "", body.get("retry") is True)
