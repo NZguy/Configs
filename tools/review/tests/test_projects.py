@@ -502,6 +502,26 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         self.assertEqual((status, found["name"], found["key"]), (200, "My Game", "my-game"), found)
         self.assertEqual(dash.state(dash.add(plain))["name"], "My Game")
 
+    def test_files_stay_inside_the_feature(self):
+        """AC-13"""
+        dash = Dash(self)
+        key = dash.add(dash.game("second"))
+        dash.builds()
+
+        def status(path):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{dash.port}{path}", timeout=30) as answer:
+                    return answer.status
+            except urllib.error.HTTPError as e:
+                return e.code
+
+        base_path = f"/projects/{key}/local-files/door/"
+        self.assertEqual(status(base_path + "acceptance.html"), 200)
+        for rest in ("..%2f..%2f..%2f.git", "..%2f..%2f..%2ftools%2freview.config.json", "%2e%2e/%2e%2e/%2e%2e/README.md",
+                     "..%5c..%5c..%5ctools%5creview.config.json", "C:%5cWindows%5cwin.ini"):
+            self.assertIn(status(base_path + rest), (400, 403, 404), rest)
+        self.assertEqual(status("/projects/nobody/local-files/door/design.html"), 404)
+
     def test_no_commits(self):
         """AC-08"""
         dash = Dash(self)
