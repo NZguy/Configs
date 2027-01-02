@@ -11,7 +11,7 @@ import tempfile
 import unittest
 
 from . import test_review as base
-from .test_review import git, remove_read_only, setUpModule  # noqa: F401
+from .test_review import LocalFixture, git, manifest, progress, remove_read_only, setUpModule  # noqa: F401
 from review import gitops
 from review.config import Config
 from review.gitops import FolderGit, GitError
@@ -193,6 +193,104 @@ class RegistryTests(unittest.TestCase):
         self.assertEqual([(p.key, p.hidden, p.first) for p in again.all], [("one", False, True), ("two", True, False)])
         with open(os.path.join(home, "projects.json"), encoding="utf-8") as f:
             self.assertEqual([p["key"] for p in json.load(f)["projects"]], ["one", "two"])
+
+
+class FolderNotesTests(unittest.TestCase):
+    """Notes and "Looks good" for work with no pulled copy, on a published-nowhere feature in its own folder."""
+
+    def ready(self, **kwargs):
+        fx = LocalFixture(self, **kwargs)
+        folder = os.path.join(fx.dir, "work")
+        git(fx.root, "worktree", "add", "-q", "-b", "feature/bank-shot", folder, "main")
+        fx.write("docs/features/bank-shot/progress.json", progress("bank-shot", stage="ready-for-review"), folder)
+        fx.write("docs/features/bank-shot/review.json", json.dumps(manifest("bank-shot")), folder)
+        fx.write("code.txt", "one", folder)
+        fx.commit("ready", folder)
+        return fx, folder
+
+    def post(self, fx, name, body, slug="bank-shot"):
+        return fx.post(f"/api/review/branches/{slug}/{name}", body)
+
+    def detail(self, fx):
+        return fx.get("/api/review/local/bank-shot")[1]
+
+    def test_notes_from_folder(self):
+        """AC-06"""
+        fx, folder = self.ready()
+        self.assertEqual(self.post(fx, "run-here", {"suite": "quick"})[0], 202)
+        fx.wait_job()
+        before = (state_of(fx.root), git(fx.root, "worktree", "list"), git(folder, "rev-parse", "HEAD"))
+        status, answer = self.post(fx, "notes", {"text": "Too fast."})
+        self.assertEqual((status, answer["sent"], os.path.samefile(answer["folder"], folder)), (200, True, True), answer)
+        with open(os.path.join(folder, "docs", "features", "bank-shot", "playtest-notes.md"), encoding="utf-8") as f:
+            self.assertIn("Too fast.", f.read())
+        self.assertEqual((state_of(fx.root), git(fx.root, "worktree", "list"), git(folder, "rev-parse", "HEAD")), before)
+        seen = self.detail(fx)
+        self.assertIn("Too fast.", seen["notes"])
+        self.assertEqual(seen["uncommitted"], 0, "the note is not counted")
+        self.assertTrue(seen["ready"]["hereResults"]["quick"]["current"])
+        # The file is rewritten: the dashboard's copy is shown.
+        fx.write("docs/features/bank-shot/playtest-notes.md", "# Playtest notes: bank-shot\n", folder)
+        self.assertIn("Too fast.", self.detail(fx)["notes"])
+        # Refused: another branch open, and work that is on main. Nothing is written or made.
+        git(folder, "switch", "-q", "-c", "elsewhere")
+        status, answer = self.post(fx, "notes", {"text": "Again."})
+        self.assertEqual(status, 409, answer)
+        self.assertIn("feature/bank-shot", answer["error"])
+        git(folder, "switch", "-q", "feature/bank-shot")
+        git(fx.root, "merge", "-q", "--no-ff", "-m", "merge", "feature/bank-shot")
+        git(fx.root, "push", "-q", "origin", "main")
+        fx.refresh()
+        os.remove(os.path.join(folder, "docs", "features", "bank-shot", "playtest-notes.md"))
+        status, answer = self.post(fx, "notes", {"text": "Again."})
+        self.assertEqual((status, "already on main" in answer["error"]), (409, True), answer)
+        self.assertFalse(os.path.exists(os.path.join(folder, "docs", "features", "bank-shot", "playtest-notes.md")))
+
+    def test_notes_never_follow_a_link(self):
+        fx, folder = self.ready()
+        outside = os.path.join(fx.dir, "outside.txt")
+        write(fx.dir, "outside.txt", "mine")
+        os.link(outside, os.path.join(folder, "docs", "features", "bank-shot", "playtest-notes.md"))
+        status, answer = self.post(fx, "notes", {"text": "Nope."})
+        self.assertEqual((status, "link" in answer["error"]), (409, True), answer)
+        with open(outside, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "mine")
+
+    def test_looks_good_version(self):
+        """AC-07"""
+        fx, folder = self.ready()
+
+        def good():
+            row = fx.row("bank-shot")
+            self.assertEqual(row["shown"]["stage"], "ready-for-review")
+            return row["looksGood"]
+
+        def approve():
+            status, answer = self.post(fx, "mark", {"approved": True})
+            self.assertEqual((status, answer["approved"], answer["playtested"]), (200, True, True), answer)
+            self.assertTrue(good())
+
+        self.assertFalse(good())
+        main = git(fx.root, "rev-parse", "main")
+        approve()
+        self.assertEqual(self.post(fx, "notes", {"text": "Nice."})[0], 200)
+        self.assertTrue(good(), "a note keeps it")
+        git(folder, "add", "docs")
+        git(folder, "commit", "-qm", "note")
+        self.assertTrue(good(), "committing only the note keeps it")
+        fx.write("code.txt", "two", folder)
+        self.assertFalse(good(), "an edit ends it")
+        self.assertFalse(self.detail(fx)["approved"])
+        approve()
+        git(folder, "commit", "-qam", "two")
+        self.assertFalse(good(), "committing what was uncommitted ends it")
+        approve()
+        git(folder, "commit", "-q", "--allow-empty", "-m", "same files")
+        self.assertTrue(good())
+        git(folder, "push", "-q", "origin", "feature/bank-shot:review/bank-shot")
+        fx.refresh()
+        self.assertFalse(good(), "a newer published version ends it")
+        self.assertEqual(git(fx.root, "rev-parse", "main"), main, "it never merges")
 
 
 if __name__ == "__main__":

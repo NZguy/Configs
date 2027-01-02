@@ -14,7 +14,9 @@ from work.sessions import Sessions
 
 from . import manifest as mf
 from . import ready
+from .errors import ApiError
 from .features import Features
+from .folder_notes import MAX_NOTE, FolderNotes
 from .gitops import FolderGit, Git, GitError, find_main, folder_prefix, has_commits, repo_top
 from .jobs import Busy, Games, Runner, job_env
 from .local import FEATURES, FILES_SHOWN, LocalFeatures
@@ -25,20 +27,12 @@ TEST_ROW = re.compile(r"^\s+([a-z0-9_]+)\s+(scenario|engine)\b")
 SUITE_TAG = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
 KIND_WIDTH, TAGS_WIDTH = 9, 18  # column widths in tools/Integ's PrintList
 ROWS_SECONDS = 10  # how long a detail view may go by the rows the list was built from. The page asks every 5
-MAX_NOTE = 5000
 NO_GITHUB = "This project has no GitHub copy, so that isn't available for it."
 BAD_NAME = re.compile(r"cannot lock ref 'refs/remotes/[^/]+/([^']+)': Unable to create .*: Invalid argument")
 MAIN_COPY = "_main"  # the folder and state entry of the dashboard's own copy of main. Not a valid slug, so no branch can clash
 
 
-class ApiError(Exception):
-    def __init__(self, status, message, **extra):
-        super().__init__(message)
-        self.status = status
-        self.payload = {"error": message, **extra}
-
-
-class ReviewService:
+class ReviewService(FolderNotes):
     """One project's builds. The token and the sessions are the dashboard's, shared by every project."""
 
     def __init__(self, config, token=None, added=False):
@@ -285,6 +279,8 @@ class ReviewService:
             result["rows"], result["localErrors"] = self.features.rows(result["branches"])
             if self.work:
                 self._done(result["rows"])
+            for row in result["rows"]:
+                row["looksGood"] = self._looks_good(row)
             self._built = (time.monotonic(), result["rows"])
         result["work"] = self.work.summary() if self.work else None
         return result
@@ -428,6 +424,8 @@ class ReviewService:
         row = self._ready_row(slug)
         if row:
             summary["ready"] = self._ready_detail(row, feature)
+        if not (self.remote and self._pulled(slug, self.state.branch(slug))):
+            summary.update(self._folder_view(slug, (feature, self._published(slug) if sha else None)))
         return {**summary,
                 **{k: feature[k] for k in ("updated", "progressError", "progressIgnored", "pages", "alsoIn")},
                 "commits": self.local.commits(feature),
@@ -500,7 +498,7 @@ class ReviewService:
             "pulled": pulled,
             "worktree": path if pulled else None,
             "here": self._here(slug, sha),
-            "hereResults": st.get("hereResults") or {},
+            "hereResults": self._folder_results(slug),
             "uncommitted": self.git.uncommitted(path) if pulled else [],
             "localCommits": self.git.local_commits(path, slug) if pulled and sha else [],
             "results": st.get("results") or {},
@@ -513,6 +511,8 @@ class ReviewService:
             "notes": notes,
             "notesError": st.get("notesError"),
         })
+        if not pulled:
+            entry.update(self._folder_view(slug))
         return entry
 
     def file(self, slug, relpath):
@@ -810,7 +810,7 @@ class ReviewService:
                 "noPage": None if rel else ready.no_page(slug, page or None),
                 "uncommitted": ready.uncommitted(slug, feature["uncommitted"]) if here else None,
                 "acceptancePage": f"{self.url_prefix}/local-files/{slug}/{rel}" if rel else None,
-                "hereResults": self.state.branch(slug).get("hereResults") or {},
+                "hereResults": self._folder_results(slug),
                 "gameRunning": self.games.running(slug),
                 "lastJob": {"kind": last.kind, "state": last.state} if ran_here else None,
                 "lastLog": last.snapshot()["lines"][-200:] if ran_here else []}
@@ -920,7 +920,7 @@ class ReviewService:
                     results[suite] = {"passed": job.state == "passed", "state": job.state, "sha": before["head"],
                                       "published": here["published"], "newer": here["newer"], "uncommitted": here["uncommitted"],
                                       "at": job.finished, "tests": collect_results(folder, names, list(job.lines)),
-                                      "folder": folder,
+                                      "folder": folder, "version": self._version(slug, before, folder),
                                       "changed": self.local.differs(folder, before)}  # an agent worked there during the run
                     self.state.update(slug, hereResults=results)
 
@@ -956,9 +956,11 @@ class ReviewService:
 
     def mark(self, slug, playtested, approved):
         self._check_slug(slug)
-        self._require_pulled(slug)
-        playtested = bool(playtested) or bool(approved)
-        return self.state.update(slug, playtested=playtested, approved=bool(approved))
+        with self._lock(slug):
+            if not (self.remote and self._pulled(slug, self.state.branch(slug))):
+                return self._folder_mark(slug, playtested, approved)
+            playtested = bool(playtested) or bool(approved)
+            return self.state.update(slug, playtested=playtested, approved=bool(approved))
 
     def commit(self, slug, message):
         self._need_remote()
@@ -997,6 +999,8 @@ class ReviewService:
     def notes(self, slug, text, retry=False):
         self._check_slug(slug)
         with self._lock(slug):
+            if not (self.remote and self._pulled(slug, self.state.branch(slug))):
+                return self._folder_notes(slug, text)
             return self._notes(slug, text, retry)
 
     def _notes(self, slug, text, retry):
@@ -1070,7 +1074,8 @@ class ReviewService:
             raise ApiError(409, "unsent commits", commits=unsent)
         self.git.remove_worktree(slug, path)
         st = self.state.branch(slug)
-        kept = {k: st[k] for k in ("mainResult", "hereResults") if st.get(k)}  # not from the copy being removed
+        # None of these come from the copy being removed.
+        kept = {k: st[k] for k in ("mainResult", "hereResults", "folderNotes", "lastNote", "folderMark") if st.get(k)}
         self.state.forget(slug)
         if kept:
             self.state.update(slug, **kept)

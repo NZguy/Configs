@@ -284,6 +284,20 @@ def scenario(test):
     r.action("wip", "mark?project=other-one", {"approved": True})
     r.file("/projects/{key}/local-files/{slug}/{path}", "/projects/game/local-files/wip/design.html")
     r.file("/projects/{key}/local-files/{slug}/{path}", "/projects/unknown/local-files/wip/design.html")
+    # Notes, "Looks good" and results for a feature with no pulled copy.
+    folder = os.path.join(fx.dir, "folder-work")
+    git(fx.root, "worktree", "add", "-q", "-b", "feature/folder-work", folder, "main")
+    fx.write("docs/features/folder-work/progress.json", progress("folder-work", stage="ready-for-review"), folder)
+    fx.write("docs/features/folder-work/review.json", json.dumps(manifest("folder-work")), folder)
+    fx.commit("ready", folder)
+    r.job("branches/{slug}/run-here", "/api/review/branches/folder-work/run-here", {"suite": "quick"})
+    r.post("branches/{slug}/notes, no pulled copy", "/api/review/branches/folder-work/notes", {"text": "Fine."})
+    r.post("branches/{slug}/mark, no pulled copy", "/api/review/branches/folder-work/mark", {"approved": True})
+    r.get("local/{slug}, no pulled copy", "/api/review/local/folder-work")
+    r.get("builds after looks good", "/api/review/builds")
+    git(folder, "push", "-q", "origin", "feature/folder-work:review/folder-work")
+    fx.refresh()
+    r.get("branches/{slug}, no pulled copy", "/api/review/branches/folder-work")
     r.get("no such route", "/api/review/nothing")
     r.file("/docs/", "/docs/")
     r.file("/docs/review/{file}", "/docs/review/builds.js")
@@ -450,7 +464,7 @@ SHAPES = {
 .branches[].sync = ahead:n behind:n
 .projects[] = cloneReady:b commands:a errors:a folder:s hidden:b job:z key:s lastRead:n name:s remote:b state:s
 .projects[].commands[] = *:s
-.rows[] = group:s id:s key:s local:o|z main:o|z project:s remote:o|z review:o|z shown:o slug:s title:s waiting:s|z
+.rows[] = group:s id:s key:s local:o|z looksGood:b main:o|z project:s remote:o|z review:o|z shown:o slug:s title:s waiting:s|z
 .rows[].local = ahead:n branch:s folder:s lastCommit:o mergedBefore:b newer:n open:b session:s slug:s slugTaken:b uncommitted:n
 .rows[].local.lastCommit = at:n subject:s
 .rows[].main = docs:a merged:s slug:s title:s
@@ -477,7 +491,7 @@ SHAPES = {
 .job.lines[] = *:s
 """,
     "GET local/{slug} 200": """
-. = ahead:n alsoIn:a branch:s commits:a files:a folder:s lastCommit:o mergedBefore:b newer:n open:b pages:a progressError:z progressIgnored:a ready:o session:s slug:s slugTaken:b uncommitted:n updated:s
+. = ahead:n alsoIn:a approved:b branch:s commits:a files:a folder:s lastCommit:o mergedBefore:b newer:n notes:z notesFolder:s|z open:b pages:a playtested:b progressError:z progressIgnored:a ready:o session:s slug:s slugTaken:b uncommitted:n updated:s
 .commits[] = author:s date:s sha:s subject:s
 .lastCommit = at:n subject:s
 .pages[] = *:s
@@ -486,7 +500,7 @@ SHAPES = {
 .ready.here.acceptanceTests[] = *:s
 .ready.here.demoSlice = entry:s room:s
 .ready.hereResults = acceptance:o
-.ready.hereResults.acceptance = at:n changed:z folder:s newer:n passed:b published:z sha:s state:s tests:a uncommitted:n
+.ready.hereResults.acceptance = at:n changed:z current:b folder:s newer:n passed:b published:z sha:s state:s tests:a uncommitted:n
 .ready.hereResults.acceptance.tests[] = failures:a passed:b scenario:s ticks:n
 .ready.lastJob = kind:s state:s
 .ready.lastLog[] = *:s
@@ -627,7 +641,7 @@ SHAPES = {
 . = job:z
 """,
     "GET local/{slug}?project= 200": """
-. = ahead:n alsoIn:a branch:s commits:a files:a folder:s lastCommit:o mergedBefore:b newer:n open:b pages:a progressError:z progressIgnored:a session:s slug:s slugTaken:b uncommitted:n updated:s
+. = ahead:n alsoIn:a approved:b branch:s commits:a files:a folder:s lastCommit:o mergedBefore:b newer:n notes:z notesFolder:z open:b pages:a playtested:b progressError:z progressIgnored:a session:s slug:s slugTaken:b uncommitted:n updated:s
 .commits[] = author:s date:s sha:s subject:s
 .lastCommit = at:n subject:s
 .pages[] = *:s
@@ -643,6 +657,68 @@ SHAPES = {
 """,
     "GET /projects/{key}/local-files/{slug}/{path} 404": """
 . = contentType:s
+""",
+    "GET branches/{slug}, no pulled copy 200": """
+. = approved:b builtSha:z commits:a error:z gameRunning:b here:o hereResults:o host:z hostResults:o lastJob:o lastLog:a localCommits:a manifest:o notes:s notesError:z notesFolder:s playtested:b progress:o progressError:z publisher:o pulled:b pulledSha:z results:o sha:s slug:s status:s sync:o tests:a title:s uncommitted:a worktree:z
+.commits[] = author:s date:s sha:s subject:s
+.here = acceptanceTests:a demoSlice:o folder:s newer:n uncommitted:n
+.here.acceptanceTests[] = *:s
+.here.demoSlice = entry:s room:s
+.hereResults = quick:o
+.hereResults.quick = at:n changed:z current:b folder:s newer:n passed:b published:z sha:s state:s tests:a uncommitted:n
+.hostResults = errors:a passed:z tests:a
+.lastJob = kind:s state:s
+.lastLog[] = *:s
+.manifest = acceptancePage:s acceptanceTests:a demoSlice:o host:o publisher:o slug:s title:s
+.manifest.acceptanceTests[] = *:s
+.manifest.demoSlice = entry:s room:s
+.manifest.host = commit:s ranAt:s results:s
+.manifest.publisher = kind:s session:s
+.progress = blocked:z gatesPassed:n history:a kind:z next:s reason:z session:s stage:s title:s updated:s
+.publisher = kind:s session:s
+.results = 
+.sync = ahead:n behind:n
+""",
+    "GET builds after looks good 200": """
+. = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a work:o
+.branches[] = error:z gameRunning:b host:b key:s publisher:o pulledSha:z sha:s slug:s status:s sync:o title:s
+.branches[].publisher = kind:s session:s
+.branches[].sync = ahead:n behind:n
+.projects[] = cloneReady:b commands:a errors:a folder:s hidden:b job:z key:s lastRead:n name:s remote:b state:s
+.projects[].commands[] = *:s
+.projects[].errors[] = *:s
+.rows[] = group:s id:s key:s local:o|z looksGood:b main:o|z project:s remote:o|z review:o|z shown:o slug:s title:s waiting:s|z
+.rows[].local = ahead:n branch:s folder:s lastCommit:o mergedBefore:b newer:n open:b session:s slug:s slugTaken:b uncommitted:n
+.rows[].local.lastCommit = at:n subject:s
+.rows[].main = docs:a merged:s slug:s title:s
+.rows[].main.docs[] = *:s
+.rows[].remote = branch:s lastCommit:o newer:n notHere:n session:s sha:s slug:s
+.rows[].remote.lastCommit = at:n subject:s
+.rows[].review = error:z gameRunning:b host:b publisher:o pulledSha:z sha:s slug:s status:s sync:o title:s
+.rows[].review.publisher = kind:s session:s
+.rows[].review.sync = ahead:n behind:n
+.rows[].shown = blocked:s|z fromGit:b gatesPassed:n guess:b history:a kind:z label:s next:s|z reason:z session:s stage:s stale:b title:s updated:s
+.rows[].shown.history[] = at:s blocked:s session:s stage:s
+.work = error:z project:s refused:n refusedFolder:s
+""",
+    "GET local/{slug}, no pulled copy 200": """
+. = ahead:n alsoIn:a approved:b branch:s commits:a files:a folder:s lastCommit:o mergedBefore:b newer:n notes:s notesFolder:s open:b pages:a playtested:b progressError:z progressIgnored:a ready:o session:s slug:s slugTaken:b uncommitted:n updated:s
+.commits[] = author:s date:s sha:s subject:s
+.lastCommit = at:n subject:s
+.ready = acceptancePage:z gameRunning:b here:o hereResults:o lastJob:o lastLog:a noPage:s published:b sha:s slug:s uncommitted:z why:z
+.ready.here = acceptancePage:s acceptanceTests:a demoSlice:o folder:s newer:n uncommitted:n
+.ready.here.acceptanceTests[] = *:s
+.ready.here.demoSlice = entry:s room:s
+.ready.hereResults = quick:o
+.ready.hereResults.quick = at:n changed:z current:b folder:s newer:n passed:b published:z sha:s state:s tests:a uncommitted:n
+.ready.lastJob = kind:s state:s
+.ready.lastLog[] = *:s
+""",
+    "POST branches/{slug}/mark, no pulled copy 200": """
+. = approved:b folder:s playtested:b
+""",
+    "POST branches/{slug}/notes, no pulled copy 200": """
+. = folder:s sent:b
 """,
 }
 
