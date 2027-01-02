@@ -12,9 +12,10 @@ import re
 import sqlite3
 import threading
 import time
+from datetime import datetime
 
 from work import client
-from work.store import CantOpen, Refused, Store
+from work.store import CantOpen, Refused, Store, utc
 
 from . import documents
 from .config import Config
@@ -28,6 +29,7 @@ IN_USE_SECONDS = 900  # after a report, a button or a look at one of its feature
 BUSY_EVERY = 10
 QUIET_EVERY = 300
 NEVER = float("-inf")
+UNLISTED_SECONDS = 30 * 86400  # how long a folder that reported is offered for adding
 
 
 class Project:
@@ -98,6 +100,7 @@ class Projects:
         self.fresh = False  # reads every project on every answer, for tests and a server that does not poll
         self.store, self.store_error = None, None
         self._lock = threading.RLock()  # over the list of projects
+        self._homes = {}  # a folder that reported -> the folder to offer for it
         self._stop = threading.Event()
         self._wake = threading.Event()
         self._poll_wake = threading.Event()
@@ -231,6 +234,33 @@ class Projects:
             found += documents.listing(own, self.first.key, "dashboard/", "/dashboard/", skip=("docs/index.html",))
         return found
 
+    def unlisted(self):
+        """[{folder, lastReport}] for folders that reported with a key no listed project has, newest first."""
+        found = {}
+        listed = {norm(os.path.realpath(p.folder)) for p in self.all}
+        keys = {p.key for p in self.all}
+        for path, key, at in self._try(Store.unlisted, utc(time.time() - UNLISTED_SECONDS)) or []:
+            # A share that is away holds everything up, so it is not touched.
+            if key in keys or path.replace("/", "\\").startswith("\\\\") or not os.path.isabs(path) or not os.path.isdir(path):
+                continue
+            folder = self._main_folder(path, key)
+            if norm(os.path.realpath(folder)) not in listed and folder not in found:
+                found[folder] = datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp()
+        return [{"folder": folder, "lastReport": at} for folder, at in found.items()]
+
+    def _main_folder(self, path, key):
+        """The same place in the repo's main worktree, when a worktree reported and its settings give the same key."""
+        if (path, key) not in self._homes:
+            shared = common_dir(path)
+            main = shared and os.path.basename(shared) == ".git" and os.path.normpath(
+                os.path.join(os.path.dirname(shared), folder_prefix(path)))
+            try:
+                same = main and load_config(main).project_key == key
+            except (OSError, ValueError, TypeError, KeyError, AttributeError):
+                same = False
+            self._homes[(path, key)] = main if same else os.path.realpath(path)
+        return self._homes[(path, key)]
+
     def used(self, key=None, changed=False):
         """A report, a button or a look at one of its features: it is read often for a while."""
         for p in self.all:
@@ -323,6 +353,7 @@ class Projects:
         active.sort(key=lambda r: ((r["local"] or r["remote"] or {}).get("lastCommit") or {"at": float("inf")})["at"], reverse=True)
         out["rows"] = [r for r in out["rows"] if r["group"] != "in-progress"] + active
         out["projects"] = [self._state(p) for p in self.all]
+        out["unlisted"] = self.unlisted()
         return out
 
     def roadmap(self):

@@ -27,6 +27,7 @@
   let branches = [];
   let rows = [];
   let projects = [];    // every listed project, removed ones too. The first is the one the server was started for
+  let unlisted = [];    // folders that reported and are not listed, as {folder, lastReport}
   const jobs = {};      // each project's job, by its key: one runs at a time in each
   const timers = {};
   let selected = null;  // a row's id, with its project's key in front: "key/id"
@@ -227,6 +228,7 @@
       loadError = null;
       const was = rows.find(x => x.id === selected);
       projects = r.data.projects || [];
+      unlisted = r.data.unlisted || [];
       branches = r.data.branches;
       rows = r.data.rows.map(row => ({ ...row, id: `${row.key || ''}/${row.id}` }));
       followSelected(was);
@@ -358,7 +360,7 @@
 
   // What each part shows. A part is redrawn only when this changes, so a refresh doesn't disturb typing or scrolling.
   function state() {
-    const { job: _, branches: __, rows: ___, projects: ____, ...bar } = fetchInfo;
+    const { job: _, branches: __, rows: ___, projects: ____, unlisted: _____, ...bar } = fetchInfo;
     const told = projects.map(p => [p.key, p.name, p.hidden, p.state, p.errors]);
     return {
       bar: JSON.stringify([bar, told, loadError]),
@@ -1273,7 +1275,7 @@
     el, chip, stageChips, api, loadToken,  // for roadmap.js, sessions.js and projects.js
     needsYou, agoText,
     reload: () => loadBuilds(true),
-    data: () => ({ projects, rows }),
+    data: () => ({ projects, rows, unlisted }),
     open(id) { location.hash = '#builds'; select(id); },
     openSlug(slug) {
       location.hash = '#builds';

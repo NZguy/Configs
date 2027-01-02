@@ -601,6 +601,38 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         dash.call("POST", "/api/review/projects", {"key": key, "hidden": True})
         self.assertNotIn(key, [k for k, _ in listed()])
 
+    def test_unlisted_report_waits_then_lands(self):
+        """AC-19, direct and through the outbox."""
+        dash = Dash(self)
+        jam = dash.game("jam")
+        tree = jam + "-door"
+
+        def note(text):
+            subprocess.run([sys.executable, os.path.join(base.TOOLS, "report.py"), "door", "--root", tree, "--note", text,
+                            "--session", "Jam"], check=True, capture_output=True)
+
+        self.assertEqual(dash.builds()["unlisted"], [])
+        note("while the dashboard is on")
+        with mock.patch.dict(os.environ, {"AGENT_WORK_HOME": dash.home}):
+            os.rename(os.path.join(dash.home, "server.json"), os.path.join(dash.home, "server.away"))
+            note("while it is off")
+            os.rename(os.path.join(dash.home, "server.away"), os.path.join(dash.home, "server.json"))
+        dash.projects.first.service.work.check()  # takes in what waits, as each check does
+        found = dash.builds()["unlisted"]
+        self.assertEqual([os.path.normcase(f["folder"]) for f in found], [os.path.normcase(jam)],
+                         "the worktree that reported is offered as its main folder")
+        self.assertGreater(found[0]["lastReport"], time.time() - 600)
+        outbox = os.path.join(dash.home, "outbox")
+        self.assertEqual(len([n for n in os.listdir(outbox) if n.endswith(".json")]), 2)
+        with mock.patch("review.projects.UNLISTED_SECONDS", -600):
+            self.assertEqual(dash.builds()["unlisted"], [], "after 30 days it is no longer offered")
+        key = dash.add(found[0]["folder"])
+        self.assertEqual(key, "jam")
+        self.assertEqual([n for n in os.listdir(outbox) if n.endswith(".json")], [])
+        updates = dash.call("GET", "/api/v1/projects/jam/features/door")[1]["updates"]
+        self.assertEqual(sorted(u["message"] for u in updates if u["message"]), ["while it is off", "while the dashboard is on"])
+        self.assertEqual(dash.builds()["unlisted"], [])
+
     def test_no_commits(self):
         """AC-08"""
         dash = Dash(self)

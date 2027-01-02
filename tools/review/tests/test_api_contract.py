@@ -11,6 +11,7 @@ import inspect
 import json
 import os
 import re
+import time
 import unittest
 import uuid
 from unittest import mock
@@ -254,6 +255,10 @@ def scenario(test):
     r.get("/api/v1/projects/{key}/features/{slug}", "/api/v1/projects/game/features/wip")
     r.file("/api/v1/pictures/{file}", "/api/v1/pictures/" + picture)
 
+    elsewhere = os.path.join(fx.dir, "elsewhere")  # a folder that reports and is not listed
+    os.makedirs(elsewhere)
+    r.post("/api/v1/projects/{key}/reports", "/api/v1/projects/nothing/reports", {**common, "key": str(uuid.uuid4()),
+           "kind": "note", "message": "Hi", "created_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "folder": elsewhere})
     sessions("busy")
     sessions("idle")  # "Two" has finished, and is not seen yet
     answer = r.get("/api/v1/sessions", "/api/v1/sessions")
@@ -465,7 +470,7 @@ SHAPES = {
 .uncommitted[] = *:s
 """,
     "GET builds 200": """
-. = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a work:o
+. = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a unlisted:a work:o
 .branches[] = error:z gameRunning:b host:b key:s publisher:o pulledSha:s|z sha:s slug:s status:s sync:o title:s
 .branches[].publisher = kind:s session:s
 .branches[].sync = ahead:n behind:n
@@ -484,9 +489,10 @@ SHAPES = {
 .rows[].shown = blocked:s|z fromGit:b gatesPassed:n guess:b history:a kind:z label:s next:s|z reason:z session:s stage:s stale:b title:s updated:s
 .rows[].shown.history[] = at:s blocked:s session:s stage:s
 .work = error:z project:s refused:n refusedFolder:s
+.unlisted[] = folder:s lastReport:n
 """,
     "GET builds before setup 200": """
-. = branches:a cloneDir:s cloneReady:b fetchError:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a work:o
+. = branches:a cloneDir:s cloneReady:b fetchError:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a unlisted:a work:o
 .projects[] = cloneReady:b commands:a errors:a folder:s hidden:b job:z key:s lastRead:n name:s remote:b state:s
 .projects[].commands[] = *:s
 .projects[].errors[] = *:s
@@ -697,7 +703,7 @@ SHAPES = {
 .sync = ahead:n behind:n
 """,
     "GET builds after looks good 200": """
-. = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a work:o
+. = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a unlisted:a work:o
 .branches[] = error:z gameRunning:b host:b key:s publisher:o pulledSha:z sha:s slug:s status:s sync:o title:s
 .branches[].publisher = kind:s session:s
 .branches[].sync = ahead:n behind:n
@@ -717,6 +723,7 @@ SHAPES = {
 .rows[].shown = blocked:s|z fromGit:b gatesPassed:n guess:b history:a kind:z label:s next:s|z reason:z session:s stage:s stale:b title:s updated:s
 .rows[].shown.history[] = at:s blocked:s session:s stage:s
 .work = error:z project:s refused:n refusedFolder:s
+.unlisted[] = folder:s lastReport:n
 """,
     "GET local/{slug}, no pulled copy 200": """
 . = ahead:n alsoIn:a approved:b branch:s commits:a files:a folder:s lastCommit:o mergedBefore:b newer:n notes:s notesFolder:s open:b pages:a playtested:b progressError:z progressIgnored:a ready:o session:s slug:s slugTaken:b uncommitted:n updated:s

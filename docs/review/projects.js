@@ -108,8 +108,29 @@
         } })));
   }
 
+  // A folder that reported and is not listed. Its reports wait, and are stored once it is added.
+  function folderName(folder) { return folder.split(/[\\/]/).filter(Boolean).pop(); }
+
+  function offered(unlisted) {
+    return el('section', { class: 'pj-unlisted', 'aria-label': 'Not in your projects' },
+      el('h2', { class: 'pj-count', text: 'Not in your projects' }),
+      ...unlisted.map((u, i) => el('article', { class: 'rb-section pj-card' },
+        el('div', { class: 'pj-top' }, el('strong', { text: folderName(u.folder) }),
+          el('span', { class: 'muted' }, 'last report ', window.RemoteBuilds.agoText(u.lastReport))),
+        el('p', {}, el('code', { text: u.folder }), '. View only.'),
+        el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'pj-offer-' + i, text: 'Add this folder', onclick: () => offer(u.folder) })))));
+  }
+
+  // Looked at first like a pasted folder, so its commands are seen before it is added.
+  function offer(folder) {
+    typed = folder;
+    look();
+    const box = document.getElementById('pj-folder');
+    if (box) box.scrollIntoView({ block: 'center' });
+  }
+
   function draw() {
-    const { projects, rows } = data();
+    const { projects, rows, unlisted } = data();
     const shown = projects.filter(p => !p.hidden), hidden = projects.filter(p => p.hidden);
     const focus = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
     const caret = focus && focus.id === 'pj-folder' ? [focus.selectionStart, focus.selectionEnd] : null;
@@ -117,6 +138,7 @@
     const main = el('div', { class: 'pj-main' }, adding(),
       el('h2', { class: 'pj-count', text: `Your projects (${shown.length})` }),
       el('div', { class: 'pj-cards' }, ...shown.map(p => card(p, rows, shown.length === 1))));
+    if (unlisted.length) main.append(offered(unlisted));
     if (hidden.length) {
       main.append(el('details', { class: 'rb-section' }, el('summary', { text: `Removed from the list (${hidden.length})` }),
         ...hidden.map(p => el('p', { class: 'pj-back' }, chip(p.name, 'rb-project'), ' ', el('code', { text: p.folder }), ' ',
@@ -135,8 +157,9 @@
   // Redrawn only when the projects changed, so a refresh leaves typing and open parts alone.
   function changed() {
     if (!showing) return;
-    const { projects, rows } = data();
-    const now = JSON.stringify([projects.map(p => ({ ...p, lastRead: !!p.lastRead })), rows.map(r => [r.key, r.group, r.shown && r.shown.stage])]);
+    const { projects, rows, unlisted } = data();
+    const now = JSON.stringify([projects.map(p => ({ ...p, lastRead: !!p.lastRead })), rows.map(r => [r.key, r.group, r.shown && r.shown.stage]),
+      unlisted.map(u => u.folder)]);
     if (now !== drawn) { drawn = now; draw(); return; }
     for (const p of projects) {  // only the times moved on, so only they are rewritten
       const at = document.querySelector(`#pj-${p.key} [data-at]`);
@@ -146,6 +169,7 @@
 
   window.Projects = {
     changed,
+    offer(folder) { location.hash = '#projects'; offer(folder); },
     visible(isVisible) {
       showing = isVisible;
       if (isVisible) { drawn = null; changed(); }

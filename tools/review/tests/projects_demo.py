@@ -3,7 +3,7 @@
 Run from the repo root: python tools/review/tests/projects_demo.py
 Sample Game is the project the server is started for (no GitHub copy, with features ready for review, blocked and being
 built). Moon Diner is listed too, and has no commands. Tiny Farm waits in the next folder for you to add on the Projects
-page. Play and test buttons run a stand-in that needs no game engine.
+page. jam-test has sent a report without being listed, so it is offered under Not in your projects. Play and test buttons run a stand-in that needs no game engine.
 
 Everything is in a temporary folder with its own work database, never the real one, on a free port, never 8000. It is all
 removed when you press Enter or stop it. Steps: docs/dashboard.md.
@@ -112,7 +112,11 @@ def build(top):
         "docs/epics/growing.html": page("Growing things"), "README.md": "# Tiny Farm\n"})
     feature(farm, os.path.join(top, "next-folder", "tiny-farm-crops"), "crops", "Crop growth", "ready-for-review",
             ready_files("crops", "Crop growth"), gatesPassed=5, next=None)
-    return sample, diner, farm
+    jam = project(os.path.join(top, "jam-test"), {
+        "tools/review.config.json": settings("jam-test", "jam-test", play=False, tests=False), "README.md": "# jam-test\n",
+        "docs/features/first-level/progress.json": t.progress("first-level", title="First level", stage="building",
+                                                               session="Jam session", gatesPassed=1, next="Draw the map.")})
+    return sample, diner, farm, jam
 
 
 def command(script, root, *args):
@@ -128,7 +132,7 @@ def main():
     httpd = None
     try:
         t.setUpModule()
-        sample, diner, farm = build(top)
+        sample, diner, farm, jam = build(top)
         with open(os.path.join(os.path.dirname(TOOLS), "docs", "add-a-project.md"), encoding="utf-8") as f:
             write(os.environ["DASHBOARD_HOME"], "docs/add-a-project.md", f.read())  # the Projects page links to it
         port = t.free_port()
@@ -140,6 +144,8 @@ def main():
         command("feature.py", lights, "night-lights", "--blocked", "Should the lamps flicker?", "--session", "Sample session")
         command("report.py", lights, "night-lights", "--session", "Sample session", "--note", "The first lamp lights at dusk.",
                 "--picture", PICTURE, "--caption", "A sample picture")
+        # jam-test reports without being listed, so it shows with an Add button and its note waits.
+        command("report.py", jam, "first-level", "--session", "Jam session", "--note", "The map is half drawn.")
         httpd.projects.used(changed=True)
         print(f"""READY http://127.0.0.1:{port}/docs/#builds
 
