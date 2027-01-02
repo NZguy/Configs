@@ -107,6 +107,7 @@ class LocalFeatures:
         self._prefix = None  # the project's place inside its repo, which is "" for almost every project
         self.cache_seconds = CACHE_SECONDS
         self.more_folders = None  # gives the folders agents reported from. Set when there is a work database
+        self.elsewhere = frozenset  # gives the other listed projects' folders, whose work is on their own rows
         self._lock = threading.Lock()
         self._scanned = None  # (time, key, features, errors)
         self._history = {}  # commit -> tuple of every commit it contains, which never changes
@@ -152,6 +153,8 @@ class LocalFeatures:
                 trees = self._worktrees(folder)
                 seen.update(_real(t["path"]) for t in trees)
                 top = trees[0]["path"] if trees else folder  # a bare repo has no folder of files
+                if self._listed_elsewhere([t["path"] for t in trees] or [folder]):
+                    continue
                 repo = self._repo(top, trees, main_commits, main_features)
                 found = list(self._places(top, self._within(trees) if repo["own"] else trees, repo, errors))
                 if repo["own"]:
@@ -173,6 +176,17 @@ class LocalFeatures:
             except Exception as e:
                 errors.append({"folder": os.path.join(found[0]["folder"], *FEATURES.split("/"), slug), "error": str(e)})
         return features, errors
+
+    def _listed_elsewhere(self, paths):
+        """Whether a repo holds another listed project, and not this one."""
+        others = self.elsewhere()
+        if not others:
+            return False
+        tops = [_real(p) + os.sep for p in paths]
+
+        def holds(folder):
+            return any((_real(folder) + os.sep).startswith(top) for top in tops)
+        return not holds(self.config.root) and any(map(holds, others))
 
     def _add_others(self, places, others, taken, errors):
         """Adds other projects' places to places, and returns {slug: its project's name}.

@@ -19,8 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from review import api as review_api  # noqa: E402
 from review import pages  # noqa: E402
-from review.config import Config  # noqa: E402
-from review.service import ReviewService  # noqa: E402
+from review.projects import Projects  # noqa: E402
 from work import client  # noqa: E402
 
 NORMAL_PORT = 8000  # only this one uses the real work database
@@ -176,22 +175,24 @@ def work_home(port):
 
 
 def make_server(root, port, review_config, poll=True):
-    review = None
+    """(the server, the first project's service or None). The server's .projects holds every project."""
     config_path = review_config if os.path.isabs(review_config) else os.path.join(root, review_config)
-    if os.path.isfile(config_path):
-        review = ReviewService(Config.load(root, config_path))
-        review.features.pages = f'http://127.0.0.1:{port}/dashboard/'
-    handler = functools.partial(DocsHandler, directory=root, review=review, port=port)
-    httpd = Server(('127.0.0.1', port), handler)
+    # Taken before anything is opened, so a second server on the port touches nothing.
+    httpd = Server(('127.0.0.1', port), None)
+    projects = review = None
     home = work_home(port)
-    if review is not None and home:
-        review.open_work(home)
-        if review.work and review.work.store:
+    has_settings = os.path.isfile(config_path)
+    if has_settings or os.path.exists(os.path.join(root, '.git')):
+        projects = Projects(root, config_path if has_settings else None, home, f'http://127.0.0.1:{port}/dashboard/')
+        review = projects.first.service
+        if home and review.work and review.work.store:
             client.write_file(os.path.join(home, 'server.json'), json.dumps({'port': port}).encode('utf-8'))
-    if review is not None:
-        review.open_sessions(home)
-    if review is not None and poll:
-        review.start_poller()
+        if poll:
+            projects.start()
+        else:
+            projects.fresh = True
+    httpd.projects = projects
+    httpd.RequestHandlerClass = functools.partial(DocsHandler, directory=root, review=projects, port=port)
     return httpd, review
 
 

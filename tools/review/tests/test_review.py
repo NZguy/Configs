@@ -136,6 +136,7 @@ class Fixture:
         """poll: whether the dashboard also refreshes by itself, which takes waiting reports in at any moment."""
         self.port = free_port()
         self.httpd, self.service = docs_server.make_server(self.root, self.port, self.config_path, poll=poll)
+        self.httpd.projects.fresh = True  # every answer reads again, so a test sees what it just did
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
         self.token = self.get("/api/review/token")[1]["token"]

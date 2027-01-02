@@ -65,9 +65,10 @@ def send_json(handler, status, payload):
     handler.wfile.write(body)
 
 
-def handle_get(handler, service, port):
+def handle_get(handler, projects, port):
     """Returns True if the path belonged to the review routes."""
     url = urlsplit(handler.path)
+    service = projects.first.service
     for prefix, read in ((FILES, service.file), (LOCAL_FILES, service.local_file), (MAIN_FILES, service.main_file),
                          (REMOTE_FILES, service.remote_file)):
         if url.path.startswith(prefix):
@@ -141,8 +142,9 @@ def checked_body(handler, token, port):
     return body
 
 
-def handle_post(handler, service, port):
+def handle_post(handler, projects, port):
     url = urlsplit(handler.path)
+    service = projects.first.service
     if not url.path.startswith((API, work_api.API)):
         send_json(handler, 404, {"error": "no such route"})
         return
@@ -158,6 +160,9 @@ def handle_post(handler, service, port):
         return
     if url.path.startswith(work_api.API):
         work_api.post(handler, service.work, url.path, body, send_json)
+        report = work_api.REPORTS.fullmatch(url.path[len(work_api.API):])
+        if report:
+            projects.used(unquote(report.group(1)), changed=True)
         return
 
     route = url.path[len(API):]
@@ -166,6 +171,7 @@ def handle_post(handler, service, port):
             send_json(handler, 202, service.setup())
         elif route == "refresh":
             service.refresh()
+            projects.refresh()
             send_json(handler, 200, service.branches())
         elif route == "job/cancel":
             send_json(handler, 200, service.cancel())

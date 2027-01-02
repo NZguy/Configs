@@ -3,8 +3,10 @@
 The fixtures set AGENT_WORK_HOME to a folder of their own, and DASHBOARD_HOME is already a folder that is not there
 (see __init__.py).
 """
+import json
 import os
 import shutil
+import sqlite3
 import tempfile
 import unittest
 
@@ -13,6 +15,9 @@ from .test_review import git, remove_read_only, setUpModule  # noqa: F401
 from review import gitops
 from review.config import Config
 from review.gitops import FolderGit, GitError
+from review.projects import Projects
+from work import store as work_store
+from work.store import Store
 
 
 def write(folder, rel, text):
@@ -108,6 +113,86 @@ class FolderGitTests(unittest.TestCase):
         self.assertEqual(reader.main_features(), {"a"})
         self.assertEqual(reader.show(reader.main_sha(), "docs/features/a/acceptance.html"), b"<h1>A</h1>")
         self.assertEqual(reader.own_files(reader.main_sha()), set())
+
+
+def rows(path):
+    """Every row of every table that existed before this feature."""
+    db = sqlite3.connect(path)
+    try:
+        names = ("projects", "epics", "features", "sessions", "folders", "updates", "attachments")
+        return [db.execute(f"SELECT * FROM {n} ORDER BY id").fetchall() for n in names]
+    finally:
+        db.close()
+
+
+class DatabaseTests(unittest.TestCase):
+    def test_todays_database_opens_unchanged_and_an_older_dashboard_still_opens_it(self):
+        home = temp(self)
+        path = os.path.join(home, "work.db")
+        with open(os.path.join(base.TOOLS, "work", "schema.sql"), encoding="utf-8") as f:
+            schema = f.read()
+        db = sqlite3.connect(path)  # as the dashboard before this feature made it
+        db.executescript(schema)
+        db.execute("INSERT INTO projects (key, title) VALUES ('shootscroll', 'ShootScroll')")
+        db.execute("INSERT INTO features (project_id, slug, title, changed_at) VALUES (1, 'guns', 'Guns', '2026-12-01T00:00:00Z')")
+        db.commit()
+        db.close()
+        before = rows(path)
+        store = Store(home)
+        self.assertEqual(store.listed(), [])
+        store.set_folder("shootscroll", home)
+        self.assertEqual([(r["key"], r["name"], r["hidden"]) for r in store.listed()], [("shootscroll", "ShootScroll", False)])
+        store.set_hidden("shootscroll", True)
+        store.set_folder("shootscroll", home, show=False)
+        self.assertTrue(store.listed()[0]["hidden"], "a restart doesn't show a removed project")
+        store.close()
+        self.assertEqual(rows(path), before)
+        # What the older dashboard checks when it opens the file.
+        db = sqlite3.connect(path)
+        self.assertEqual(db.execute("PRAGMA user_version").fetchone()[0], work_store.VERSION)
+        self.assertEqual((work_store.VERSION, db.execute("PRAGMA quick_check").fetchone()[0]), (1, "ok"))
+        db.close()
+
+
+class RegistryTests(unittest.TestCase):
+    def registry(self, names=("one", "two"), **settings):
+        top = temp(self)
+        home = os.path.join(top, "work")
+        folders = [repo(os.path.join(top, name)) for name in names]
+        projects = Projects(folders[0], None, home, "http://127.0.0.1:1/dashboard/")
+        projects.fresh = True
+        self.addCleanup(projects.first.service.stop)
+        for folder in folders[1:]:
+            projects.add(folder)
+        return top, home, projects
+
+    def test_a_broken_project_shows_why_and_the_others_still_load(self):
+        top, home, projects = self.registry(("one", "two", "three", "four"))
+        write(os.path.join(top, "one"), "docs/features/here/brief.md", "# Here")
+        write(os.path.join(top, "four"), "docs/features/there/brief.md", "# There")
+        shutil.rmtree(os.path.join(top, "two"), onerror=remove_read_only)
+        write(os.path.join(top, "three"), "tools/review.config.json", "not json")
+        answer = projects.builds()
+        states = {p["key"]: (p["state"], " ".join(p["errors"])) for p in answer["projects"]}
+        self.assertEqual([states[k][0] for k in ("one", "two", "three", "four")], ["ok", "problem", "problem", "ok"])
+        self.assertIn("The folder is gone", states["two"][1])
+        self.assertIn("tools/review.config.json", states["three"][1])
+        self.assertEqual(sorted((r["key"], r["slug"]) for r in answer["rows"]), [("four", "there"), ("one", "here")])
+        self.assertEqual([(e["key"]) for e in projects.roadmap()["epics"]], [])
+        self.assertFalse(os.path.exists(os.path.join(top, "two")), "a removed folder is never made again")
+        # Put right, it loads again with no restart.
+        os.remove(os.path.join(top, "three", "tools", "review.config.json"))
+        self.assertEqual({p["key"]: p["state"] for p in projects.builds()["projects"]}["three"], "ok")
+
+    def test_the_first_project_keeps_its_key_and_the_list_survives_a_restart(self):
+        top, home, projects = self.registry()
+        projects.hide("two", True)
+        projects.first.service.stop()
+        again = Projects(os.path.join(top, "one"), None, home, "")
+        self.addCleanup(again.first.service.stop)
+        self.assertEqual([(p.key, p.hidden, p.first) for p in again.all], [("one", False, True), ("two", True, False)])
+        with open(os.path.join(home, "projects.json"), encoding="utf-8") as f:
+            self.assertEqual([p["key"] for p in json.load(f)["projects"]], ["one", "two"])
 
 
 if __name__ == "__main__":

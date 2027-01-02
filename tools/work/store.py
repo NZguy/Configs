@@ -84,6 +84,8 @@ class Store:
                     db.executescript("BEGIN;\n" + f.read() + "\nCOMMIT;")
             elif db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                 raise CantOpen(f"{self.path} is damaged.")
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "added.sql"), encoding="utf-8") as f:
+                db.executescript(f.read())
             db.execute("PRAGMA foreign_keys = ON")
             return db
         except (sqlite3.Error, OSError) as e:
@@ -128,6 +130,30 @@ class Store:
         if row is None:
             raise NoProject(f'no project "{str(key)[:80]}"')
         return row["id"]
+
+    def keys(self):
+        """The key of every project the database has heard of."""
+        with self._lock:
+            return {r["key"] for r in self._all("SELECT key FROM projects")}
+
+    def listed(self):
+        """The project folders, in the order they were added, as {key, name, folder, hidden}."""
+        with self._lock:
+            return [{"key": r["key"], "name": r["title"], "folder": r["path"], "hidden": bool(r["hidden"])} for r in self._all(
+                "SELECT p.key, p.title, f.path, f.hidden FROM project_folders f JOIN projects p ON p.id = f.project_id "
+                "ORDER BY f.added_at, f.project_id")]
+
+    def set_folder(self, project, path, show=True):
+        """Lists a project's folder. show: a hidden one is shown again."""
+        with self._saving():
+            self.db.execute("INSERT INTO project_folders (project_id, path, added_at) VALUES (?, ?, ?) "
+                            "ON CONFLICT (project_id) DO UPDATE SET path = excluded.path, "
+                            "hidden = CASE WHEN ? THEN 0 ELSE hidden END",
+                            (self._project(project), path, utc_now(), int(show)))
+
+    def set_hidden(self, project, hidden):
+        with self._saving():
+            self.db.execute("UPDATE project_folders SET hidden = ? WHERE project_id = ?", (int(hidden), self._project(project)))
 
     def set_roadmap(self, project, epics):
         """Makes the plan match the roadmap file. A feature that left the file stays, without an epic or a place."""

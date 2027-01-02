@@ -15,7 +15,7 @@ from work.sessions import Sessions
 from . import manifest as mf
 from . import ready
 from .features import Features
-from .gitops import Git, GitError
+from .gitops import FolderGit, Git, GitError, find_main, folder_prefix, has_commits, repo_top
 from .jobs import Busy, Games, Runner, job_env
 from .local import FEATURES, FILES_SHOWN, LocalFeatures
 from .state import State
@@ -26,6 +26,7 @@ SUITE_TAG = re.compile(r"^[a-z][a-z0-9-]{0,30}$")
 KIND_WIDTH, TAGS_WIDTH = 9, 18  # column widths in tools/Integ's PrintList
 ROWS_SECONDS = 10  # how long a detail view may go by the rows the list was built from. The page asks every 5
 MAX_NOTE = 5000
+NO_GITHUB = "This project has no GitHub copy, so that isn't available for it."
 BAD_NAME = re.compile(r"cannot lock ref 'refs/remotes/[^/]+/([^']+)': Unable to create .*: Invalid argument")
 MAIN_COPY = "_main"  # the folder and state entry of the dashboard's own copy of main. Not a valid slug, so no branch can clash
 
@@ -38,16 +39,24 @@ class ApiError(Exception):
 
 
 class ReviewService:
-    def __init__(self, config):
+    """One project's builds. The token and the sessions are the dashboard's, shared by every project."""
+
+    def __init__(self, config, token=None, added=False):
+        """added: a project added on the Projects page, which is written nothing until something is done with it."""
         self.config = config
         self.git = Git(config)
         self.local = LocalFeatures(config)
         self.features = Features(config, self.git, self.local)
+        self.no_main = False  # it has commits, and neither main nor master
+        self.url_prefix = ""  # "/projects/<key>" in front of its file addresses, unless it is the first project
+        self.changed = lambda: None  # told when something here changed, so the next answer is worked out again
+        self.on_stop = None
+        self.choose_git()
         self.features.kept = lambda: {s for s in self.state.slugs() if s != MAIN_COPY and self._pulled(s, self.state.branch(s))}
-        self.state = State(config.state_dir)
+        self.state = State(config.state_dir, added)
         self.runner = Runner()
         self.games = Games()
-        self.token = secrets.token_urlsafe(32)
+        self.token = token or secrets.token_urlsafe(32)
         self.last_checked = None
         self._built = None  # (time, rows) of the last builds()
         self.rows_seconds = ROWS_SECONDS
@@ -60,6 +69,29 @@ class ReviewService:
         self._slug_locks = {}
         self._locks_lock = threading.Lock()
 
+    def choose_git(self):
+        """The review clone for a project with a GitHub copy, else its own folder, read only. Asked again at each refresh."""
+        config = self.config
+        if not os.path.isdir(config.root) or repo_top(config.root) is None:
+            return  # a folder without git stays as it was
+        if not config.main_named:
+            found = find_main(config.root, config.remote)
+            config.main_branch = found or "main"
+            self.no_main = not found and has_commits(config.root)
+        # A subfolder of a repo is read in place too: a review clone would be of the whole repo.
+        in_place = not config.remote_url() or bool(folder_prefix(config.root))
+        if in_place != isinstance(self.git, FolderGit):
+            self.git = self.features.git = FolderGit(config) if in_place else Git(config)
+
+    @property
+    def remote(self):
+        """Whether the project has a GitHub copy, with everything that needs one."""
+        return not isinstance(self.git, FolderGit)
+
+    def _need_remote(self):
+        if not self.remote:
+            raise ApiError(409, NO_GITHUB)
+
     def _lock(self, slug):
         """Held across an action's checks and its change, so another press can't slip in between."""
         with self._locks_lock:
@@ -67,15 +99,20 @@ class ReviewService:
 
     # The work database (tools/work)
 
-    def open_work(self, home):
-        """Opens the database. A dashboard without one shows what the status files say."""
-        if not self.config.project_key:
+    def open_work(self, home, store=None, key=None, title=None):
+        """Opens the database. A dashboard without one shows what the status files say.
+
+        store: one already open and shared with other projects. key and title: as the project is listed.
+        """
+        key = key or self.config.project_key
+        if not key:
             return
-        self.work = Work(home, self.config.project_key, self.config.project_name)
+        self.work = Work(home, key, title or self.config.project_name, store)
         self.features.files = self._read_files
         self.features.blocks = self.work.blocks
         self.local.more_folders = lambda: self.work.folders(platform.node())  # as work/client.py sends it
-        self.work.check()  # the first refresh reads in the rest
+        if store is None:
+            self.work.check()  # the first refresh reads in the rest
 
     def open_sessions(self, home):
         """The sessions on this PC, after open_work. Without a work folder they are only kept in memory."""
@@ -112,6 +149,8 @@ class ReviewService:
             self.sessions.start()
 
     def stop(self):
+        if self.on_stop:
+            self.on_stop()
         self._stop.set()
         self._wake.set()
         if self.sessions:
@@ -125,13 +164,21 @@ class ReviewService:
             self._wake.wait(self.config.poll_seconds)
             self._wake.clear()
 
-    def refresh(self):
+    def refresh(self, check=True):
+        """check: also takes in waiting reports and backs the database up, which one project does for all."""
+        self.choose_git()
         self._fetch()
         if self.work:
-            self.work.check()
+            if check:
+                self.work.check()
             self.read_in()
+        self.changed()
 
     def _fetch(self):
+        if not self.remote:
+            self.fetch_error = self.fetch_note = None
+            self.last_checked = time.time()
+            return
         if not self.git.ready():
             self.fetch_error = "The review clone is not set up yet."
             self.last_checked = time.time()
@@ -221,7 +268,8 @@ class ReviewService:
                     "job": job.snapshot(since=10 ** 9) if job else None,
                     "godotFound": self.config.resolve_godot() is not None, **self._home()}
         remote = self.git.remote_branches()
-        slugs = set(remote) | {s for s in self.state.slugs() if s != MAIN_COPY and self._pulled(s, self.state.branch(s))}
+        slugs = set(remote) | {s for s in self.state.slugs()
+                               if self.remote and s != MAIN_COPY and self._pulled(s, self.state.branch(s))}
         rows = [self._entry(s, remote.get(s)) for s in sorted(slugs) if mf.valid_slug(s) or s in remote]
         return {"branches": rows, "lastChecked": self.last_checked, "fetchError": self.fetch_error, "fetchNote": self.fetch_note,
                 "job": job.snapshot(since=10 ** 9) if job else None,
@@ -241,9 +289,9 @@ class ReviewService:
         result["work"] = self.work.summary() if self.work else None
         return result
 
-    def roadmap(self):
+    def roadmap(self, builds=None):
         """Every epic with its features in order, planned ones too, with the same statuses as builds()."""
-        builds = self.builds()
+        builds = builds or self.builds()
         plan = self.features.roadmap(builds["rows"]) if builds["cloneReady"] else {"epics": [], "other": [], "error": None}
         return {"cloneReady": builds["cloneReady"], **plan}
 
@@ -276,7 +324,7 @@ class ReviewService:
         except OSError:
             here = None
         same = here is not None and here == (self.git.show(self.git.main_sha(), rel) or b"").replace(b"\r\n", b"\n")
-        return f"/{rel}" if same else f"/main-files/{slug}/{name}"
+        return f"/{rel}" if same and not self.url_prefix else f"{self.url_prefix}/main-files/{slug}/{name}"
 
     def main_file(self, slug, relpath):
         """A file from a merged feature's folder on main."""
@@ -345,13 +393,14 @@ class ReviewService:
 
         def launch():
             log = os.path.join(self.config.state_dir, "logs", f"{MAIN_COPY}-game.log")
-            self.games.start(MAIN_COPY, cmd, self._worktree(MAIN_COPY), job_env({"GODOT_BIN": godot}), log)
+            self.games.start(MAIN_COPY, cmd, self._worktree(MAIN_COPY), self._env(godot), log)
             return "Started the demo slice"
 
         return self._start(slug, "main-play", [*self._main_steps(sha, godot), launch],
                            lambda job: self._record_job(slug, job, sha), godot, sha, MAIN_COPY).snapshot()
 
     def _merged_action(self, slug):
+        self._need_remote()
         self._merged_feature(slug)
         sha = self.git.main_sha()
         manifest, error, _ = self.features.manifest(slug, sha)
@@ -495,6 +544,7 @@ class ReviewService:
 
     def setup(self):
         """Makes the review clone, the dashboard's own copy of the repo, as a job."""
+        self._need_remote()
         if self.git.ready():
             raise ApiError(409, "the review clone is already set up")
         if not self.config.remote_url():
@@ -508,7 +558,7 @@ class ReviewService:
 
         try:
             job = self.runner.start("setup", "setup", [clone], self.config.review_home, job_env({}),
-                                    os.path.join(self.config.state_dir, "logs"), lambda j: None)
+                                    os.path.join(self.config.state_dir, "logs"), lambda j: self.changed())
         except Busy as b:
             raise ApiError(409, "busy", job=b.job_id)
         return job.snapshot()
@@ -534,10 +584,11 @@ class ReviewService:
             raise ApiError(409, "uncommitted changes", files=files[:50])
 
     def _godot(self):
+        """Godot's path, or "" for a project that doesn't use it."""
         godot = self.config.resolve_godot()
-        if godot is None:
+        if godot is None and self.config.needs_godot():
             raise ApiError(409, "Godot was not found. Set GODOT_BIN, or GODOT_BIN in .runsettings.")
-        return godot
+        return godot or ""
 
     def _values(self, slug, godot, path=None, **extra):
         return {"godot": godot, "worktree": path or self._worktree(slug), **extra}
@@ -548,16 +599,25 @@ class ReviewService:
                 return  # lastJob sets the pulled copy's status, and this runs in another folder
             self.state.update(slug, lastJob={"kind": kind, "state": "running", "sha": sha})
         try:
+            def done(job):
+                on_done(job)
+                self.changed()
+
             return self.runner.start(slug, kind, [mark_running, *steps], path or self._worktree(folder or slug),
-                                     job_env({"GODOT_BIN": godot}), os.path.join(self.config.state_dir, "logs"), on_done)
+                                     self._env(godot), os.path.join(self.config.state_dir, "logs"), done)
         except Busy as b:
             raise ApiError(409, "busy", job=b.job_id)
+
+    @staticmethod
+    def _env(godot):
+        return job_env({"GODOT_BIN": godot} if godot else {})
 
     def _record_job(self, slug, job, sha, **changes):
         self.state.update(slug, lastJob={"id": job.id, "kind": job.kind, "state": job.state, "sha": sha,
                                          "at": job.finished, "log": job.log_path}, **changes)
 
     def pull(self, slug):
+        self._need_remote()
         self._check_slug(slug)
         with self._lock(slug):
             return self._pull(slug)
@@ -614,6 +674,7 @@ class ReviewService:
         return self._start(slug, "pull", steps, done, godot, sha).snapshot()
 
     def run_tests(self, slug, suite, tests=None):
+        self._need_remote()
         self._check_slug(slug)
         st = self._require_pulled(slug)
         _, manifest = self._remote_manifest(slug)
@@ -648,6 +709,7 @@ class ReviewService:
         return self._start(slug, "tests", [cmd], done, godot, sha).snapshot()
 
     def play(self, slug, mode):
+        self._need_remote()
         self._check_slug(slug)
         with self._lock(slug):
             return self._play(slug, mode)
@@ -675,7 +737,7 @@ class ReviewService:
         if not cmd:
             raise ApiError(409, "no play command configured")
         log = os.path.join(self.config.state_dir, "logs", f"{slug}-game.log")
-        self.games.start(slug, cmd, self._worktree(slug), job_env({"GODOT_BIN": godot}), log)
+        self.games.start(slug, cmd, self._worktree(slug), self._env(godot), log)
         return {"started": True, "command": cmd}
 
     # Work that says ready for review and is not published, tried from its own folder on this PC
@@ -722,7 +784,8 @@ class ReviewService:
             return None, f"GitHub has newer work on {branch} than this folder, so update the folder to test or play it."
         try:
             raw = self.local.read(slug, "review.json", place)
-            manifest, problem, note = ready.review_file(slug, None if raw is None else raw.decode("utf-8-sig", "replace"))
+            manifest, problem, note = ready.review_file(slug, None if raw is None else raw.decode("utf-8-sig", "replace"),
+                                                        not self.config.needs_godot())
         except OSError as e:
             return None, f"The folder's review.json can't be used: {e}"
         if problem:
@@ -746,7 +809,7 @@ class ReviewService:
         return {"slug": slug, "sha": feature["sha"], "here": here, "why": why, "published": False,
                 "noPage": None if rel else ready.no_page(slug, page or None),
                 "uncommitted": ready.uncommitted(slug, feature["uncommitted"]) if here else None,
-                "acceptancePage": f"/local-files/{slug}/{rel}" if rel else None,
+                "acceptancePage": f"{self.url_prefix}/local-files/{slug}/{rel}" if rel else None,
                 "hereResults": self.state.branch(slug).get("hereResults") or {},
                 "gameRunning": self.games.running(slug),
                 "lastJob": {"kind": last.kind, "state": last.state} if ran_here else None,
@@ -778,7 +841,7 @@ class ReviewService:
             try:
                 raw = self.local.read(slug, "review.json", place)
                 if raw is not None:
-                    manifest = mf.parse(raw.decode("utf-8-sig", "replace"), slug)
+                    manifest = mf.parse(raw.decode("utf-8-sig", "replace"), slug, not self.config.needs_godot())
             except (OSError, mf.ManifestError):
                 pass  # being saved, or broken: the published one stands
             return {"folder": folder, "uncommitted": len(place["uncommitted"]), "newer": newer,
@@ -886,7 +949,7 @@ class ReviewService:
                 if self.games.running(slug):
                     raise ApiError(409, "the game is already running")
                 log = os.path.join(self.config.state_dir, "logs", f"{slug}-game.log")
-                self.games.start(slug, cmd, folder, job_env({"GODOT_BIN": godot}), log)
+                self.games.start(slug, cmd, folder, self._env(godot), log)
                 return "Started the game"
 
             return self._start(slug, "here-play", [*steps, launch], lambda job: None, godot, sha, path=folder).snapshot()
@@ -898,6 +961,7 @@ class ReviewService:
         return self.state.update(slug, playtested=playtested, approved=bool(approved))
 
     def commit(self, slug, message):
+        self._need_remote()
         self._check_slug(slug)
         with self._lock(slug):
             return self._commit(slug, message)
@@ -916,6 +980,7 @@ class ReviewService:
         return {"committed": True}
 
     def throw_away(self, slug, confirm):
+        self._need_remote()
         self._check_slug(slug)
         with self._lock(slug):
             return self._throw_away(slug, confirm)
@@ -984,6 +1049,7 @@ class ReviewService:
         return {"sent": True}
 
     def discard(self, slug, force=False):
+        self._need_remote()
         self._check_slug(slug)
         with self._lock(slug):
             return self._discard(slug, force)
@@ -1011,6 +1077,7 @@ class ReviewService:
         return {"discarded": True}
 
     def delete_remote(self, slug, confirm):
+        self._need_remote()
         self._check_slug(slug)
         if confirm != slug:
             raise ApiError(400, "type the branch name to confirm")
@@ -1025,6 +1092,7 @@ class ReviewService:
         It fetches first, so a push made since the last poll is seen, and the delete only goes through if the
         remote branch is still at the commit that was checked (and that the page showed, when it sends one).
         """
+        self._need_remote()
         self._check_slug(slug)
         if confirm != slug:
             raise ApiError(400, "type the branch name to confirm")

@@ -131,6 +131,8 @@ class Features:
         self.config = config
         self.git = git
         self.local = local
+        # The dashboard's own roadmap and records go with one project only, the one the server was started for.
+        self.own = True
         self._manifests = {}  # these three are kept by commit, which never changes
         self._progress = {}
         self._remote = {}
@@ -154,7 +156,7 @@ class Features:
             try:
                 if raw is None:
                     raise mf.ManifestError(f"{FEATURES}/{slug}/review.json is missing")
-                parsed = mf.parse(raw.decode("utf-8-sig", "replace"), slug)
+                parsed = mf.parse(raw.decode("utf-8-sig", "replace"), slug, not self.config.needs_godot())
                 host = dict(NO_HOST)
                 if parsed["host"]["results"]:
                     host_raw = self.git.show(sha, parsed["host"]["results"])
@@ -253,7 +255,7 @@ class Features:
         """
         local, errors = self.on_this_pc()
         remote, on_main, merged = self.remote(), self.on_main(), self.merged()
-        records = dashboard_records(self.config.root)
+        records = self.records()
         local = {slug: f for slug, f in local.items() if slug in on_main or not already_recorded(records.get(slug), slug, f)}
         rows = {b["slug"]: new_row(b["slug"], b["slug"], review=b) for b in branches}
         self.files([(slug, p) for slug, f in local.items() for p in f["copies"]]
@@ -394,7 +396,12 @@ class Features:
         return join_roadmaps(*self._roadmap[1:], self.more_roadmaps())
 
     def more_roadmaps(self):
+        if not self.own:
+            return list(self.config.more_roadmaps)
         return with_own_roadmap(self.config.root, self.config.more_roadmaps, self.pages)
+
+    def records(self):
+        return dashboard_records(self.config.root) if self.own else {}
 
     def planned_title(self, slug):
         return next((f["title"] for e in self.plan()[0] for f in e["features"] if f["slug"] == slug), None)
@@ -410,7 +417,7 @@ class Features:
         epics, error = self.plan()
         by_id, on_main, blocks = {r["id"]: r for r in rows}, self.on_main(), self.blocks()
         listed, result = set(), []
-        records = dashboard_records(self.config.root)
+        records = self.records()
         for epic in epics:
             features, next_up = [], None
             for f in epic["features"]:
