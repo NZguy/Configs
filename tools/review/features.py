@@ -391,7 +391,7 @@ class Features:
         sha = self.git.main_sha()
         if self._roadmap[0] != sha or sha is None:
             raw = self.git.show(sha, ROADMAP) if sha else None
-            epics, error = ([], f"{ROADMAP} is not on main yet.") if raw is None else st.parse_roadmap(raw.decode("utf-8-sig", "replace"))
+            epics, error = ([], self.no_roadmap()) if raw is None else st.parse_roadmap(raw.decode("utf-8-sig", "replace"))
             self._roadmap = (sha, epics, error)
         return join_roadmaps(*self._roadmap[1:], self.more_roadmaps())
 
@@ -411,6 +411,9 @@ class Features:
         """The status of a feature with no row: what main's file says, or planned."""
         shown = st.shown(None, None, main, planned, 0)
         return {**shown, "blocked": blocks[slug]} if slug in blocks and shown["stage"] not in ("planned", "done") else shown
+
+    def no_roadmap(self):
+        return f"{ROADMAP} is not on {self.config.main_branch} yet."
 
     def roadmap(self, rows):
         """{epics, other, error}: every epic's features in order, and work that is on no epic."""

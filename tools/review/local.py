@@ -88,7 +88,16 @@ class LocalGit:
 
     def run(self, folder, args, check=True, binary=False):
         inside = self.root and (norm(folder) + os.sep).startswith(norm(self.root) + os.sep)
-        return read_git(folder, args, check, binary, top=repo_top(folder) if inside else None)
+        top = repo_top(folder) if inside else self._same_subfolder(folder)
+        return read_git(folder, args, check, binary, top=top)
+
+    def _same_subfolder(self, folder):
+        """The worktree's folder, when folder is the place in it that the project's folder is in its repo. Else None."""
+        home = self.root and repo_top(self.root)
+        top = home and repo_top(folder)
+        if not top or norm(home) == norm(self.root) or norm(os.path.relpath(folder, top)) != norm(os.path.relpath(self.root, home)):
+            return None
+        return top
 
     def lines(self, folder, args):
         """Split only at line feeds: a commit subject may hold other characters that splitlines() would split at."""
@@ -112,6 +121,7 @@ class LocalFeatures:
         self._scanned = None  # (time, key, features, errors)
         self._history = {}  # commit -> tuple of every commit it contains, which never changes
         self._folders = {}  # commit -> feature folders committed in it
+        self._touched = {}  # (subfolder, commits) -> whether they changed anything under it
         self._changes = {}  # commits -> the files they changed
         self._shown = {}  # (commit, slug) -> the status file there, for a branch that isn't open
         self._progress = {}  # file -> [last good text, whether it already stood in for an unreadable one]
@@ -128,6 +138,10 @@ class LocalFeatures:
             return trees
         found = [{**t, "path": os.path.normpath(os.path.join(t["path"], self.prefix)), "prefix": self.prefix} for t in trees]
         return [t for t in found if os.path.isdir(t["path"])]
+
+    def forget(self):
+        """Drops the last scan, so the next one looks again: something was just written."""
+        self._scanned = None
 
     def scan(self, main_commits, main_features, main_sha, taken=frozenset):
         """({slug: feature}, [errors]). Reused for a few seconds, so open tabs don't multiply the git calls.
@@ -331,8 +345,11 @@ class LocalFeatures:
                 ahead = [c for c in self._commits(folder, sha) if c not in main_commits]
                 branches[slug] = {"sha": sha, "time": int(at), "subject": subject, "ahead": ahead}
 
-        opened = set()
+        # In a project that is a subfolder, another folder's branch is not its work.
         inside = self.prefix if trees and trees[0].get("prefix") else ""
+        for info in branches.values():
+            info["touches"] = not inside or self._touches(folder, info["ahead"], inside)
+        opened = set()
         for tree in trees:
             try:
                 found = list(self._places_in(tree, branches, main_features))
@@ -342,7 +359,7 @@ class LocalFeatures:
             opened.update(slug for slug, place in found if place["branch"])
             yield from found
         for slug, info in branches.items():
-            if info["ahead"] and slug not in opened:
+            if info["ahead"] and info["touches"] and slug not in opened:
                 yield slug, {"folder": trees[0]["path"] if trees else folder, "open": False, "branch": f"{prefix}{slug}",
                              "prefix": inside,
                              "sha": info["sha"], "time": info["time"], "subject": info["subject"],
@@ -354,6 +371,8 @@ class LocalFeatures:
         if tree["branch"] and tree["branch"].startswith(prefix):
             own = tree["branch"][len(prefix):]
         changed = self._changed(path, inside)
+        if inside and own in branches and not (branches[own]["touches"] or changed):
+            branches = {k: v for k, v in branches.items() if k != own}
         for slug in self._feature_folders(path) | ({own} if own in branches else set()):
             under = [f for f in changed if f.startswith(f"{FEATURES}/{slug}/")]
             new = main_features is not None and slug not in main_features and self._has_files(path, slug)
@@ -369,6 +388,14 @@ class LocalFeatures:
                          "sha": info["sha"] if info else None, "time": info["time"] if info else 0,
                          "subject": info["subject"] if info else None, "ahead": info["ahead"] if info else [],
                          "uncommitted": changed if info else under}
+
+    def _touches(self, folder, commits, inside):
+        """Whether any of these commits changed a file under this folder of the repo."""
+        seen = (inside, tuple(commits[:200]))
+        if seen not in self._touched:
+            names = self.git.run(folder, ["log", "--no-walk", "--no-renames", "--format=", "--name-only", "-z", *seen[1]]) if commits else ""
+            self._touched[seen] = any(name.lstrip("\n").startswith(inside) for name in names.split("\0"))
+        return self._touched[seen]
 
     def newer(self, folder, head, sha):
         """How many commits head has past sha, or None when head is not sha and doesn't contain it."""

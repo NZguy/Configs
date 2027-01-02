@@ -165,6 +165,8 @@ class Sessions:
         """The listed project a working folder belongs to, or None. Asked of git once for each folder."""
         if not folder or not projects:
             return None
+        if folder.replace("/", "\\").startswith("\\\\"):  # a share that is away holds everything up, so it is not touched
+            return None
         if projects != self._listed:
             self._places, self._listed = {}, projects
         if folder not in self._places:

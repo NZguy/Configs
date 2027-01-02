@@ -186,7 +186,7 @@ def handle_post(handler, projects, port):
         work_api.post(handler, service.work, url.path, body, send_json)
         report = work_api.REPORTS.fullmatch(url.path[len(work_api.API):])
         if report:
-            projects.used(unquote(report.group(1)), changed=True)
+            projects.used(unquote(report.group(1)), reported=True)
         return
 
     route, key = url.path[len(API):], _asked(url)
@@ -222,7 +222,8 @@ def handle_post(handler, projects, port):
     except GitError as e:
         send_json(handler, 502, {"error": f"git: {e}"})
     finally:
-        projects.used(key, changed=True)  # whatever was pressed, the next answer reads the project again
+        if route != "projects":  # adding and removing are not about the first project
+            projects.used(key, pressed=True)  # whatever was pressed, the next answer reads the project again
 
 
 def _projects(projects, body):

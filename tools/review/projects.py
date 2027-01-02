@@ -43,10 +43,19 @@ class Project:
         self.read = None  # the same on the monotonic clock
         self.used = NEVER
         self.due = False  # next in line for a turn
-        self.stale = False  # something was done to it, so the next answer reads it first
+        self.asked = None  # when a report or a button last asked for it, until it is read
+        self.changes = self.seen = 0  # buttons pressed on it, and how many the last read came after
         self.stamp = None  # the settings file's time when the service was made
         self.cloning = False  # its review copy was asked for
         self.lock = threading.RLock()
+
+    @property
+    def stale(self):
+        """Something was done to it with a button, so the next answer reads it first."""
+        return self.changes != self.seen
+
+    def press(self):
+        self.changes += 1
 
 
 def common_dir(folder):
@@ -118,7 +127,7 @@ class Projects:
         taken = (self._try(Store.keys) or set()) | {r["key"] for r in rows}
         key = mine["key"] if mine else config.project_key or free_key(slug_of(root), taken)
         name = config.project_name if config.named else os.path.basename(root)
-        self.first = Project(key, name, root, bool(mine and mine["hidden"]), first=True)
+        self.first = Project(key, name, root, first=True)  # never hidden: it takes in reports and backs up for all
         self.token = None
         self.first.service = self._service(self.first, config)
         self.token = self.first.service.token
@@ -188,7 +197,7 @@ class Projects:
             service.open_work(self.home, self.store, p.key, p.name)
         if not p.first:
             service.sessions = self.first.service.sessions
-        service.changed = lambda: setattr(p, "stale", True)
+        service.changed = p.press
         p.warning = None
         if config.project_key and config.project_key != p.key:
             p.warning = (f'Its settings now say projectKey "{config.project_key}", but it is listed as "{p.key}". '
@@ -269,12 +278,23 @@ class Projects:
             self._homes[(path, key)] = main if same else os.path.realpath(path)
         return self._homes[(path, key)]
 
-    def used(self, key=None, changed=False):
-        """A report, a button or a look at one of its features: it is read often for a while."""
+    def used(self, key=None, pressed=False, reported=False):
+        """A report, a button or a look at one of its features: it is read often for a while.
+
+        After a button, the next answer reads it first. After a report or a button it is also next in the reading turn,
+        which wakes at once.
+        """
         for p in self.all:
             if p.key == (key or self.first.key):
                 p.used = time.monotonic()
-                p.stale = p.stale or changed
+                if not (pressed or reported):
+                    continue
+                if pressed:
+                    p.press()
+                if p.service:
+                    p.service.local.forget()  # what was just written must be seen
+                p.due, p.asked = True, p.used
+                self._wake.set()
 
     # Reading
 
@@ -284,7 +304,7 @@ class Projects:
     def compute(self, p):
         """Reads one project. Whatever is wrong with it stays with it."""
         with p.lock:
-            p.due = p.stale = False
+            p.due, p.asked, changes = False, None, p.changes
             try:
                 service = self._open(p)
                 service.choose_git()
@@ -295,13 +315,18 @@ class Projects:
                 p.cache, p.problem = (builds, service.roadmap(builds)), None
             except Exception as e:  # the others must still load
                 p.cache, p.problem = None, str(e) or type(e).__name__
-            p.read_at, p.read = time.time(), time.monotonic()
+            p.read_at, p.read, p.seen = time.time(), time.monotonic(), changes
 
     def _bring_up_to_date(self):
         for p in self.shown():
-            # Only the first project is waited for at the start. Another shows "reading" until its first turn.
-            if self.fresh or p.stale or (p.first and p.read is None):
+            # Only the first project is waited for at the start. Another shows "reading" until its first turn. Apart
+            # from that, an answer waits only for a project whose button was just pressed.
+            if self.fresh or (p.first and p.read is None):
                 self.compute(p)
+            elif p.stale:
+                with p.lock:
+                    if p.stale:  # the turn may have read it meanwhile
+                        self.compute(p)
 
     def _live(self, p, branch):
         """A branch as it was read, with whether its game is running now."""
@@ -376,7 +401,8 @@ class Projects:
             out["epics"] += [{**e, "key": p.key} for e in plan["epics"]]
             out["other"] += [{**o, "key": p.key} for o in plan["other"]]
             # A roadmap is optional, so a project added without one has nothing wrong with it.
-            if plan["error"] and (p.first or not plan["error"].endswith("is not on main yet.")):
+            missing = p.service and plan["error"] == p.service.features.no_roadmap()
+            if plan["error"] and (p.first or not missing):
                 state["errors"].append(plan["error"])
         return out
 
@@ -400,8 +426,9 @@ class Projects:
         top = repo_top(folder)
         if not top or (read_git(folder, ["rev-parse", "--is-inside-work-tree"], check=False, top=top) or "").strip() != "true":
             raise ApiError(409, "This folder has no Git repo. Run git init first.")
-        for p in self.all:
-            if p.service and within(folder, p.service.config.review_home):
+        homes = {p: self._review_home(p) for p in self.all}
+        for p, used in homes.items():
+            if used and within(folder, used):
                 raise ApiError(409, f"That folder is inside the review copy of {p.name}.")
         same = next((p for p in self.all if norm(os.path.realpath(p.folder)) == norm(folder)), None)
         if same and not same.hidden:
@@ -423,13 +450,23 @@ class Projects:
         for p in self.all:
             if p is same or p.key == key:
                 continue
-            if p.service and norm(home) == norm(p.service.config.review_home):
+            if homes[p] and norm(home) == norm(homes[p]):
                 raise ApiError(409, f"Its reviewHome, {home}, is the one {p.name} uses. Name another in tools/review.config.json.")
             if within(home, p.folder):
                 raise ApiError(409, f"Its reviewHome, {home}, is inside {p.name}. Name another in tools/review.config.json.")
         name = config.project_name if config.named else os.path.basename(folder)
         return {"folder": folder, "key": key, "name": name, "remote": bool(config.remote_url()) and not folder_prefix(folder),
                 "commands": commands}
+
+    @staticmethod
+    def _review_home(p):
+        """Where a project keeps its review copy and state, from its settings when it has not been read yet."""
+        if p.service:
+            return p.service.config.review_home
+        try:
+            return load_config(p.folder).review_home if os.path.isdir(p.folder) else None
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            return None
 
     @staticmethod
     def _command_text(config, name):
@@ -449,11 +486,8 @@ class Projects:
                 self.store.set_folder(key, folder)
             except (sqlite3.Error, OSError) as e:
                 raise ApiError(503, f"The database can't be written: {e}")
-            if old and old.first:
-                old.hidden, old.read = False, None
-            else:
-                p = Project(key, name, folder)
-                self.all = [p if q is old else q for q in self.all] if old else [*self.all, p]
+            p = Project(key, name, folder)
+            self.all = [p if q is old else q for q in self.all] if old else [*self.all, p]
             self._write_list()
             try:
                 self.store.collect()  # reports that waited for this project
@@ -469,6 +503,8 @@ class Projects:
             p = next((p for p in self.all if p.key == key), None)
             if p is None:
                 raise ApiError(404, "no such project")
+            if p.first and hidden:
+                raise ApiError(409, f"{p.name} is the project this dashboard was started for, so it can't be removed.")
             if not self.store:
                 raise ApiError(503, self.store_error or "This dashboard has no database.")
             try:
@@ -500,8 +536,9 @@ class Projects:
                 return p
             every = self.busy_every if self.in_use(p) else self.quiet_every
             late = (now - p.read) / every
+            asked = p.asked  # a report or a button: the newest goes first
             if p.due or p.stale or late >= 1:
-                rank = (0 if p.due or p.stale else 1, -late)
+                rank = (0, -asked) if asked is not None else (1 if p.due or p.stale else 2, -late)
                 if best is None or rank < best:
                     best, found = rank, p
         return found
@@ -525,11 +562,13 @@ class Projects:
                 if woken and p.first:
                     continue
                 try:
-                    self._open(p).refresh(check=p.first)
+                    with p.lock:  # or a request could make a second service after a settings change
+                        service = self._open(p)
+                    service.refresh(check=p.first)
                 except Exception as e:  # the next project must still be checked
                     if p.service:
                         p.service.fetch_error = p.service.fetch_error or str(e)
-                p.due, p.stale = True, False
+                p.due = True
             woken = self._poll_wake.wait(self.first.service.config.poll_seconds)
             self._poll_wake.clear()
 

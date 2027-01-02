@@ -170,7 +170,7 @@ def main():
                 "--picture", PICTURE, "--caption", "A sample picture", session="demo-lights")
         # jam-test reports without being listed, so it shows with an Add button and its note waits.
         command("report.py", os.path.join(top, "jam-test-level"), "first-level", "--session", "Jam session", "--note", "The map is half drawn.")
-        httpd.projects.used(changed=True)
+        httpd.projects.used(pressed=True)
         print(f"""READY http://127.0.0.1:{port}/docs/#builds
 
 To add on the Projects page: {farm}

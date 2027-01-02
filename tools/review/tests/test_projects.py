@@ -27,6 +27,7 @@ from review.config import Config
 from review.gitops import FolderGit, GitError
 from review.projects import Projects
 from work import client
+from work.sessions import Sessions
 from work import store as work_store
 from work.store import Store
 
@@ -781,6 +782,87 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
             updates = dash.call("GET", f"/api/v1/projects/{key}/features/door")[1]["updates"]
             self.assertIn(f"old {key}", [u["message"] for u in updates])
 
+    def test_subfolder_projects_keep_their_own_branches(self):
+        """Two projects in one repo: a feature branch shows only in the one whose folder it changed."""
+        dash = Dash(self)
+        top = repo(os.path.join(dash.top, "mono"), files={
+            "games/one/tools/review.config.json": demo.settings("One", "one"),
+            "games/two/tools/review.config.json": demo.settings("Two", "two")})
+        tree = os.path.join(dash.top, "mono-one")
+        git(top, "worktree", "add", "-q", "-b", "feature/onlyone", tree)
+        demo.write(tree, "games/one/docs/features/onlyone/progress.json", progress("onlyone"))
+        demo.commit(tree, "one only")
+        git(top, "branch", "feature/closed", "feature/onlyone")  # the same work, open nowhere
+        for name in ("one", "two"):
+            dash.add(os.path.join(top, "games", name))
+        found = sorted((r["key"], r["slug"]) for r in dash.builds()["rows"] if r["key"] != "first")
+        self.assertEqual(found, [("one", "closed"), ("one", "onlyone")])
+        # Work not committed yet counts too.
+        demo.write(tree, "games/two/notes.txt", "started")
+        demo.write(tree, "games/two/docs/features/onlyone/brief.md", "# Both")
+        for p in dash.projects.all:
+            if p.service:
+                p.service.local.forget()
+        self.assertIn(("two", "onlyone"), [(r["key"], r["slug"]) for r in dash.builds()["rows"]])
+
+    def test_the_first_project_cannot_be_removed(self):
+        dash = Dash(self)
+        status, answer = dash.call("POST", "/api/review/projects", {"key": "first", "hidden": True})
+        self.assertEqual(status, 409, answer)
+        self.assertEqual([(p["key"], p["hidden"]) for p in dash.builds()["projects"]], [("first", False)])
+
+    def test_a_review_home_clash_is_found_before_the_others_are_read(self):
+        """Just after a restart the other projects have no service yet."""
+        dash = Dash(self)
+        shared = os.path.join(dash.top, "shared-home")
+
+        def game(name):
+            folder = dash.game(name, ready=False)
+            data = json.loads(demo.settings(name, name))
+            write(folder, "tools/review.config.json", json.dumps({**data, "reviewHome": shared}))
+            return folder
+
+        one, two = game("one"), game("two")
+        dash.add(one)
+        again = Projects(dash.first, None, dash.home, "")
+        self.addCleanup(again.first.service.stop)
+        self.assertIsNone(next(p for p in again.all if p.key == "one").service)
+        with self.assertRaisesRegex(Exception, "reviewHome"):
+            again.look(two)
+
+    def test_checks_and_a_request_share_one_service(self):
+        """A settings change makes the service again, once, however the two meet."""
+        dash = Dash(self)
+        other = dash.game("second", ready=False)
+        key = dash.add(other)
+        projects = dash.projects
+        projects.builds()
+        write(other, "tools/review.config.json", demo.settings("Second", "second", play=False))
+        made, real = [], projects._service
+
+        def slow(p, config=None):
+            time.sleep(0.5)
+            made.append(p.key)
+            return real(p, config)
+
+        projects._service = slow
+        projects._poll_wake.wait = lambda *a: projects._stop.set() or False  # one round
+        asked = threading.Thread(target=projects.service, args=(key,))
+        asked.start()
+        projects._checks()
+        asked.join()
+        projects._stop.clear()
+        self.assertEqual(made, [key])
+
+    def test_a_missing_roadmap_names_the_main_branch(self):
+        dash = Dash(self, main="master")
+        errors = dash.state("first")["errors"]
+        dash.call("GET", "/api/review/roadmap")
+        plan = dash.call("GET", "/api/review/roadmap")[1]
+        self.assertEqual(plan["error"], "docs/roadmap.json is not on master yet.", errors)
+        dash.add(dash.game("second", ready=False))
+        self.assertEqual([p["errors"] for p in dash.call("GET", "/api/review/roadmap")[1]["projects"] if p["key"] == "second"], [[]])
+
     def test_refresh_with_12_projects(self):
         """AC-20: the answer comes at once; a report shows within 15 s, and an unreported change in a quiet project."""
         dash = Dash(self, poll=True)
@@ -813,8 +895,63 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         report = {"key": str(uuid.uuid4()), "feature": "told", "kind": "note", "message": "Here",
                   "created_at": "2026-12-27T21:00:00Z", "title": "Told"}
         self.assertEqual(dash.call("POST", f"/api/v1/projects/{keys[7]}/reports", report)[0], 201)
+        told = time.time()
         self.assertTrue(wait(lambda: has(keys[7], "told"), 15))
+        self.assertLess(time.time() - told, 5, "a report wakes the reading turn and goes first")
 
+        # Reading three projects takes 2 s each. The answer still comes at once, just after they reported.
+        slow = [p for p in dash.projects.all if p.key in keys[:3]]
+        real = {p: p.service.builds for p in slow}
+        for p in slow:
+            p.service.builds = lambda read=real[p]: time.sleep(2) or read()
+        for key in keys[:3]:
+            self.assertEqual(dash.call("POST", f"/api/v1/projects/{key}/reports", {**report, "key": str(uuid.uuid4())})[0], 201)
+        start = time.time()
+        dash.builds()
+        self.assertLess(time.time() - start, 1)
+        for p in slow:
+            p.service.builds = real[p]
+
+    def test_buttons_follow_a_job_and_a_game_ending(self):
+        dash = Dash(self, poll=True)
+        key = dash.add(dash.game("second"))
+        detail = lambda: dash.call("GET", f"/api/review/local/door?project={key}")[1]["ready"]
+        self.assertEqual(dash.action(key, "play-here", {"mode": "start"})[0], 202)
+        self.assertEqual(dash.finish(key)["state"], "passed")
+        self.assertIsNone(dash.state(key)["job"], "the job's end shows")
+        self.assertTrue(detail()["gameRunning"])
+        deadline = time.time() + 30
+        while detail()["gameRunning"] and time.time() < deadline:
+            time.sleep(0.5)
+        self.assertFalse(detail()["gameRunning"], "the game's end shows, so Play is offered again")
+        self.assertEqual(dash.action(key, "run-here", {"suite": "quick"})[0], 202)
+        self.assertEqual(dash.finish(key)["state"], "passed")
+        self.assertIsNone(dash.state(key)["job"])
+        self.assertTrue(detail()["hereResults"]["quick"]["passed"])
+
+    def test_looks_good_is_taken_back_on_the_pulled_copy(self):
+        """Given for the folder, then pulled. The mark answer holds only what it always did."""
+        fx = LocalFixture(self)
+        fx.feature("demo", stage="ready-for-review")
+        fx.publish("demo")
+        mark = "/api/review/branches/demo/mark"
+        self.assertEqual(fx.post(mark, {"playtested": True, "approved": True})[0], 200)
+        self.assertEqual(fx.post("/api/review/branches/demo/pull")[0], 202)
+        self.assertEqual(fx.wait_job()["state"], "passed")
+        detail = fx.get("/api/review/branches/demo")[1]
+        self.assertTrue(detail["pulled"] and detail["approved"], "the box is ticked, so it can be unticked")
+        status, answer = fx.post(mark, {"playtested": False, "approved": False})
+        self.assertEqual(status, 200)
+        self.assertLessEqual(set(answer), {"playtested", "approved", "pulledSha", "builtSha", "lastJob", "tests", "results",
+                                           "hereResults", "notesError"})
+        self.assertFalse(fx.row("demo")["looksGood"])
+        self.assertFalse(fx.get("/api/review/branches/demo")[1]["approved"])
+
+    def test_a_session_on_a_network_share_is_not_touched(self):
+        looked = []
+        with mock.patch.object(client, "listed", side_effect=lambda *a: looked.append(a)):
+            found = Sessions(None, None, None)._project_of(r"\\deadhost\share\game", [{"key": "a"}])
+        self.assertEqual((found, looked), (None, []))
 
 if __name__ == "__main__":
     unittest.main()

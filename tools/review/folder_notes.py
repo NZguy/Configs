@@ -29,7 +29,7 @@ class FolderNotes:
         """
         branch = self.config.local_prefix + slug
         if press:
-            self.local._scanned = None
+            self.local.forget()
         feature, published = seen or (self.features.on_this_pc()[0].get(slug), self._published(slug))
         folder = None
         if feature and feature["project"]:
