@@ -8,3 +8,10 @@ CREATE TABLE IF NOT EXISTS project_folders (
   hidden INTEGER NOT NULL DEFAULT 0,
   added_at TEXT NOT NULL
 );
+
+-- Folders that sent a report with a key no project here has, so they can be offered for adding.
+CREATE TABLE IF NOT EXISTS unlisted_folders (
+  path TEXT PRIMARY KEY,               -- as the report wrote it
+  project_key TEXT NOT NULL,           -- the key it reported with
+  reported_at TEXT NOT NULL            -- the newest report's time
+);

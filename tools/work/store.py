@@ -179,6 +179,28 @@ class Store:
     def report(self, project, data):
         """Stores one report. Returns {"update": its number, "stored": "new", "filled" or "already"}, or raises Refused."""
         self._check(data)
+        try:
+            return self._store(project, data)
+        except NoProject:
+            self._remember(project, data)
+            raise
+
+    def _remember(self, project, data):
+        """The folder of a report no project here takes, so the page can offer to add it."""
+        if not (isinstance(project, str) and valid_slug(project) and data.get("folder")):
+            return
+        with self._saving():
+            self.db.execute("INSERT INTO unlisted_folders (path, project_key, reported_at) VALUES (?, ?, ?) "
+                            "ON CONFLICT (path) DO UPDATE SET project_key = excluded.project_key, "
+                            "reported_at = max(reported_at, excluded.reported_at)", (data["folder"], project, data["created_at"]))
+
+    def unlisted(self, since):
+        """(folder, key, newest report) for each unlisted folder heard from since, newest first."""
+        with self._lock:
+            return [tuple(r) for r in self._all("SELECT path, project_key, reported_at FROM unlisted_folders "
+                                                "WHERE reported_at >= ? ORDER BY reported_at DESC, path", since)]
+
+    def _store(self, project, data):
         stage = data["kind"] == "stage"
         with self._saving():
             pid = self._project(project)

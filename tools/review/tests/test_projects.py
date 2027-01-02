@@ -165,6 +165,20 @@ class DatabaseTests(unittest.TestCase):
         db.close()
 
 
+    def test_a_report_for_an_unknown_project_is_refused_and_its_folder_remembered(self):
+        store = Store(temp(self))
+        self.addCleanup(store.close)
+        report = {"key": str(uuid.uuid4()), "feature": "door", "kind": "note", "message": "Hello",
+                  "created_at": "2026-12-27T21:00:00Z", "folder": "C:\\games\\jam"}
+        with self.assertRaises(work_store.NoProject):
+            store.report("jam", report)
+        with self.assertRaises(work_store.NoProject):
+            store.report("jam", {**report, "key": str(uuid.uuid4()), "created_at": "2026-12-26T00:00:00Z"})
+        self.assertEqual(store.unlisted("2026-12-01T00:00:00Z"), [("C:\\games\\jam", "jam", "2026-12-27T21:00:00Z")])
+        self.assertEqual(store.unlisted("2026-12-28T00:00:00Z"), [])
+        self.assertEqual(store.keys(), set(), "nothing else is stored")
+
+
 class RegistryTests(unittest.TestCase):
     def registry(self, names=("one", "two"), **settings):
         top = temp(self)
