@@ -79,10 +79,11 @@
     // "at least less than a minute" says nothing, so a start that isn't known shows no time until a minute has passed.
     if (s.since != null && !(s.atLeast && Date.now() / 1000 - s.since < 60)) state += `, ${s.atLeast ? 'at least ' : ''}${duration(s.since)}`;
     const f = s.feature;
+    const project = window.RemoteBuilds.data().projects.find(p => p.key === s.project);
     return el('div', { class: 'ss-row' + (s.group === 'needs-you' ? ' ss-need' : '') },
-      el('div', { class: 'rb-meta' }, el('strong', { text: s.name }), chip(state, TONES[s.group]),
+      el('div', { class: 'rb-meta' }, el('strong', { text: s.name }), project ? chip(project.name, 'rb-project') : null, chip(state, TONES[s.group]),
         s.running ? null : chip('Not running', ''), s.note ? chip(s.note, 'warn') : null),
-      el('div', {}, f ? el('a', { id: 'ss-feature-' + s.id, href: '#builds', text: f.title, onclick: e => { e.preventDefault(); openSlug(f.slug); } })
+      el('div', {}, f ? el('a', { id: 'ss-feature-' + s.id, href: '#builds', text: f.title, onclick: e => { e.preventDefault(); openSlug(f.slug, s.project); } })
         : el('span', { class: 'muted', text: 'No feature' })),
       f && f.next ? el('div', { text: 'Next: ' + f.next }) : null,
       s.waitingFor ? el('div', { text: 'Waits for: ' + s.waitingFor }) : null,
@@ -130,9 +131,9 @@
       const now = view();
       return { needs: (now.sessions || []).filter(s => s.group === 'needs-you'), unreadable: !!now.error };
     },
-    // For the rows in builds.js: the most urgent state of the sessions on a feature, or null.
-    markFor(slug) {
-      const found = (view().sessions || []).filter(s => s.feature && s.feature.slug === slug);
+    // For the rows in builds.js: the most urgent state of the sessions on a project's feature, or null.
+    markFor(slug, project) {
+      const found = (view().sessions || []).filter(s => s.project === project && s.feature && s.feature.slug === slug);
       return MARKED.find(group => found.some(s => s.group === group)) || null;
     },
   };

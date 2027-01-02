@@ -237,7 +237,7 @@
       if (r.data.job) watchIfIdle(firstKey());
       updateAlerts();
       if (window.Projects) window.Projects.changed();
-      if (wanted) { const slug = wanted; wanted = null; if (selectSlug(slug)) return; }
+      if (wanted) { const [slug, key] = wanted; wanted = null; if (selectSlug(slug, key)) return; }
       if (selected && !rows.some(x => x.id === selected)) { selected = null; detail = null; local = null; remote = null; merged = null; }
       await loadSelected(force);
     } catch (e) {
@@ -254,12 +254,11 @@
 
   function slugOf(row) { return (row.review || row.local || row.remote || row.main || row).slug; }
 
-  // A session is matched to the first project's features only, so far.
-  function markOf(row) { return window.Sessions && keyOf(row) === firstKey() && window.Sessions.markFor(slugOf(row)); }
+  function markOf(row) { return window.Sessions && window.Sessions.markFor(slugOf(row), keyOf(row)); }
 
   let wanted = null;  // a feature to select once the rows are here
-  function selectSlug(slug) {
-    const row = rows.find(x => x.id === slug) || rows.find(x => slugOf(x) === slug && keyOf(x) === firstKey()) || rows.find(x => slugOf(x) === slug);
+  function selectSlug(slug, key) {
+    const row = rows.find(x => x.id === slug) || rows.find(x => slugOf(x) === slug && keyOf(x) === (key || firstKey())) || rows.find(x => slugOf(x) === slug);
     if (row) select(row.id);
     return !!row;
   }
@@ -586,7 +585,7 @@
     const waiting = sessions.map(x =>
       el('button', { type: 'button', id: 'rb-session-' + x.id, class: 'rb-item', onclick: () => { location.hash = '#sessions'; } },
         el('span', { class: 'rb-title', text: `Session “${x.name}”` }),
-        el('span', { class: 'rb-meta' }, chip('Needs you', 'warn'), x.since ? el('span', { class: 'muted rb-when' }, agoText(x.since)) : null),
+        el('span', { class: 'rb-meta' }, projectChip(several() && projectOf(x.project) ? projectOf(x.project).name : null), chip('Needs you', 'warn'), x.since ? el('span', { class: 'muted rb-when' }, agoText(x.since)) : null),
         x.waitingFor ? el('span', { class: 'rb-line', text: 'Waits for: ' + x.waitingFor }) : null));
     if (!rows.length) list.append(el('p', { class: 'rb-empty', text: 'No builds yet. A feature appears here when its design starts on this PC, or when an agent anywhere pushes feature/<feature>.' }));
     group('Needs you', 'Ready for review, waiting for your approval, or blocked on a question.', [...needing.map(any), ...waiting]);
@@ -615,8 +614,8 @@
   // What the "Needs you" group holds: features, and waiting sessions whose feature has no card there.
   function needsList() {
     const needing = rows.filter(needsYou);
-    const covered = new Set(needing.filter(r => keyOf(r) === firstKey()).map(slugOf));
-    return { rows: needing, sessions: waitingSessions().filter(x => !(x.feature && covered.has(x.feature.slug))) };
+    const covered = new Set(needing.map(r => `${keyOf(r)}/${slugOf(r)}`));
+    return { rows: needing, sessions: waitingSessions().filter(x => !(x.feature && covered.has(`${x.project}/${x.feature.slug}`))) };
   }
 
   // When a finished feature was finished: the day it merged, else the time of its last status. Null leaves it out.
@@ -1277,9 +1276,9 @@
     reload: () => loadBuilds(true),
     data: () => ({ projects, rows, unlisted }),
     open(id) { location.hash = '#builds'; select(id); },
-    openSlug(slug) {
+    openSlug(slug, key) {
       location.hash = '#builds';
-      if (!selectSlug(slug) && !rows.length) wanted = slug;
+      if (!selectSlug(slug, key) && !rows.length) wanted = [slug, key];
     },
     // For sessions.js, after each answer: the badges, title, notifications and the rows' session marks.
     updateAlerts() {

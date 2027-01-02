@@ -451,13 +451,15 @@ class Store:
                               for e in self._all("SELECT * FROM epics WHERE project_id = ? ORDER BY position", pid)],
                     "other": [_feature(r) for r in rows if r["epic_id"] is None]}
 
-    def session_features(self, project):
-        """(session ID, slug, title, next step) for each update a Claude session sent, newest first."""
+    def session_features(self, projects):
+        """(session ID, project key, slug, title, next step) for each update a Claude session sent to one of these
+        projects, newest first."""
         with self._lock:
             return [tuple(r) for r in self._all(
-                "SELECT s.claude_session_id, f.slug, f.title, f.next_step FROM updates u JOIN sessions s ON u.session_id = s.id "
-                "JOIN features f ON u.feature_id = f.id WHERE u.project_id = ? AND s.claude_session_id IS NOT NULL "
-                "ORDER BY u.created_at DESC, u.id DESC", self._project(project))]
+                "SELECT s.claude_session_id, p.key, f.slug, f.title, f.next_step FROM updates u "
+                "JOIN sessions s ON u.session_id = s.id JOIN features f ON u.feature_id = f.id "
+                "JOIN projects p ON p.id = u.project_id WHERE s.claude_session_id IS NOT NULL "
+                "AND p.key IN (SELECT value FROM json_each(?)) ORDER BY u.created_at DESC, u.id DESC", json.dumps(list(projects)))]
 
     def folders(self, project, host):
         """The folders of this project that were reported from this computer, newest first. Written as gitops.norm does."""

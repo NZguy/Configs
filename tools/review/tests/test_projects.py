@@ -633,6 +633,41 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         self.assertEqual(sorted(u["message"] for u in updates if u["message"]), ["while it is off", "while the dashboard is on"])
         self.assertEqual(dash.builds()["unlisted"], [])
 
+    def test_session_project(self):
+        """AC-18: by the working folder or the feature, across projects, and an old sessions.json loads unchanged."""
+        dash = Dash(self)
+        os.makedirs(dash.home, exist_ok=True)
+        old = {"gone": {"name": "Old", "state": "idle", "since": 1, "atLeast": False, "unseen": True, "goneAt": 1}}
+        sessions = dash.projects.first.service.sessions
+        with open(sessions.path, "w") as f:
+            json.dump(old, f)
+        self.assertEqual(sessions._load()[0], old)
+        second = dash.game("second")
+        key = dash.add(second)
+        elsewhere = temp(self)
+
+        def entry(sid, cwd):
+            return {"id": sid, "name": sid, "state": "working", "waitingFor": None, "note": None, "cwd": cwd}
+
+        report = {"key": str(uuid.uuid4()), "feature": "door", "kind": "note", "message": "Hi", "title": "Door",
+                  "created_at": "2026-12-27T21:00:00Z", "session": {"id": "reported", "name": "Reporter"}}
+        self.assertEqual(dash.call("POST", f"/api/v1/projects/{key}/reports", report)[0], 201)
+        with mock.patch.object(sessions.source, "read", return_value=[
+                entry("folder", os.path.join(second, "tools")), entry("worktree", second + "-door"), entry("first", dash.first),
+                entry("reported", elsewhere), entry("none", elsewhere), entry("no-folder", None)]):
+            sessions.read_once()
+
+        def projects():
+            return {r["id"]: (r["project"], r["feature"] and r["feature"]["slug"])
+                    for r in dash.call("GET", "/api/v1/sessions")[1]["sessions"]}
+
+        self.assertEqual(projects(), {"folder": (key, None), "worktree": (key, None), "first": ("first", None),
+                                      "reported": (key, "door"), "none": (None, None), "no-folder": (None, None)})
+        with open(sessions.path, encoding="utf-8") as f:
+            self.assertEqual({k for r in json.load(f).values() for k in r}, set(old["gone"]), "the file keeps its fields")
+        dash.call("POST", "/api/review/projects", {"key": key, "hidden": True})
+        self.assertEqual({sid: p for sid, (p, _) in projects().items() if p}, {"first": "first"})
+
     def test_no_commits(self):
         """AC-08"""
         dash = Dash(self)

@@ -33,7 +33,7 @@ def find_claude():
 
 
 def session(entry):
-    """One entry of the list as {id, name, state, waitingFor, note}, or None if it has nothing to tell it by."""
+    """One entry of the list as {id, name, state, waitingFor, note, cwd}, or None if it has nothing to tell it by."""
     if not isinstance(entry, dict):
         return None
     sid = entry.get("sessionId") or entry.get("id") or (f"pid:{entry['pid']}" if entry.get("pid") else None)
@@ -50,7 +50,8 @@ def session(entry):
     else:
         found, note = "other", f"New state: {status or state or 'none'}"
     return {"id": str(sid), "name": str(entry.get("name") or "Unnamed session"), "state": found,
-            "waitingFor": str(waiting) if waiting else None, "note": note}
+            "waitingFor": str(waiting) if waiting else None, "note": note,
+            "cwd": entry.get("cwd") if isinstance(entry.get("cwd"), str) else None}
 
 
 class ClaudeSource:

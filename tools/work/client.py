@@ -49,14 +49,16 @@ def _repo(folder):
     return (_path(os.path.join(folder, lines[0])), lines[1] if len(lines) > 1 else "") if done.returncode == 0 and lines else None
 
 
-def listed(root):
+def listed(root, entries=None):
     """The dashboard's entry for a folder, or None, from the projects.json it writes. It need not be running.
+    entries: the dashboard's own list, when it asks.
 
     The nearest listed folder at or above this one, else a listed folder of the same git repo, so any worktree counts.
     """
     try:
-        with open(os.path.join(home(), "projects.json"), encoding="utf-8") as f:
-            entries = [e for e in json.load(f)["projects"] if valid_slug(e["key"])]
+        if entries is None:
+            with open(os.path.join(home(), "projects.json"), encoding="utf-8") as f:
+                entries = [e for e in json.load(f)["projects"] if valid_slug(e["key"])]
         here = _path(root)
         above = [e for e in entries if here.startswith(_path(e["folder"]))]
         if above:

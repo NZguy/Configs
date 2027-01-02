@@ -124,7 +124,9 @@ class Projects:
         self.token = self.first.service.token
         if self.first.service.work:
             self.first.service.work.check()  # takes in what waited, before anything is answered
+        self._entries = []
         self.first.service.open_sessions(home)
+        self.first.service.sessions.projects = self.listed_entries
         self.first.service.on_stop = self.stop
         self.all = [self.first]
         for r in rows:
@@ -151,17 +153,23 @@ class Projects:
 
     def _write_list(self):
         """projects.json, which the report commands read to find the key of a folder that has no settings file."""
-        if not (self.store and self.home):
-            return
         found = []
         for p in self.all:
             shared = common_dir(p.folder) if os.path.isdir(p.folder) else None
             found.append({"key": p.key, "name": p.name, "folder": p.folder, "git": shared,
                           "inside": folder_prefix(p.folder) if shared else "", "first": p.first})
+        self._entries = found
+        if not (self.store and self.home):
+            return
         try:
             client.write_file(os.path.join(self.home, "projects.json"), json.dumps({"projects": found}, indent=2).encode("utf-8"))
         except OSError as e:
             self.store_error = f"projects.json can't be written: {e}"
+
+    def listed_entries(self):
+        """The shown projects' entries of projects.json, for finding a session's project."""
+        keys = {p.key for p in self.shown()}
+        return [e for e in self._entries if e["key"] in keys]
 
     # One service for each project
 

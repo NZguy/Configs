@@ -418,7 +418,7 @@ SHAPES = {
 """,
     "GET /api/v1/sessions 200": """
 . = age:n error:z ok:b sessions:a
-.sessions[] = atLeast:b feature:o|z group:s id:s name:s note:z running:b since:n waitingFor:s|z
+.sessions[] = atLeast:b feature:o|z group:s id:s name:s note:z project:s|z running:b since:n waitingFor:s|z
 .sessions[].feature = next:s slug:s title:s
 """,
     "GET /local-files/{slug}/{path} 200": """
