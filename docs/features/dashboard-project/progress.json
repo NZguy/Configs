@@ -1,15 +1,19 @@
 {
   "schema": 1,
   "slug": "dashboard-project",
-  "stage": "building",
-  "gatesPassed": 2,
-  "next": "Full test run, then add both projects to the live dashboard",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
   "session": "Infra",
-  "updated": "2027-01-02T06:34:28Z",
+  "updated": "2027-01-02T06:41:41Z",
   "history": [
     {
       "stage": "building",
       "at": "2027-01-02T06:34:28Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2027-01-02T06:41:41Z",
       "session": "Infra"
     }
   ]
