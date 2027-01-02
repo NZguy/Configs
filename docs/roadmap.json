@@ -51,7 +51,7 @@
         {"slug": "go-server", "title": "The server in Go", "summary": "The same dashboard and API as one program file, easier to use for another project"},
         {"slug": "test-categories", "title": "Finer test categories", "summary": "Run named tests knows what each test covers, not only its suite"},
         {"slug": "squash-merges", "title": "Squash and rebase merges shown as Done", "summary": "A branch merged that way leaves Ready for review"},
-        {"slug": "project-filter", "title": "Filter by project", "summary": "Show one project's work at a time on Builds, Sessions and Roadmap. Until then, each build has its project's name on it"}
+        {"slug": "project-filter", "title": "Filter by project", "summary": "Built as part of Any project on the dashboard: pick projects at the top right, and every page shows only them"}
       ]
     }
   ]

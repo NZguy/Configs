@@ -13,7 +13,7 @@ The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadm
 | 3 | Local builds in the dashboard | Local work in the list. Finished features stay, with documents, tests and demo slice. [Record](http://127.0.0.1:8000/dashboard/docs/features/local-builds/acceptance.html) | |
 | 4 | One status for every feature | Status was spread over two tables, a file for each feature, and Git. [Record](http://127.0.0.1:8000/dashboard/docs/features/feature-status/acceptance.html) | |
 | 5 | Review work that is already here | A published feature asks for Pull and build even when its own folder on this PC has the same commit, built. Asked for by Duncan on 2026-12-27 |  |
-| 6 | Any project on the dashboard | **Next.** ShootScroll is built in, and other projects are view only. Duncan will also use this with different tools at work. [Notes](#any-project-on-the-dashboard) | |
+| 6 | Any project on the dashboard | A list of projects that every page follows. Duncan will also use this with different tools at work. [Notes](#any-project-on-the-dashboard) | |
 | 7 | The dashboard as its own project | The dashboard and Configs are stored under ShootScroll today. Listing them as a project of their own, with their own history, tries several projects on real work | Any project on the dashboard |
 | 8 | Folders and clean up | Each pulled branch has its own folder, cleaned up one at a time by hand, and nothing lists every copy across the PC. It warns when a branch is in two folders or two sessions share one | The database |
 | 9 | Clash warnings | Estate guards and the art refresh changed 11 of the same files, and nothing said so before the merge |  |
@@ -21,7 +21,7 @@ The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadm
 | 11 | The server in Go | One program file for another PC or project, and more mistakes found before it runs. Duncan chose on 2026-12-27 to do it later. The comparison is in the brief of the database feature, `docs/features/status-database/brief.md` | Installing Go |
 | 12 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in the game's `tools/Integ/Registry.cs` |
 | 13 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
-| 14 | Filter by project | Show one project's work at a time. Duncan, 2026-12-29: a label on each build is enough for now | Any project on the dashboard, and more than one project in daily use |
+| 14 | Filter by project | Built as part of Any project on the dashboard: the project selector at the top right | Any project on the dashboard |
 
 What to build first, across the tooling epics, is in [the order](work-queue.md#the-order-across-the-tooling-epics).
 
@@ -31,7 +31,7 @@ A real main menu for Play from the start is game work, not part of this epic.
 
 ## Any project on the dashboard
 
-Asked for by Duncan on 2026-12-29, as the next feature. Not designed yet. Duncan will follow up with changes based on the workflow at work, so these notes collect what is known until then.
+Asked for by Duncan on 2026-12-29. Designed and built as [other-projects](../features/other-projects/design.html); what it does now is in [dashboard.md](../dashboard.md). The notes below are from before the design, and are kept for what it did not cover: other tools, code hosts and computers.
 
 **What Duncan asked for**
 
@@ -44,7 +44,7 @@ The server's move to Configs was part of this and is done on its own first, with
 
 **What already works for any project:** the status and note commands, which work on the folder they are run in. Sessions, which lists every Claude session on the PC. Branch names and the test, build and play commands, which are settings.
 
-**What is tied to one project or one tool**
+**What was tied to one project or one tool, before the design**
 
 | Part | Today | What it would need |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ The server's move to Configs was part of this and is done on its own first, with
 
 **How similar tools do it:** [Conductor](https://www.conductor.build/docs/reference/settings) keeps a project's commands on the PC, or in a file in the project to share them. [Vibe Kanban](https://vibekanban.com/docs/settings/projects-repositories) lets one project hold several repositories, each with its own commands.
 
-**Questions for Duncan, with the option an agent proposed.** None is answered yet.
+**Questions from before the design, with the option an agent proposed.** 1 to 4 are answered in the design. 5 and 6 are open.
 
 1. Where do a project's settings live? Proposed: a list on each PC with the name and folders, and commands either there or in an optional file in the project.
 2. Can a project have several repositories? Proposed: yes.

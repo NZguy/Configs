@@ -42,7 +42,7 @@ retro                  what past sessions show is worth changing, when you ask
 
 ## Dashboard
 
-`pwsh tools/docs-server.ps1 start` serves Builds, Roadmap, documents, Sessions and Projects on <http://127.0.0.1:8000/docs/>. From `utils/config` it serves `Shoot-n-Scroll-Godot` beside `utils/`; `-Root <folder>` names another. To put another project on it, see [docs/add-a-project.md](docs/add-a-project.md). See [docs/dashboard.md](docs/dashboard.md). On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
+`pwsh tools/docs-server.ps1 start` serves Home, Builds, Board, Roadmap, documents, Sessions and Projects on <http://127.0.0.1:8000/docs/>. From `utils/config` it serves `Shoot-n-Scroll-Godot` beside `utils/`; `-Root <folder>` names another. To put another project on it, see [docs/add-a-project.md](docs/add-a-project.md). See [docs/dashboard.md](docs/dashboard.md). On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
 
 ## Install
 

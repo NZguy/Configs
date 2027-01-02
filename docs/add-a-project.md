@@ -25,7 +25,7 @@ Below, `<Configs>` is the folder of the repo that holds this page, and `<project
 
 3. Under **Add a project**, paste the folder's full path and press **Add**.
 4. Read what it found, including every command a button would run. Press **Add** followed by the project's name.
-5. Within a few seconds the project has a card under **Your projects**, and a column on **Roadmap**. Its work shows on **Builds** as there is some, and its documents on **Docs**.
+5. Within a few seconds the project has a card under **Your projects**, and a column on **Roadmap**. Its work shows on **Home**, **Board** and **Builds** as there is some, and its documents on **Docs**.
 
 If the folder's settings file has a `projectKey` and its agents already report, there is a shorter way: on **Projects**, under **Not in your projects**, press **Add this folder**. Their waiting reports are stored then.
 
