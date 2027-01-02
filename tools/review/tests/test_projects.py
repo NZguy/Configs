@@ -10,10 +10,17 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import unittest
+import urllib.error
+import urllib.request
+import uuid
 from unittest import mock
 
+from . import projects_demo as demo
 from . import test_review as base
+import docs_server
 from .test_review import LocalFixture, git, manifest, progress, remove_read_only, setUpModule  # noqa: F401
 from review import gitops
 from review.config import Config
@@ -341,6 +348,291 @@ class ReportLookupTests(unittest.TestCase):
             # A blocked item is kept for a folder with no settings file too.
             code, out = self.command("feature.py", plain, "one", "--blocked", "Which art?", "--session", "One")
             self.assertEqual(code, 0, out)
+
+
+class Dash:
+    """A dashboard over HTTP on made-up projects with no GitHub copy. The first is the one the server is started for."""
+
+    def __init__(self, test, main="main", poll=False):
+        self.test, self.top, self.main = test, temp(test), main
+        self.home = os.path.join(self.top, "work-home")
+        patches = mock.patch.dict(os.environ, {"AGENT_WORK_HOME": self.home, "STUB_GAME_SECONDS": "4"})
+        patches.start()
+        test.addCleanup(patches.stop)
+        for left in ("STUB_RECORD", "STUB_FAIL_FLAG"):  # another test's, whose folder is gone
+            os.environ.pop(left, None)
+        self.first = self.game("first")
+        self.port = base.free_port()
+        self.httpd, self.service = docs_server.make_server(self.first, self.port, "tools/review.config.json", poll=poll)
+        self.projects = self.httpd.projects
+        threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
+        test.addCleanup(self.close)
+        self.token = self.call("GET", "/api/review/token")[1]["token"]
+
+    def close(self):
+        for p in self.projects.all:
+            service = p.service
+            if not service:
+                continue
+            job = service.runner.busy_with()
+            if job:
+                service.runner.cancel()
+            for name in list(service.games.procs):
+                deadline = time.time() + 20
+                while service.games.running(name) and time.time() < deadline:
+                    time.sleep(0.1)
+        self.service.stop()
+        self.httpd.shutdown()
+        self.httpd.server_close()
+
+    def game(self, name, key=True, commands=True, ready=True, main=None):
+        """A Git folder with stand-in commands, and a feature that is ready for review in a worktree of its own."""
+        folder = repo(os.path.join(self.top, name), branch=main or self.main, files={
+            "tools/review.config.json": demo.settings(name.title(), name if key else None, play=commands, tests=commands),
+            ".gitignore": "TestResults/\n"})
+        if ready:
+            tree = os.path.join(self.top, name + "-door")
+            git(folder, "worktree", "add", "-q", "-b", "feature/door", tree)
+            demo.write(tree, "docs/features/door/progress.json", progress("door", stage="ready-for-review"))
+            for rel, text in demo.ready_files("door", f"{name.title()} door").items():
+                demo.write(tree, f"docs/features/door/{rel}", text)
+            demo.commit(tree, "ready")
+        return folder
+
+    def call(self, method, path, body=None, headers=None):
+        sent = {"Origin": f"http://127.0.0.1:{self.port}", "X-Review-Token": getattr(self, "token", ""),
+                "Content-Type": "application/json"} if method == "POST" else {}
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", method=method,
+                                         data=json.dumps(body or {}).encode() if method == "POST" else None,
+                                         headers={**sent, **(headers or {})})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as answer:
+                return answer.status, json.load(answer)
+        except urllib.error.HTTPError as e:
+            return e.code, json.load(e)
+
+    def add(self, folder):
+        status, answer = self.call("POST", "/api/review/projects", {"folder": folder})
+        self.test.assertEqual(status, 200, answer)
+        return answer["key"]
+
+    def builds(self):
+        return self.call("GET", "/api/review/builds")[1]
+
+    def state(self, key):
+        return next(p for p in self.builds()["projects"] if p["key"] == key)
+
+    def action(self, key, name, body=None, slug="door"):
+        return self.call("POST", f"/api/review/branches/{slug}/{name}?project={key}", body)
+
+    def finish(self, key):
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            job = self.call("GET", f"/api/review/job?project={key}")[1]["job"]
+            if not job or job["state"] != "running":
+                if job and job["state"] == "failed":
+                    print("\n".join(job["lines"]))
+                return job
+            time.sleep(0.2)
+        raise AssertionError("the job did not end")
+
+
+def listing(folder):
+    """Every file in a folder and its size, and what Git says of it."""
+    files = sorted((os.path.relpath(os.path.join(d, f), folder), os.path.getsize(os.path.join(d, f)))
+                   for d, _, names in os.walk(folder) if ".git" not in d.split(os.sep) for f in names)
+    return files, state_of(folder), git(folder, "worktree", "list")
+
+
+class SeveralProjectsEndToEnd(unittest.TestCase):
+    def test_two_games_from_add_to_run(self):
+        """AC-11"""
+        dash = Dash(self)
+        other = dash.game("second")
+        before = listing(other)
+        status, found = dash.call("POST", "/api/review/projects", {"folder": other, "check": True})
+        self.assertEqual((status, found["key"], [c["name"] for c in found["commands"]]),
+                         (200, "second", ["build", "tests.quick", "tests.full", "tests.named", "play", "playDemo"]), found)
+        self.assertEqual(len(dash.builds()["projects"]), 1, "looking adds nothing")
+        self.assertEqual(dash.add(other), "second")
+        self.assertEqual(listing(other), before, "adding writes nothing into the folder")
+        rows = [(r["key"], r["slug"], r["group"]) for r in dash.builds()["rows"]]
+        self.assertEqual(rows, [("first", "door", "ready"), ("second", "door", "ready")])
+        for key in ("first", "second"):
+            status, answer = dash.action(key, "play-here", {"mode": "demo"})
+            self.assertEqual(status, 202, answer)
+            self.assertEqual(dash.finish(key)["state"], "passed")
+        running = [r for r in ("first", "second") if dash.call("GET", f"/api/review/local/door?project={r}")[1]["ready"]["gameRunning"]]
+        self.assertEqual(running, ["first", "second"], "both games run at once")
+        for key in ("first", "second"):
+            status, answer = dash.action(key, "notes", {"text": f"Note for {key}"})
+            self.assertEqual(status, 200, answer)
+        with open(os.path.join(dash.top, "second-door", "docs", "features", "door", "playtest-notes.md"), encoding="utf-8") as f:
+            text = f.read()
+        self.assertIn("Note for second", text)
+        self.assertNotIn("Note for first", text)
+
+    def test_no_commands(self):
+        """AC-08"""
+        dash = Dash(self)
+        plain = dash.game("plain", commands=False)
+        os.remove(os.path.join(dash.top, "plain-door", "docs", "features", "door", "review.json"))
+        demo.commit(os.path.join(dash.top, "plain-door"), "no review.json")
+        key = dash.add(plain)
+        state = dash.state(key)
+        self.assertEqual((state["state"], state["commands"], state["errors"]), ("ok", [], []))
+        self.assertIn((key, "door"), [(r["key"], r["slug"]) for r in dash.builds()["rows"]])
+        self.assertEqual(dash.action(key, "play-here", {"mode": "start"})[0], 409)
+        self.assertEqual(dash.action(key, "run-here", {"suite": "quick"})[0], 409)
+        self.assertFalse(os.path.exists(os.path.join(dash.top, "plain-review", "repo")), "no review copy")
+        self.assertEqual([p["errors"] for p in dash.call("GET", "/api/review/roadmap")[1]["projects"]][1], [])
+
+    def test_no_commits(self):
+        """AC-08"""
+        dash = Dash(self)
+        empty = os.path.join(dash.top, "empty")
+        os.makedirs(empty)
+        git(empty, "init", "-q")
+        write(empty, "docs/features/idea/brief.md", "# Idea")
+        key = dash.add(empty)
+        self.assertEqual((dash.state(key)["state"], dash.state(key)["errors"]), ("ok", []))
+        self.assertEqual([r["slug"] for r in dash.builds()["rows"] if r["key"] == key], ["idea"])
+
+    def test_no_remote(self):
+        """AC-05"""
+        for main in ("main", "master"):
+            with self.subTest(main=main):
+                dash = Dash(self, main=main)
+                folder = dash.game("second")
+                key = dash.add(folder)
+                tree = os.path.join(dash.top, "second-door")
+                before = (listing(folder)[1:], git(tree, "status", "--porcelain"), git(tree, "rev-parse", "HEAD"))
+                row = next(r for r in dash.builds()["rows"] if r["key"] == key)
+                self.assertEqual((row["group"], dash.state(key)["remote"]), ("ready", False))
+                for name, body in (("run-here", {"suite": "quick"}), ("play-here", {"mode": "demo"})):
+                    status, answer = dash.action(key, name, body)
+                    self.assertEqual(status, 202, answer)
+                    self.assertEqual(dash.finish(key)["state"], "passed", name)
+                off = [dash.call("POST", f"/api/review/{route}?project={key}", {"confirm": "door", "message": "x"}) for route in
+                       ("setup", "branches/door/pull", "branches/door/run", "branches/door/play", "branches/door/commit",
+                        "branches/door/throw-away", "branches/door/discard", "branches/door/clean-up",
+                        "branches/door/delete-remote", "merged/door/run", "merged/door/play")]
+                self.assertEqual({status for status, _ in off}, {409}, off)
+                self.assertEqual((listing(folder)[1:], git(tree, "status", "--porcelain"), git(tree, "rev-parse", "HEAD")), before)
+                self.assertFalse(os.path.exists(os.path.join(dash.top, "second-review", "repo")))
+                # Merged into its main branch by hand, it is done work.
+                git(folder, "merge", "-q", "--no-ff", "-m", "merge", "feature/door")
+                self.assertEqual([r["group"] for r in dash.builds()["rows"] if r["key"] == key], ["done"])
+
+    def test_gains_remote(self):
+        dash = Dash(self)
+        folder = dash.game("second")
+        key = dash.add(folder)
+        self.assertFalse(dash.state(key)["remote"])
+        bare = os.path.join(dash.top, "second.git")
+        git(dash.top, "init", "-q", "--bare", "-b", "main", bare)
+        git(folder, "remote", "add", "origin", bare)
+        git(folder, "push", "-q", "origin", "main")
+        dash.builds()  # reads it again, which asks for its review copy
+        self.assertEqual(dash.finish(key)["state"], "passed")
+        state = dash.state(key)
+        self.assertEqual((state["remote"], state["cloneReady"]), (True, True), state)
+        self.assertTrue(os.path.isdir(os.path.join(dash.top, "second-review", "repo")))
+
+    def test_add_refuses(self):
+        dash = Dash(self)
+        plain = os.path.join(dash.top, "not-git")
+        os.makedirs(plain)
+        inside = os.path.join(dash.top, "first-review", "inside")
+        os.makedirs(inside)
+        git(inside, "init", "-q")
+        bad = repo(os.path.join(dash.top, "bad"), files={"tools/review.config.json": '{"projectKey": "Bad Key"}'})
+        taken = repo(os.path.join(dash.top, "taken"), files={"tools/review.config.json": '{"projectKey": "first"}'})
+        shared = repo(os.path.join(dash.top, "shared"), files={"tools/review.config.json": '{"reviewHome": "../first-review"}'})
+        nested = repo(os.path.join(dash.top, "nested"), files={"tools/review.config.json": '{"reviewHome": "../first/review"}'})
+        for folder, why in ((os.path.join(dash.top, "nowhere"), "no folder"), (plain, "git init"), ("relative", "full path"),
+                            ("", "full path"), (inside, "review copy"), (dash.first, "already listed"), (bad, "projectKey"),
+                            (taken, "belongs to First"), (shared, "reviewHome"), (nested, "reviewHome"),
+                            ("\\\\server\\share\\game", "network"), ("//server/share/game", "network")):
+            status, answer = dash.call("POST", "/api/review/projects", {"folder": folder, "check": True})
+            self.assertIn(status, (400, 409), folder)
+            self.assertIn(why, answer["error"], folder)
+            self.assertIn(dash.call("POST", "/api/review/projects", {"folder": folder})[0], (400, 409), folder)
+        other = dash.game("second")
+        for headers in ({"X-Review-Token": "wrong"}, {"Origin": "http://evil.example"}):
+            self.assertEqual(dash.call("POST", "/api/review/projects", {"folder": other}, headers)[0], 403)
+        self.assertEqual([p["key"] for p in dash.builds()["projects"]], ["first"])
+
+    def test_hide_and_add_again(self):
+        dash = Dash(self)
+        other = dash.game("second")
+        key = dash.add(other)
+        self.assertEqual(dash.action(key, "mark", {"approved": True})[0], 200)
+        before = listing(other)
+        self.assertEqual(dash.call("POST", "/api/review/projects", {"key": key, "hidden": True})[0], 200)
+        answer = dash.builds()
+        self.assertEqual([r["key"] for r in answer["rows"]], ["first"])
+        self.assertEqual([(p["key"], p["state"]) for p in answer["projects"]], [("first", "ok"), (key, "hidden")])
+        self.assertEqual(dash.call("GET", f"/api/review/local/door?project={key}")[0], 404)
+        self.assertEqual(listing(other), before, "nothing is deleted")
+        self.assertEqual(dash.add(other), key)
+        row = next(r for r in dash.builds()["rows"] if r["key"] == key)
+        self.assertTrue(row["looksGood"], "it comes back with what was kept")
+
+    def test_same_feature_name(self):
+        """AC-10"""
+        dash = Dash(self)
+        key = dash.add(dash.game("second"))
+        rows = {r["key"]: r for r in dash.builds()["rows"]}
+        self.assertEqual({k: (r["slug"], r["title"]) for k, r in rows.items()},
+                         {"first": ("door", "Feature door"), key: ("door", "Feature door")})
+        folders = [dash.call("GET", f"/api/review/local/door{asked}")[1]["folder"] for asked in ("", f"?project={key}")]
+        self.assertEqual([os.path.basename(f) for f in folders], ["first-door", "second-door"])
+
+    def test_old_command_copy_reports(self):
+        """An older copy of the commands posts to its settings' key, as before."""
+        dash = Dash(self)
+        dash.add(dash.game("second"))
+        for key in ("first", "second"):
+            report = {"key": str(uuid.uuid4()), "feature": "door", "kind": "note", "message": f"old {key}",
+                      "created_at": "2026-12-27T21:00:00Z", "title": "Door"}
+            self.assertEqual(dash.call("POST", f"/api/v1/projects/{key}/reports", report)[0], 201)
+            updates = dash.call("GET", f"/api/v1/projects/{key}/features/door")[1]["updates"]
+            self.assertIn(f"old {key}", [u["message"] for u in updates])
+
+    def test_refresh_with_12_projects(self):
+        """AC-20: the answer comes at once; a report shows within 15 s, and an unreported change in a quiet project."""
+        dash = Dash(self, poll=True)
+        dash.projects.busy_every, dash.projects.quiet_every, dash.projects.in_use_seconds = 2, 8, 3
+        folders = [dash.game(f"game-{n}", ready=False) for n in range(11)]
+        keys = [dash.add(f) for f in folders]
+
+        def wait(check, seconds):
+            deadline = time.time() + seconds
+            while time.time() < deadline:
+                if check():
+                    return True
+                time.sleep(0.3)
+            return False
+
+        self.assertTrue(wait(lambda: all(p["state"] == "ok" for p in dash.builds()["projects"]), 90))
+        longest = 0
+        for _ in range(5):
+            start = time.time()
+            self.assertEqual(len(dash.builds()["projects"]), 12)
+            longest = max(longest, time.time() - start)
+        self.assertLess(longest, 1)
+
+        def has(key, slug):
+            return (key, slug) in [(r["key"], r["slug"]) for r in dash.builds()["rows"]]
+
+        write(folders[3], "docs/features/quiet/brief.md", "# Quiet")  # nobody reports this
+        self.assertTrue(wait(lambda: has(keys[3], "quiet"), 30))
+        write(folders[7], "docs/features/told/progress.json", progress("told"))
+        report = {"key": str(uuid.uuid4()), "feature": "told", "kind": "note", "message": "Here",
+                  "created_at": "2026-12-27T21:00:00Z", "title": "Told"}
+        self.assertEqual(dash.call("POST", f"/api/v1/projects/{keys[7]}/reports", report)[0], 201)
+        self.assertTrue(wait(lambda: has(keys[7], "told"), 15))
 
 
 if __name__ == "__main__":
