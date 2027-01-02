@@ -42,9 +42,11 @@ def declared_routes():
     scan("POST", api.API + "branches/{slug}/", api._branch_action, api)
     scan("GET", work_api.API, work_api.get, work_api)
     scan("POST", work_api.API, work_api.post, work_api)
-    found.update(("GET", value) for name, value in vars(api).items() if name.endswith("FILES"))
+    found.update(("GET", value) for name, value in vars(api).items() if name.endswith("FILES") and isinstance(value, str))
     if "url.path == SESSIONS:" in inspect.getsource(api.handle_get):
         found.add(("GET", api.SESSIONS))
+    if "PROJECT_FILES.fullmatch(" in inspect.getsource(api.handle_get):
+        found.add(("GET", api.PROJECT_FILES.pattern))
     # docs_server.py: the addresses it names, this repo's files it serves, and everything else from the project's folder.
     code = inspect.getsource(docs_server.DocsHandler)
     found.update(("GET", path) for path in re.findall(r"'(/[A-Za-z0-9_./-]+)'", code))
@@ -280,6 +282,8 @@ def scenario(test):
     r.get("local/{slug}?project=", "/api/review/local/wip?project=unknown")
     r.get("job?project=", "/api/review/job?project=other-one")
     r.action("wip", "mark?project=other-one", {"approved": True})
+    r.file("/projects/{key}/local-files/{slug}/{path}", "/projects/game/local-files/wip/design.html")
+    r.file("/projects/{key}/local-files/{slug}/{path}", "/projects/unknown/local-files/wip/design.html")
     r.get("no such route", "/api/review/nothing")
     r.file("/docs/", "/docs/")
     r.file("/docs/review/{file}", "/docs/review/builds.js")
@@ -330,6 +334,7 @@ ROUTES = {
     ("GET", "/{a file under --root}"),
     ("GET", "/local-files/"),
     ("GET", "/main-files/"),
+    ("GET", "^/projects/([^/]+)(/[a-z]+-files/.*)$"),
     ("GET", "/remote-files/"),
     ("GET", "/review-files/"),
     ("POST", "/api/review/^branches/([^/]+)/([a-z-]+)$"),
@@ -632,6 +637,12 @@ SHAPES = {
 """,
     "POST branches/{slug}/mark?project=other-one 409": """
 . = error:s
+""",
+    "GET /projects/{key}/local-files/{slug}/{path} 200": """
+. = contentType:s
+""",
+    "GET /projects/{key}/local-files/{slug}/{path} 404": """
+. = contentType:s
 """,
 }
 

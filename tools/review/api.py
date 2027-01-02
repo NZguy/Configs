@@ -22,6 +22,7 @@ FILES = "/review-files/"
 LOCAL_FILES = "/local-files/"
 MAIN_FILES = "/main-files/"
 REMOTE_FILES = "/remote-files/"
+PROJECT_FILES = re.compile(r"^/projects/([^/]+)(/[a-z]+-files/.*)$")  # the same four, for another listed project
 MAX_BODY = 64 * 1024
 DISCARDED = 1024 * 1024  # how much of a refused body is read
 BRANCH_ACTION = re.compile(r"^branches/([^/]+)/([a-z-]+)$")
@@ -73,11 +74,18 @@ def _asked(url):
 def handle_get(handler, projects, port):
     """Returns True if the path belonged to the review routes."""
     url = urlsplit(handler.path)
-    service = projects.first.service
+    service, path = projects.first.service, url.path
+    other = PROJECT_FILES.fullmatch(path)
+    if other:
+        try:
+            service, path = projects.service(unquote(other.group(1))), other.group(2)
+        except ApiError as e:
+            send_json(handler, e.status, e.payload)
+            return True
     for prefix, read in ((FILES, service.file), (LOCAL_FILES, service.local_file), (MAIN_FILES, service.main_file),
                          (REMOTE_FILES, service.remote_file)):
-        if url.path.startswith(prefix):
-            _serve_file(handler, read, url.path[len(prefix):])
+        if path.startswith(prefix):
+            _serve_file(handler, read, path[len(prefix):])
             return True
     if url.path == SESSIONS:
         send_json(handler, 200, service.sessions.answer())
