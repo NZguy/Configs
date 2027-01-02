@@ -38,6 +38,8 @@
       <a href="#sessions" data-view="sessions">Sessions<span id="sessions-badge" class="badge" hidden></span></a>
       <a href="#projects" data-view="projects">Projects</a>
     </nav>
+    <button type="button" id="pf-button" popovertarget="pf-panel">All projects</button>
+    <div id="pf-panel" popover aria-label="Projects to show"></div>
   </header>
   <section id="view-docs">
     <p class="muted">Every listed project's <code>docs/</code> folder and README. A new file shows within a few seconds.</p>
@@ -216,6 +218,7 @@
   <script src="review/roadmap.js"></script>
   <script src="review/sessions.js"></script>
   <script src="review/projects.js"></script>
+  <script src="review/filter.js"></script>
   <script>showView();</script>
 </body>
 </html>

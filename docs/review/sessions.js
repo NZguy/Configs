@@ -102,8 +102,10 @@
     } else {
       root.append(el('p', { class: 'muted', text: `Read ${Math.round(age(good))} seconds ago` }));
       if (!now.sessions.length) root.append(el('p', { class: 'rb-empty', text: 'No Claude sessions on this PC' }));
+      const shown = now.sessions.filter(s => !window.ProjectFilter || window.ProjectFilter.shows(s.project));
+      if (window.ProjectFilter) root.append(...window.ProjectFilter.line(now.sessions.length - shown.length, 'session'));
       for (const [group, label] of GROUPS) {
-        const found = now.sessions.filter(s => s.group === group);
+        const found = shown.filter(s => s.group === group);
         if (found.length) {
           root.append(el('section', { class: 'rb-group-rows', 'aria-label': label },
             el('h2', { text: `${label} (${found.length})` }), ...found.map(s => row(s, label))));
@@ -122,6 +124,9 @@
   setInterval(load, REFRESH_MS);
 
   window.Sessions = {
+    changed() { if (showing) draw(); },
+    // For Home and Board: every session of the newest list that may be shown.
+    list() { return view().sessions || []; },
     visible(isVisible) {
       showing = isVisible;
       if (isVisible) draw();

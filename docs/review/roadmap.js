@@ -4,7 +4,7 @@
   'use strict';
 
   const REFRESH_MS = 5000;
-  const { el, chip, stageChips, api, open } = window.RemoteBuilds;
+  const { el, chip, stageChips, api, open, filesAt } = window.RemoteBuilds;
   const root = document.getElementById('view-roadmap');
   let showing = false;
   let drawn = null;  // what the page last showed, so a refresh that changes nothing leaves it alone
@@ -18,7 +18,8 @@
       data = { problem: 'The docs server is not answering. Trying again every few seconds.' };
     }
     // When each project was last read is not shown here, and changes all the time.
-    const now = JSON.stringify(data, (name, value) => name === 'lastRead' ? undefined : value);
+    const now = JSON.stringify(data, (name, value) => name === 'lastRead' ? undefined : value)
+      + (window.ProjectFilter ? window.ProjectFilter.state() : '');
     const offline = root.querySelector('.rm-offline');
     if (offline && !data.problem) offline.remove();
     if (now === drawn) return;
@@ -41,12 +42,18 @@
     const shown = all.filter(p => !p.hidden);
     if (!data.cloneReady && shown.length < 2) { root.append(el('p', {}, 'Set up the review clone in ', el('a', { href: '#builds', text: 'Builds' }), ' first.')); return; }
     if (data.error && shown.length < 2) root.append(problem(data.error));  // else it is in its project's column
-    const first = all.length ? all[0].key : undefined;
+    const picked = shown.filter(p => !window.ProjectFilter || window.ProjectFilter.shows(p.key));
+    const keys = new Set(picked.map(p => p.key));
+    const left = [...data.epics.flatMap(e => keys.has(e.key) ? [] : e.features), ...data.other.filter(o => !keys.has(o.key))];
+    if (window.ProjectFilter) root.append(...window.ProjectFilter.line(left.length, 'item'));
     // One project reads as it always did. Several get a column each.
-    if (shown.length < 2) { root.append(...sections(data.epics, data.other, null, first)); return; }
-    root.append(el('div', { class: 'rm-columns' }, ...shown.map(p => {
+    if (shown.length < 2) {
+      if (picked.length) root.append(...sections(data.epics, data.other, null));
+      return;
+    }
+    root.append(el('div', { class: 'rm-columns' }, ...picked.map(p => {
       const epics = data.epics.filter(e => e.key === p.key), other = data.other.filter(o => o.key === p.key);
-      const found = sections(epics, other, p.key, first);
+      const found = sections(epics, other, p.key);
       return el('div', { class: 'rm-project', id: 'rm-project-' + p.key, role: 'region', 'aria-label': p.name }, el('h2', {}, chip(p.name, 'rb-project')),
         ...p.errors.map(problem),
         p.state === 'reading' ? el('p', { class: 'muted', text: 'Reading...' }) : null,
@@ -54,29 +61,26 @@
     })));
   }
 
-  // key: the project the ids and links are for, or null with only one. An epic's page and a record are linked for the
-  // first project only, whose files the server serves at their own addresses.
-  function sections(epics, other, key, first) {
+  // prefix: in front of the ids with several projects, or null with only one.
+  function sections(epics, other, prefix) {
     const found = epics.map(epic => section(epic.id, epic.title, `${epic.done} of ${epic.features.length} done`,
-      linkable(epic.page, epic.key, first) ? epic.page : null, epic.features, true, key, epic.key));
-    if (other.length) found.push(section('other', 'Other work', 'not on the roadmap yet', null, other, false, key, other[0].key));
+      epic.page, epic.features, true, prefix, epic.key));
+    if (other.length) found.push(section('other', 'Other work', 'not on the roadmap yet', null, other, false, prefix, other[0].key));
     return found;
   }
 
-  function linkable(page, key, first) { return page && (key === first || /^https?:\/\//i.test(page)); }
-
-  // An epic's page is in this project, or a full address when its roadmap is kept somewhere else.
-  function pageLink(page, attrs) {
+  // An epic's page is in its project, or a full address when its roadmap is kept somewhere else.
+  function pageLink(page, key, attrs) {
     const full = /^https?:\/\//i.test(page);
     const outside = full && !page.startsWith(location.origin + '/');
-    return el('a', { ...attrs, href: full ? page : '/' + page, target: outside ? '_blank' : null, rel: outside ? 'noopener' : null });
+    return el('a', { ...attrs, href: full ? page : filesAt(key) + '/' + page, target: outside ? '_blank' : null, rel: outside ? 'noopener' : null });
   }
 
   function section(id, title, note, page, features, numbered, prefix, key) {
     const at = prefix ? `${prefix}-` : '';
     return el('section', { class: 'rm-epic', 'aria-labelledby': 'rm-' + at + id },
       el(prefix ? 'h3' : 'h2', { id: 'rm-' + at + id }, title + ' ', el('span', { class: 'muted', text: note }),
-        page ? pageLink(page, { text: 'Plan' }) : null),
+        page ? pageLink(page, key, { text: 'Plan' }) : null),
       el('ol', { class: 'rm-features' }, ...features.map((f, i) => feature(f, numbered ? i + 1 : null, page, at, key))));
   }
 
@@ -84,7 +88,7 @@
     const s = f.shown;
     const name = f.row ? el('button', { type: 'button', id: 'rm-open-' + at + f.slug, class: 'rm-name', title: 'Open in Builds', text: f.title, onclick: () => open(`${key || ''}/${f.row}`) })
       : f.record ? el('a', { class: 'rm-name', href: f.record, title: 'Open the record', text: f.title })
-      : page ? pageLink(page, { class: 'rm-name', title: 'Open the plan', text: f.title }) : el('strong', { text: f.title });
+      : page ? pageLink(page, key, { class: 'rm-name', title: 'Open the plan', text: f.title }) : el('strong', { text: f.title });
     const chips = stageChips(s);
     if (s.stage === 'done' && f.merged) chips[0] = chip('Done ' + f.merged, 'ok');
     if (f.next_up) chips[0] = chip('Planned, next', 'loc');
@@ -113,6 +117,7 @@
   setInterval(() => { if (showing && !document.hidden) load(); }, REFRESH_MS);
 
   window.Roadmap = {
+    changed() { if (showing) load(); },
     visible(isVisible) {
       showing = isVisible;
       if (isVisible) load();

@@ -135,9 +135,11 @@
     const focus = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
     const caret = focus && focus.id === 'pj-folder' ? [focus.selectionStart, focus.selectionEnd] : null;
     root.textContent = '';
+    const picked = shown.filter(p => !window.ProjectFilter || window.ProjectFilter.shows(p.key));
     const main = el('div', { class: 'pj-main' }, adding(),
       el('h2', { class: 'pj-count', text: `Your projects (${shown.length})` }),
-      el('div', { class: 'pj-cards' }, ...shown.map(p => card(p, rows, shown.length === 1))));
+      ...(window.ProjectFilter ? window.ProjectFilter.line(shown.length - picked.length, 'project') : []),
+      el('div', { class: 'pj-cards' }, ...picked.map(p => card(p, rows, shown.length === 1))));
     if (unlisted.length) main.append(offered(unlisted));
     if (hidden.length) {
       main.append(el('details', { class: 'rb-section' }, el('summary', { text: `Removed from the list (${hidden.length})` }),
@@ -168,7 +170,7 @@
   }
 
   window.Projects = {
-    changed,
+    changed() { drawn = null; changed(); },
     offer(folder) { location.hash = '#projects'; offer(folder); },
     visible(isVisible) {
       showing = isVisible;

@@ -29,7 +29,7 @@ NORMAL_PORT = 8000  # only this one uses the real work database
 
 CODE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWN_FILES = ('docs/index.html', 'docs/review/builds.js', 'docs/review/roadmap.js', 'docs/review/sessions.js',
-             'docs/review/projects.js', 'docs/review/builds.css')
+             'docs/review/projects.js', 'docs/review/filter.js', 'docs/review/builds.css')
 
 
 def document(top, parts):

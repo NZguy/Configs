@@ -116,6 +116,11 @@
 
   function filesAt(key) { return key && key !== firstKey() ? '/projects/' + encodeURIComponent(key) : ''; }
 
+  // Whether the project selector shows a project, and what it has switched off.
+  function shows(key) { return !window.ProjectFilter || window.ProjectFilter.shows(key); }
+
+  function filtered() { return window.ProjectFilter ? window.ProjectFilter.state() : ''; }
+
   // The name on a row's chip: another project's work, else the project's, once there is more than one.
   function rowProject(row) {
     const p = several() && projectOf(keyOf(row));
@@ -195,6 +200,7 @@
     const count = waits.rows.length + waits.sessions.length;
     const total = unreadable ? (count || '') + '?' : String(count || '');
     setBadge('builds-badge', String(count || ''));
+    if (window.ProjectFilter) window.ProjectFilter.draw();
     setBadge('sessions-badge', unreadable ? '?' : String(needs.length || ''));
     const base = document.title.replace(/^\((?:\d+\??|\?)\) /, '');
     document.title = total ? `(${total}) ${base}` : base;
@@ -360,10 +366,10 @@
   // What each part shows. A part is redrawn only when this changes, so a refresh doesn't disturb typing or scrolling.
   function state() {
     const { job: _, branches: __, rows: ___, projects: ____, unlisted: _____, ...bar } = fetchInfo;
-    const told = projects.map(p => [p.key, p.name, p.hidden, p.state, p.errors]);
+    const told = projects.map(p => [p.key, p.name, p.hidden, p.state, p.errors, shows(p.key)]);
     return {
       bar: JSON.stringify([bar, told, loadError]),
-      list: JSON.stringify([rows, selected, rows.map(markOf), waitingSessions().map(x => [x.id, x.since])]),
+      list: JSON.stringify([rows, selected, rows.map(markOf), waitingSessions().map(x => [x.id, x.since]), filtered()]),
       detail: JSON.stringify([selected, { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }, local && local.pages]),
       log: JSON.stringify([detail, local && local.ready, merged].map(d => d && [d.lastLog, d.lastJob])),
       local: JSON.stringify(local),
@@ -445,7 +451,7 @@
     if (work.error) bar.append(el('div', { class: 'rb-message error', text: `${work.error} Notes and blocks are not shown, and new reports wait. How to put a backup back is in docs/dashboard.md of the Configs repo.` }));
     if (work.refused) bar.append(el('div', { class: 'rb-message error', text: `${count(work.refused, 'report was', 'reports were')} refused. Each file in ${work.refusedFolder} says why.` }));
     for (const e of fetchInfo.localErrors || []) bar.append(el('div', { class: 'rb-message error', text: e.message || `Could not read local work in ${e.folder}: ${e.error}` }));
-    for (const p of projects.filter(x => !x.hidden)) {
+    for (const p of projects.filter(x => !x.hidden && shows(x.key))) {
       if (p.state === 'reading') bar.append(el('span', { class: 'muted', text: `Reading ${p.name}...` }));
       // The first project's other problems are said above already.
       const errors = p.key !== firstKey() || p.state === 'problem' ? p.errors : p.errors.filter(e => /mainBranch|projectKey/.test(e));
@@ -579,9 +585,13 @@
     const group = (name, title, items) => {
       if (items.length) list.append(el('section', { class: 'rb-group-rows', 'aria-label': name }, el('h2', { title, text: `${name} (${items.length})` }), ...items));
     };
-    const of = name => rows.filter(x => x.group === name);
+    const showing = rows.filter(r => shows(keyOf(r)));
+    const of = name => showing.filter(x => x.group === name);
     // A waiting session has its own card, unless its feature already has one.
-    const { rows: needing, sessions } = needsList();
+    const everything = needsList();
+    const needing = everything.rows.filter(r => shows(keyOf(r))), sessions = everything.sessions.filter(x => shows(x.project));
+    const hidden = rows.length - showing.length + everything.sessions.length - sessions.length;
+    if (window.ProjectFilter) list.append(...window.ProjectFilter.line(hidden, 'item'));
     const waiting = sessions.map(x =>
       el('button', { type: 'button', id: 'rb-session-' + x.id, class: 'rb-item', onclick: () => { location.hash = '#sessions'; } },
         el('span', { class: 'rb-title', text: `Session “${x.name}”` }),
@@ -635,7 +645,7 @@
   }
 
   function finishedLately() {
-    const found = rows.filter(r => ['done', 'small-change'].includes(r.group)).map(r => [r, finishedDay(r)])
+    const found = rows.filter(r => shows(keyOf(r)) && ['done', 'small-change'].includes(r.group)).map(r => [r, finishedDay(r)])
       .filter(([, day]) => day && !isNaN(day)).sort((a, b) => b[1] - a[1]).slice(0, FINISHED_LATELY);
     if (!found.length) return null;
     return el('section', { class: 'rb-group-rows rb-lately', 'aria-label': 'Finished lately' }, el('h2', { text: 'Finished lately' }),
@@ -1272,7 +1282,13 @@
 
   window.RemoteBuilds = {
     el, chip, stageChips, api, loadToken,  // for roadmap.js, sessions.js and projects.js
-    needsYou, agoText,
+    needsYou, agoText, keyOf, filesAt,
+    needs: needsList,  // every project's, whatever the selector shows
+    // The selector changed. A feature open from a project it now hides is closed.
+    filterChanged() {
+      if (selected && !shows(selectedKey())) back();
+      else if (root.firstChild) render();
+    },
     reload: () => loadBuilds(true),
     data: () => ({ projects, rows, unlisted }),
     open(id) { location.hash = '#builds'; select(id); },
