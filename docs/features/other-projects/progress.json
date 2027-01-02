@@ -3,9 +3,9 @@
   "slug": "other-projects",
   "stage": "building",
   "gatesPassed": 0,
-  "next": "Part 2a: several projects, the Projects page, notes and Looks good per project",
+  "next": "Part 2b: project selector, every project's documents, unlisted folders, project on sessions",
   "session": "Infra",
-  "updated": "2027-01-02T00:28:46Z",
+  "updated": "2027-01-02T01:41:47Z",
   "history": [
     {
       "stage": "designing",
