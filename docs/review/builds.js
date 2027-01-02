@@ -26,7 +26,10 @@
   let token = null;
   let branches = [];
   let rows = [];
-  let selected = null;  // a row's id
+  let projects = [];    // every listed project, removed ones too. The first is the one the server was started for
+  const jobs = {};      // each project's job, by its key: one runs at a time in each
+  const timers = {};
+  let selected = null;  // a row's id, with its project's key in front: "key/id"
   let detail = null;    // its review branch, unless the row is in progress
   let local = null;     // its work on this PC, if any
   let remote = null;    // its unpublished branch on GitHub, if any
@@ -37,8 +40,7 @@
   let loadError = null; // shown above the list until a refresh works
   let drawn = {};       // what each part of the page last showed, so a refresh redraws only what changed
   let message = null;
-  let job = null;
-  let jobTimer = null;
+  let job = null;       // the selected row's project's job
   let started = false;
   let showing = false;
   let fetchInfo = { lastChecked: null, fetchError: null, godotFound: true };
@@ -94,6 +96,39 @@
 
   function agoText(seconds) { return el('span', { 'data-at': seconds, title: when(seconds), text: ago(seconds) }); }
 
+  // Projects. Everything about a row goes to its own project, and the same name in two projects stays two features.
+
+  function firstKey() { return projects.length ? projects[0].key : null; }
+
+  function keyOf(row) { return row.key || firstKey(); }
+
+  function selectedKey() { return keyOf(rowOf(selected)); }
+
+  function projectOf(key) { return projects.find(p => p.key === key); }
+
+  function several() { return projects.filter(p => !p.hidden).length > 1; }
+
+  // What goes on a route or in front of a file's address for a project other than the first.
+  function ofProject(route, key) {
+    return key && key !== firstKey() ? `${route}${route.includes('?') ? '&' : '?'}project=${encodeURIComponent(key)}` : route;
+  }
+
+  function filesAt(key) { return key && key !== firstKey() ? '/projects/' + encodeURIComponent(key) : ''; }
+
+  // The name on a row's chip: another project's work, else the project's, once there is more than one.
+  function rowProject(row) {
+    const p = several() && projectOf(keyOf(row));
+    return row.project || (p ? p.name : null);
+  }
+
+  // Whether the selected project's settings name this command. Without it there is no button.
+  function can(name) {
+    const p = projectOf(selectedKey());
+    return !p || p.commands.includes(name);
+  }
+
+  function draftKey(slug) { return `${selectedKey() || ''}/${slug}`; }
+
   // route is under /api/review/, or a whole path.
   async function api(method, route, body, signal) {
     if (method === 'POST' && !token) await loadToken();
@@ -132,10 +167,15 @@
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(s)); } catch (e) { /* private mode */ }
   }
 
+  function seenKey(row) { return `${keyOf(row)}/${row.slug}`; }
+
+  // The first project's were stored by name alone before there were several.
+  function wasSeen(s, row, sha) { return s[seenKey(row)] === sha || (keyOf(row) === firstKey() && s[row.slug] === sha); }
+
   function unseen() {
     const s = seen();
     // Published or not, each with the commit that waits. Not one the agent is working on again.
-    return rows.filter(r => r.group === 'ready' && r.waiting && s[r.slug] !== r.waiting);
+    return rows.filter(r => r.group === 'ready' && r.waiting && !wasSeen(s, r, r.waiting));
   }
 
   let notified = {};
@@ -165,10 +205,10 @@
         n.onclick = () => { window.focus(); location.hash = '#sessions'; };
       }
       for (const r of fresh) {
-        if (notified[r.slug] === r.waiting) continue;
-        notified[r.slug] = r.waiting;
+        if (notified[seenKey(r)] === r.waiting) continue;
+        notified[seenKey(r)] = r.waiting;
         const b = isPublished(r) ? r.review : null;
-        const n = new Notification('Build ready: ' + r.title, { body: b ? (STATUS[b.status] || [b.status])[0] + ' on review/' + r.slug : 'On this PC, not published', tag: 'review-' + r.slug });
+        const n = new Notification('Build ready: ' + r.title, { body: [rowProject(r), b ? (STATUS[b.status] || [b.status])[0] + ' on review/' + r.slug : 'On this PC, not published'].filter(Boolean).join('. '), tag: 'review-' + seenKey(r) });
         n.onclick = () => { window.focus(); location.hash = '#builds'; select(r.id); };
       }
     }
@@ -186,11 +226,15 @@
       if (!r.ok) { loadError = r.data.error || 'Could not load builds'; redrawChanged(); return; }
       loadError = null;
       const was = rows.find(x => x.id === selected);
-      ({ branches, rows } = r.data);
+      projects = r.data.projects || [];
+      branches = r.data.branches;
+      rows = r.data.rows.map(row => ({ ...row, id: `${row.key || ''}/${row.id}` }));
       followSelected(was);
       fetchInfo = r.data;
-      if (r.data.job && (!job || job.state !== 'running')) watchJob();
+      for (const p of projects) if (p.job) watchIfIdle(p.key);
+      if (r.data.job) watchIfIdle(firstKey());
       updateAlerts();
+      if (window.Projects) window.Projects.changed();
       if (wanted) { const slug = wanted; wanted = null; if (selectSlug(slug)) return; }
       if (selected && !rows.some(x => x.id === selected)) { selected = null; detail = null; local = null; remote = null; merged = null; }
       await loadSelected(force);
@@ -208,11 +252,12 @@
 
   function slugOf(row) { return (row.review || row.local || row.remote || row.main || row).slug; }
 
-  function markOf(row) { return window.Sessions && window.Sessions.markFor(slugOf(row)); }
+  // A session is matched to the first project's features only, so far.
+  function markOf(row) { return window.Sessions && keyOf(row) === firstKey() && window.Sessions.markFor(slugOf(row)); }
 
   let wanted = null;  // a feature to select once the rows are here
   function selectSlug(slug) {
-    const row = rows.find(x => x.id === slug) || rows.find(x => slugOf(x) === slug);
+    const row = rows.find(x => x.id === slug) || rows.find(x => slugOf(x) === slug && keyOf(x) === firstKey()) || rows.find(x => slugOf(x) === slug);
     if (row) select(row.id);
     return !!row;
   }
@@ -220,7 +265,8 @@
   // Someone else's branch with the same name moves local work to its own row, "local:<slug>", and back when that branch goes.
   function followSelected(was) {
     if (!was || !was.local || !['in-progress', 'ready'].includes(was.group)) return;
-    const other = was.id.startsWith('local:') ? was.id.slice('local:'.length) : 'local:' + was.id;
+    const at = was.id.indexOf('/') + 1, id = was.id.slice(at);
+    const other = was.id.slice(0, at) + (id.startsWith('local:') ? id.slice('local:'.length) : 'local:' + id);
     const row = rows.find(x => x.id === was.id);
     if ((!row || !row.local) && rows.some(x => x.id === other && x.local)) selected = other;
   }
@@ -230,13 +276,14 @@
     const row = rows.find(x => x.id === id);
     let review = null, work = null, onGitHub = null, onMain = null, told = null;
     if (row) {
-      const project = fetchInfo.work && fetchInfo.work.project;
+      const key = keyOf(row);
+      const project = fetchInfo.work && (key || fetchInfo.work.project);
       const slug = (row.review || row.local || row.remote || row.main || row).slug;
       const [a, b, c, g, h] = await Promise.all([
-        !row.review ? null : api('GET', 'branches/' + encodeURIComponent(row.review.slug)),
-        row.local ? api('GET', 'local/' + encodeURIComponent(row.local.slug)) : null,
-        row.main ? api('GET', 'merged/' + encodeURIComponent(row.main.slug)) : null,
-        row.remote ? api('GET', 'remote/' + encodeURIComponent(row.remote.slug)) : null,
+        !row.review ? null : api('GET', ofProject('branches/' + encodeURIComponent(row.review.slug), key)),
+        row.local ? api('GET', ofProject('local/' + encodeURIComponent(row.local.slug), key)) : null,
+        row.main ? api('GET', ofProject('merged/' + encodeURIComponent(row.main.slug), key)) : null,
+        row.remote ? api('GET', ofProject('remote/' + encodeURIComponent(row.remote.slug), key)) : null,
         project ? workApi(`projects/${encodeURIComponent(project)}/features/${encodeURIComponent(slug)}`) : null]);
       if (selected !== id) return;  // another row was picked meanwhile
       // After a failed request, keep what the panel shows, with anything typed in it.
@@ -265,8 +312,9 @@
     merged = null;
     history = null;
     const row = rowOf(id);
-    if (row.waiting) markSeen(row.slug, row.waiting);
-    else if (row.review && row.review.sha) markSeen(row.slug, row.review.sha);
+    job = jobs[selectedKey()] || null;
+    if (row.waiting) markSeen(seenKey(row), row.waiting);
+    else if (row.review && row.review.sha) markSeen(seenKey(row), row.review.sha);
     updateAlerts();
     loadSelected(true);
     if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0);
@@ -275,27 +323,32 @@
   async function act(route, body, confirmText) {
     if (confirmText && !window.confirm(confirmText)) return null;
     message = null;
-    let r = await api('POST', route, body);
+    const key = route === 'refresh' ? null : selectedKey();
+    let r = await api('POST', ofProject(route, key), body);
     if (r.status === 403) {  // the server was restarted, so it has a new token
       await loadToken();
-      r = await api('POST', route, body);
+      r = await api('POST', ofProject(route, key), body);
     }
     if (!r.ok) {
       message = { error: true, text: r.data.error || ('HTTP ' + r.status), data: r.data };
-      if (r.data.error === 'busy') watchJob();
+      if (r.data.error === 'busy') watchJob(key);
     }
-    if (r.ok && r.data && r.data.state === 'running') { job = r.data; watchJob(); }
+    if (r.ok && r.data && r.data.state === 'running') { job = jobs[key] = r.data; watchJob(key); }
     await loadBuilds(true);
     return r;
   }
 
-  function watchJob() {
-    clearTimeout(jobTimer);
+  function watchIfIdle(key) {
+    if (!(jobs[key] && jobs[key].state === 'running')) watchJob(key);
+  }
+
+  function watchJob(key) {
+    clearTimeout(timers[key]);
     const tick = async () => {
-      const r = await api('GET', 'job');
-      job = r.ok ? r.data.job : null;
-      renderJob();
-      if (job && job.state === 'running') jobTimer = setTimeout(tick, 1000);
+      const r = await api('GET', ofProject('job', key));
+      jobs[key] = r.ok ? r.data.job : null;
+      if (key === selectedKey()) { job = jobs[key]; renderJob(); }
+      if (jobs[key] && jobs[key].state === 'running') timers[key] = setTimeout(tick, 1000);
       else loadBuilds(true);
     };
     tick();
@@ -305,9 +358,10 @@
 
   // What each part shows. A part is redrawn only when this changes, so a refresh doesn't disturb typing or scrolling.
   function state() {
-    const { job: _, branches: __, rows: ___, ...bar } = fetchInfo;
+    const { job: _, branches: __, rows: ___, projects: ____, ...bar } = fetchInfo;
+    const told = projects.map(p => [p.key, p.name, p.hidden, p.state, p.errors]);
     return {
-      bar: JSON.stringify([bar, loadError]),
+      bar: JSON.stringify([bar, told, loadError]),
       list: JSON.stringify([rows, selected, rows.map(markOf), waitingSessions().map(x => [x.id, x.since])]),
       detail: JSON.stringify([selected, { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }, local && local.pages]),
       log: JSON.stringify([detail, local && local.ready, merged].map(d => d && [d.lastLog, d.lastJob])),
@@ -327,9 +381,10 @@
   }
 
   function render() {
+    job = jobs[selectedKey()] || null;
     keepFocus(() => {
       root.textContent = '';
-      if (fetchInfo.cloneReady === false) root.append(renderSetup());
+      if (fetchInfo.cloneReady === false && !rows.length) root.append(renderSetup());
       else root.append(renderBar(), renderList(), renderDetail());
       renderJob();
     });
@@ -338,9 +393,10 @@
   }
 
   function redrawChanged() {
+    job = jobs[selectedKey()] || null;
     const now = state();
     const bar = root.querySelector('.rb-bar'), list = root.querySelector('.rb-list'), box = root.querySelector('.rb-detail');
-    if (fetchInfo.cloneReady === false || !bar || !list || !box) { if (now.bar !== drawn.bar || !root.firstChild) render(); return; }
+    if ((fetchInfo.cloneReady === false && !rows.length) || !bar || !list || !box) { if (now.bar !== drawn.bar || !root.firstChild) render(); return; }
     keepFocus(() => {
       if (now.bar !== drawn.bar) bar.replaceWith(renderBar());
       if (now.list !== drawn.list) list.replaceWith(renderList());
@@ -379,13 +435,21 @@
       bar.append(el('button', { type: 'button', text: 'Turn on alerts', onclick: () => Notification.requestPermission().then(render) }));
     }
     if (fetchInfo.fetchError) bar.append(el('div', { class: 'rb-message error', text: 'Could not reach the remote: ' + fetchInfo.fetchError }));
-    if (!fetchInfo.godotFound) bar.append(el('div', { class: 'rb-message error', text: 'Godot was not found. Set GODOT_BIN, or GODOT_BIN in .runsettings.' }));
+    // Only a project that uses Godot misses it.
+    const godot = projects.length ? projects[0].errors.some(e => e.startsWith('Godot was not found')) : !fetchInfo.godotFound;
+    if (godot) bar.append(el('div', { class: 'rb-message error', text: 'Godot was not found. Set GODOT_BIN, or GODOT_BIN in .runsettings.' }));
     if (fetchInfo.fetchNote) bar.append(el('div', { class: 'rb-message', text: fetchInfo.fetchNote }));
     if (loadError) bar.append(el('div', { class: 'rb-message error', text: loadError }));
     const work = fetchInfo.work || {};
     if (work.error) bar.append(el('div', { class: 'rb-message error', text: `${work.error} Notes and blocks are not shown, and new reports wait. How to put a backup back is in docs/dashboard.md of the Configs repo.` }));
     if (work.refused) bar.append(el('div', { class: 'rb-message error', text: `${count(work.refused, 'report was', 'reports were')} refused. Each file in ${work.refusedFolder} says why.` }));
     for (const e of fetchInfo.localErrors || []) bar.append(el('div', { class: 'rb-message error', text: e.message || `Could not read local work in ${e.folder}: ${e.error}` }));
+    for (const p of projects.filter(x => !x.hidden)) {
+      if (p.state === 'reading') bar.append(el('span', { class: 'muted', text: `Reading ${p.name}...` }));
+      // The first project's other problems are said above already.
+      const errors = p.key !== firstKey() || p.state === 'problem' ? p.errors : p.errors.filter(e => /mainBranch|projectKey/.test(e));
+      if (errors.length) bar.append(el('div', { class: 'rb-message error', text: `${p.name}: ${errors.join(' ')}` }));
+    }
     return bar;
   }
 
@@ -473,6 +537,7 @@
     const line = (head, text) => el('span', { class: 'rb-line' }, el('strong', { text: head + ' ' }), text);
     if (needsYou(row)) {
       if (s.blocked) return line('Question:', s.blocked);
+      if (row.looksGood) return line('You:', 'ask its session to merge it.');
       return line('You:', s.stage === 'awaiting-approval' ? 'read the design, then approve it.' : 'test and play it, then say what to change.');
     }
     return row.group === 'in-progress' && s.next ? line('Next:', s.next) : null;
@@ -488,7 +553,7 @@
       const mark = MARKS[markOf(row)];
       const updated = row.shown && row.shown.updated && ['ready', 'in-progress'].includes(row.group) ? Date.parse(row.shown.updated) / 1000 : 0;
       return el('button', { type: 'button', id: 'rb-row-' + id, class: 'rb-item', 'aria-current': String(id === selected), onclick: () => select(id) },
-        name, el('span', { class: 'rb-meta' }, projectChip(row.project), ...chips, mark ? chip(...mark) : null, updated ? el('span', { class: 'muted rb-when' }, agoText(updated)) : null),
+        name, el('span', { class: 'rb-meta' }, projectChip(rowProject(row)), ...chips, row.looksGood ? chip('Looks good', 'ok') : null, mark ? chip(...mark) : null, updated ? el('span', { class: 'muted rb-when' }, agoText(updated)) : null),
         cardLine(row), gateBar(row.group === 'in-progress' && row.shown));
     };
     const doneItem = x => item(x.id, x.title, [el('span', { class: 'muted', text: x.main && x.main.merged ? 'Done ' + x.main.merged : 'Branch only, no feature page' }),
@@ -496,12 +561,12 @@
     const reviewItem = ({ id, title, shown, review: b, local: w, remote: g }) => item(id, title, [statusChip(b.status), ...shortStage(shown).slice(1),
       w && w.newer ? chip(count(w.newer, 'newer commit here', 'newer commits here'), 'loc') : null,
       !w && g && g.newer ? chip(count(g.newer, 'newer commit on GitHub', 'newer commits on GitHub'), '') : null,
-      b.gameRunning ? chip('Game running', 'warn') : null], b.sha && b.status !== 'merged' && s[b.slug] !== b.sha);
+      b.gameRunning ? chip('Game running', 'warn') : null], b.sha && b.status !== 'merged' && !wasSeen(s, rowOf(id), b.sha));
     // Ready for review with nothing published: the work in the folder here.
     const hereItem = ({ id, title, shown, waiting, local: w }) => item(id, title, [
       ...shortStage(shown), localChip(w), chip('Not published', ''),
       w.uncommitted ? chip(`${w.uncommitted} uncommitted`, '') : null,
-      rowOf(id).review && rowOf(id).review.gameRunning ? chip('Game running', 'warn') : null], s[rowOf(id).slug] !== waiting);
+      rowOf(id).review && rowOf(id).review.gameRunning ? chip('Game running', 'warn') : null], !wasSeen(s, rowOf(id), waiting));
     const workItem = ({ id, title, shown, review: b, local: w, remote: g }) => item(id, title, [
       ...shortStage(shown), w ? localChip(w) : g ? remoteChip(g) : null,
       w && w.uncommitted ? chip(`${w.uncommitted} uncommitted`, '') : null,
@@ -548,7 +613,7 @@
   // What the "Needs you" group holds: features, and waiting sessions whose feature has no card there.
   function needsList() {
     const needing = rows.filter(needsYou);
-    const covered = new Set(needing.map(slugOf));
+    const covered = new Set(needing.filter(r => keyOf(r) === firstKey()).map(slugOf));
     return { rows: needing, sessions: waitingSessions().filter(x => !(x.feature && covered.has(x.feature.slug))) };
   }
 
@@ -574,7 +639,7 @@
     if (!found.length) return null;
     return el('section', { class: 'rb-group-rows rb-lately', 'aria-label': 'Finished lately' }, el('h2', { text: 'Finished lately' }),
       ...found.map(([r, day]) => el('button', { type: 'button', id: 'rb-lately-' + r.id, class: 'rb-short', 'aria-current': String(r.id === selected), onclick: () => select(r.id) },
-        el('span', { class: 'rb-title', text: r.title }), projectChip(r.project), el('span', { class: 'muted rb-when', text: dayText(day) }))));
+        el('span', { class: 'rb-title', text: r.title }), projectChip(rowProject(r)), el('span', { class: 'muted rb-when', text: dayText(day) }))));
   }
 
   function commitList(commits) {
@@ -622,15 +687,17 @@
 
   function acceptanceUrl(d) {
     const rel = d.manifest.acceptancePage.slice(('docs/features/' + d.slug + '/').length);
-    return '/review-files/' + encodeURIComponent(d.slug) + '/' + rel.split('/').map(encodeURIComponent).join('/');
+    return filesAt(selectedKey()) + '/review-files/' + encodeURIComponent(d.slug) + '/' + rel.split('/').map(encodeURIComponent).join('/');
   }
 
   // The feature's own folder holds the published commit, or work on top of it, so it can be tested and played with no pull.
   function renderHere(d, running, invalid, working) {
     const h = d.here, slug = d.slug;
     const off = running || invalid || d.gameRunning;
-    const run = (text, suite, none) => el('button', { type: 'button', text, disabled: off || none, onclick: () => act(`branches/${slug}/run-here`, { suite }) });
-    const play = (text, mode, none, kind) => el('button', { type: 'button', class: kind, text, disabled: off || none, onclick: () => act(`branches/${slug}/play-here`, { mode }) });
+    const run = (text, suite, none) => !can(suite === 'acceptance' ? 'tests.named' : `tests.${suite}`) ? null
+      : el('button', { type: 'button', text, disabled: off || none, onclick: () => act(`branches/${slug}/run-here`, { suite }) });
+    const play = (text, mode, none, kind) => !can(mode === 'demo' ? 'playDemo' : 'play') ? null
+      : el('button', { type: 'button', class: kind, text, disabled: off || none, onclick: () => act(`branches/${slug}/play-here`, { mode }) });
     const extra = [h.newer ? count(h.newer, 'newer commit', 'newer commits') : null,
       h.uncommitted ? `${count(h.uncommitted, 'file', 'files')} not committed yet` : null].filter(Boolean).join(' and ');
     const published = d.published !== false;
@@ -660,11 +727,11 @@
 
     const actions = el('div', { class: 'rb-actions' },
       el('button', { type: 'button', class: here ? '' : 'primary', text: d.pulled ? 'Pull again and build' : 'Pull and build', disabled: running || invalid || d.gameRunning, onclick: () => act(`branches/${slug}/pull`) }),
-      el('button', { type: 'button', text: 'Run acceptance integs', disabled: running || !built || invalid || !(d.manifest && d.manifest.acceptanceTests.length), onclick: () => act(`branches/${slug}/run`, { suite: 'acceptance' }) }),
-      el('button', { type: 'button', text: 'Run quick', disabled: running || !built || invalid, onclick: () => act(`branches/${slug}/run`, { suite: 'quick' }) }),
-      el('button', { type: 'button', text: 'Run full', disabled: running || !built || invalid, onclick: () => act(`branches/${slug}/run`, { suite: 'full' }) }),
-      el('button', { type: 'button', class: here ? '' : 'primary', text: 'Play demo slice', disabled: !built || invalid || d.gameRunning || !(d.manifest && d.manifest.demoSlice), title: d.manifest && d.manifest.demoSlice ? d.manifest.demoSlice.room : 'This branch has no demo slice', onclick: () => act(`branches/${slug}/play`, { mode: 'demo' }) }),
-      el('button', { type: 'button', text: 'Play from the start', disabled: !built || invalid || d.gameRunning, onclick: () => act(`branches/${slug}/play`, { mode: 'start' }) }));
+      !can('tests.named') ? null : el('button', { type: 'button', text: 'Run acceptance integs', disabled: running || !built || invalid || !(d.manifest && d.manifest.acceptanceTests.length), onclick: () => act(`branches/${slug}/run`, { suite: 'acceptance' }) }),
+      !can('tests.quick') ? null : el('button', { type: 'button', text: 'Run quick', disabled: running || !built || invalid, onclick: () => act(`branches/${slug}/run`, { suite: 'quick' }) }),
+      !can('tests.full') ? null : el('button', { type: 'button', text: 'Run full', disabled: running || !built || invalid, onclick: () => act(`branches/${slug}/run`, { suite: 'full' }) }),
+      !can('playDemo') ? null : el('button', { type: 'button', class: here ? '' : 'primary', text: 'Play demo slice', disabled: !built || invalid || d.gameRunning || !(d.manifest && d.manifest.demoSlice), title: d.manifest && d.manifest.demoSlice ? d.manifest.demoSlice.room : 'This branch has no demo slice', onclick: () => act(`branches/${slug}/play`, { mode: 'demo' }) }),
+      !can('play') ? null : el('button', { type: 'button', text: 'Play from the start', disabled: !built || invalid || d.gameRunning, onclick: () => act(`branches/${slug}/play`, { mode: 'start' }) }));
     const pulled = [actions,
       el('p', { class: 'muted', text: d.worktree ? 'Folder: ' + d.worktree : 'Not pulled yet. Nothing from this branch runs until you press a button.' }),
       built && d.tests.length ? renderTestPicker(d, slug, running) : null].filter(Boolean);
@@ -696,7 +763,7 @@
       const more = r.newer || r.uncommitted;
       const about = r.published ? `The published version plus ${r.newer} newer commits and ${r.uncommitted} uncommitted files` : `${r.uncommitted} uncommitted files`;
       found.push(el('p', {}, chip(suite, ''), ' ', chip(r.passed ? 'Passed' : r.state === 'cancelled' ? 'Cancelled' : 'Failed', r.passed ? 'ok' : 'bad'),
-        (r.published || r.sha) !== d.sha ? chip('Stale', 'warn') : null,
+        (r.current === undefined ? (r.published || r.sha) !== d.sha : !r.current) ? chip('Stale', 'warn') : null,
         more ? el('span', { title: about }, chip(r.published ? 'Includes unpublished changes' : 'Includes uncommitted files', 'warn')) : null,
         r.changed ? el('span', { title: r.changed }, chip('Folder changed during the run', 'warn')) : null,
         el('span', { class: 'muted', text: ` ${when(r.at)}, at ${r.sha.slice(0, 8)} in ${r.folder}` })));
@@ -757,7 +824,7 @@
       g.commits.length ? el('details', {}, el('summary', { text: 'Latest commits not on main' }), commitList(g.commits)) : null].filter(Boolean);
   }
 
-  function remotePages() { return remote ? pagesIn(remote.pages, '/remote-files/' + encodeURIComponent(remote.slug) + '/', 'on GitHub') : []; }
+  function remotePages() { return remote ? pagesIn(remote.pages, filesAt(selectedKey()) + '/remote-files/' + encodeURIComponent(remote.slug) + '/', 'on GitHub') : []; }
 
   function mainRun() {
     const m = merged;
@@ -767,8 +834,8 @@
     const section = el('div', { class: 'rb-section' }, el('h4', { text: 'Test and play on the latest main' }));
     if (tests.length || demo) {
       section.append(el('div', { class: 'rb-actions' },
-        tests.length ? el('button', { type: 'button', text: 'Run integ tests', disabled: running || (!m.built && m.gameRunning), title: tests.join(', '), onclick: () => act(`merged/${m.slug}/run`) }) : null,
-        demo ? el('button', { type: 'button', class: 'primary', text: 'Play demo slice', disabled: running || m.gameRunning, title: demo.room, onclick: () => act(`merged/${m.slug}/play`) }) : null),
+        tests.length && can('tests.named') ? el('button', { type: 'button', text: 'Run integ tests', disabled: running || (!m.built && m.gameRunning), title: tests.join(', '), onclick: () => act(`merged/${m.slug}/run`) }) : null,
+        demo && can('playDemo') ? el('button', { type: 'button', class: 'primary', text: 'Play demo slice', disabled: running || m.gameRunning, title: demo.room, onclick: () => act(`merged/${m.slug}/play`) }) : null),
       el('p', { class: 'muted', text: m.gameRunning ? 'The game is running from main.' : m.built ? 'Main is built and ready.' : 'Main has to be built first, which happens by itself and takes longer.' }));
     } else {
       section.append(el('p', { class: 'muted', text: m.manifest ? 'This feature names no integ tests or demo slice.' : 'This feature has no review.json, so its tests and demo slice are not known.' }));
@@ -802,6 +869,7 @@
   function asked(row) {
     const s = row.shown;
     if (!s || !needsYou(row)) return [];
+    if (row.looksGood && !s.blocked) return [el('p', {}, el('strong', { text: 'You said it looks good. ' }), 'Ask its session to merge it. Nothing is merged for you.')];
     if (s.blocked) {
       return [el('p', {}, el('strong', { text: 'Answer the question: ' }), s.blocked),
         el('p', { class: 'muted', text: (s.session ? `Answer in the session “${s.session}”.` : 'Answer in its session.') + ' The dashboard cannot answer it yet.' })];
@@ -822,11 +890,11 @@
     const near = jobByButtons(m.slug);
     layout(box, {
       title: m.title,
-      chips: [projectChip(rowOf(selected).project), statusChip('merged'), m.merged ? el('span', { class: 'muted', text: 'On main since ' + m.merged }) : null],
+      chips: [projectChip(rowProject(rowOf(selected))), statusChip('merged'), m.merged ? el('span', { class: 'muted', text: 'On main since ' + m.merged }) : null],
       ask,
       run: [mainRun(), jobSection(near)],
       docs: mainPages(),
-      frame: ['/main-files/' + encodeURIComponent(m.slug) + '/acceptance.html', 'Acceptance page on main'],
+      frame: [filesAt(selectedKey()) + '/main-files/' + encodeURIComponent(m.slug) + '/acceptance.html', 'Acceptance page on main'],
       history: timeline(rowOf(selected).shown),
       git: detail && detail.commits && detail.commits.length ? [el('h4', { text: 'Commits not on main' }), commitList(detail.commits)] : [],
     });
@@ -888,7 +956,7 @@
       alerts: d.progressError ? [el('div', { class: 'rb-message error', text: d.progressError })] : [],
       ask: d.status === 'merged' && row.group !== 'done' ? [renderCleanUp(d, running)] : [],
       run: [...controls.run, fold('results:' + slug, 'Test results', [el('div', { class: 'rb-columns' }, hostBox, localBox)], 'rb-section', ran),
-        d.pulled ? renderReview(d) : null].filter(Boolean),
+        d.pulled ? renderReview(d) : d.notesFolder ? folderReview(d, d.slug, row.group === 'ready') : null].filter(Boolean),
       docs: page ? [['acceptance.html', page, 'in the published version']] : [],
       frame: page ? [page, 'Acceptance page from the branch'] : null,
       git: [facts, ...controls.rest, d.commits && d.commits.length ? el('div', {}, el('h4', { text: 'Commits not on main' }), commitList(d.commits)) : null, cleanUp].filter(Boolean),
@@ -911,6 +979,7 @@
 
     const run = [];
     if (ready) run.push(...renderReady(ready), ...hereBefore(ready));
+    if (w && w.notesFolder && !published) run.push(folderReview(w, w.slug, row.group === 'ready'));
     if (remote && remote.why) run.push(el('div', { class: 'rb-message', text: remote.why }));
     if (extra) run.push(...extra.run);
     if (merged) run.push(mainRun());
@@ -927,14 +996,14 @@
     if (extra) git.push(el('h4', { text: 'The published version' }), ...extra.git);
 
     const docs = [...(extra ? extra.docs : []),
-      ...(w ? pagesIn(w.pages, `/local-files/${encodeURIComponent(w.slug)}/`, 'in the folder on this PC') : []),
+      ...(w ? pagesIn(w.pages, `${filesAt(selectedKey())}/local-files/${encodeURIComponent(w.slug)}/`, 'in the folder on this PC') : []),
       ...(ready && ready.acceptancePage ? [['acceptance.html', ready.acceptancePage, 'in the folder on this PC']] : []),
       ...remotePages(), ...mainPages()];
     // The page in the folder is listed by name too, so the same address is not offered twice.
     const addresses = new Set();
     layout(box, {
       title: row.title,
-      chips: [projectChip(row.project), published ? statusChip(published.status) : null, ...shortStage(s), w ? localChip(w) : row.remote ? remoteChip(row.remote) : null, merged ? chip('Earlier version merged', 'ok') : null],
+      chips: [projectChip(rowProject(row)), row.looksGood ? chip('Looks good', 'ok') : null, published ? statusChip(published.status) : null, ...shortStage(s), w ? localChip(w) : row.remote ? remoteChip(row.remote) : null, merged ? chip('Earlier version merged', 'ok') : null],
       status: s, alerts: [...alerts, ...(extra ? extra.alerts : [])],
       ask: [...asked(row), ...(extra ? extra.ask : [])], run,
       docs: docs.filter(([, href]) => !addresses.has(href) && addresses.add(href)),
@@ -945,7 +1014,7 @@
 
   // Run named tests: closed at first, the branch's acceptance tests on top, then the rest grouped by suite.
   function renderTestPicker(d, slug, running) {
-    const picked = drafts.picked[slug] || (drafts.picked[slug] = new Set());
+    const picked = drafts.picked[draftKey(slug)] || (drafts.picked[draftKey(slug)] = new Set());
     const known = new Set(d.tests.map(t => t.name));
     for (const name of [...picked]) if (!known.has(name)) picked.delete(name);
     const acceptance = new Set(d.manifest ? d.manifest.acceptanceTests : []);
@@ -962,7 +1031,7 @@
     const runButton = el('button', { type: 'button', class: 'primary', text: 'Run selected', disabled: true });
     const clear = el('button', { type: 'button', text: 'Clear' });
     const filter = el('input', { type: 'search', id: 'rb-test-filter', placeholder: 'Filter by name or description', 'aria-label': 'Filter tests' });
-    filter.value = drafts.filter[slug] || '';
+    filter.value = drafts.filter[draftKey(slug)] || '';
     const empty = el('p', { class: 'rb-empty', text: 'No tests match the filter.' });
     const groupBoxes = [];
 
@@ -1021,18 +1090,18 @@
       groupBoxes.push({ node, rows, all });
     }
 
-    filter.addEventListener('input', () => { drafts.filter[slug] = filter.value; sync(); });
+    filter.addEventListener('input', () => { drafts.filter[draftKey(slug)] = filter.value; sync(); });
     clear.addEventListener('click', () => { picked.clear(); sync(); });
     runButton.addEventListener('click', () => {
       const tests = d.tests.map(t => t.name).filter(n => picked.has(n));
       if (tests.length) act(`branches/${slug}/run`, { suite: 'named', tests });
     });
 
-    const details = el('details', { class: 'rb-section rb-picker', open: !!drafts.pickerOpen[slug] },
+    const details = el('details', { class: 'rb-section rb-picker', open: !!drafts.pickerOpen[draftKey(slug)] },
       el('summary', {}, el('h3', { text: 'Run named tests' }), ' ', count),
       el('div', { class: 'rb-actions rb-picker-bar' }, filter, runButton, clear),
       list, empty);
-    details.addEventListener('toggle', () => { drafts.pickerOpen[slug] = details.open; });
+    details.addEventListener('toggle', () => { drafts.pickerOpen[draftKey(slug)] = details.open; });
     sync();
     return details;
   }
@@ -1070,11 +1139,11 @@
     const earlier = merged ? fold('onmain', 'Or test and play the version on main', [mainRun()]) : null;
     layout(box, {
       title: row.title || d.title,
-      chips: [projectChip(row.project), statusChip(d.status), ...shortStage(row.shown).slice(1)],
+      chips: [projectChip(rowProject(row)), row.looksGood ? chip('Looks good', 'ok') : null, statusChip(d.status), ...shortStage(row.shown).slice(1)],
       status: row.shown, alerts: part.alerts,
       ask: [...asked(row), ...part.ask],
       run: [...part.run, earlier, jobSection(near)].filter(Boolean),
-      docs: [...part.docs, ...(local ? pagesIn(local.pages, `/local-files/${encodeURIComponent(local.slug)}/`, 'in the folder on this PC') : []),
+      docs: [...part.docs, ...(local ? pagesIn(local.pages, `${filesAt(selectedKey())}/local-files/${encodeURIComponent(local.slug)}/`, 'in the folder on this PC') : []),
         ...remotePages(), ...mainPages()],
       frame: part.frame,
       history: timeline(row.shown),
@@ -1103,21 +1172,21 @@
 
     if (d.uncommitted.length) {
       const msg = el('input', { type: 'text', id: 'rb-commit-message', placeholder: 'Commit message' });
-      msg.value = drafts.commit[slug] || '';
-      msg.addEventListener('input', () => { drafts.commit[slug] = msg.value; });
+      msg.value = drafts.commit[draftKey(slug)] || '';
+      msg.addEventListener('input', () => { drafts.commit[draftKey(slug)] = msg.value; });
       section.append(el('div', { class: 'rb-message' }, el('p', { text: 'Uncommitted changes in this branch folder: ' + d.uncommitted.join(', ') }),
         el('div', { class: 'rb-actions' }, msg,
           el('button', { type: 'button', text: 'Commit them', onclick: async () => {
             if (!msg.value.trim()) return;
             const r = await act(`branches/${slug}/commit`, { message: msg.value });
-            if (r && r.ok) drafts.commit[slug] = '';
+            if (r && r.ok) drafts.commit[draftKey(slug)] = '';
           } }),
           el('button', { type: 'button', class: 'danger', text: 'Throw them away', onclick: () => act(`branches/${slug}/throw-away`, { confirm: true }, 'Throw away the uncommitted changes in this branch folder? This cannot be undone.') }))));
     }
 
     const notes = el('textarea', { id: 'rb-notes', placeholder: 'Playtest notes: where, when, what you were doing and how it felt.' });
-    notes.value = drafts.notes[slug] || '';
-    notes.addEventListener('input', () => { drafts.notes[slug] = notes.value; });
+    notes.value = drafts.notes[draftKey(slug)] || '';
+    notes.addEventListener('input', () => { drafts.notes[draftKey(slug)] = notes.value; });
     const willPush = d.localCommits.length ? el('p', { class: 'muted', text: 'Sending also pushes: ' + d.localCommits.map(c => c.subject).join('; ') }) : null;
     section.append(...[el('h4', { text: 'Playtest notes' }),
       d.notesError ? el('div', { class: 'rb-message error', text: 'Not sent yet: ' + d.notesError }) : null,
@@ -1126,10 +1195,34 @@
         el('button', { type: 'button', class: 'primary', text: 'Send notes', disabled: !!d.uncommitted.length || d.status === 'gone', onclick: async () => {
           if (!notes.value.trim()) return;
           const r = await act(`branches/${slug}/notes`, { text: notes.value });
-          if (r && r.ok) { drafts.notes[slug] = ''; render(); }
+          if (r && r.ok) { drafts.notes[draftKey(slug)] = ''; render(); }
         } }),
         d.localCommits.length ? el('button', { type: 'button', text: 'Retry sending', onclick: () => act(`branches/${slug}/notes`, { retry: true }) }) : null)].filter(Boolean));
     if (d.notes) section.append(el('details', { open: !!drafts.notesOpen, ontoggle: e => { drafts.notesOpen = e.target.open; } }, el('summary', { text: 'Notes on the branch so far' }), el('div', { class: 'rb-log', text: d.notes })));
+    return section;
+  }
+
+  // Notes and "Looks good" with no pulled copy: they go to the feature's own folder, with no git command.
+  function folderReview(d, slug, ready) {
+    const key = draftKey(slug);
+    const notes = el('textarea', { id: 'rb-notes', 'aria-label': 'Notes', placeholder: 'Notes: where, when, what you were doing and how it felt.' });
+    notes.value = drafts.notes[key] || '';
+    notes.addEventListener('input', () => { drafts.notes[key] = notes.value; });
+    const mark = (playtested, approved) => act(`branches/${slug}/mark`, { playtested, approved });
+    const section = el('div', { class: 'rb-section', id: 'rb-review' }, el('h4', { text: 'Your review' }));
+    if (d.approved) {
+      section.append(el('p', {}, chip('Looks good', 'ok'), ' Ask its session to merge it. This ends if the work changes.'),
+        el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-unapprove', text: 'Take back “Looks good”', onclick: () => mark(d.playtested, false) })));
+    } else if (ready) {
+      section.append(el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-approve', class: 'primary', text: 'Looks good', onclick: () => mark(true, true) })),
+        el('p', { class: 'muted', text: 'Remembered for the work as it is now. It never merges.' }));
+    }
+    section.append(notes, el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-send', text: 'Send notes', onclick: async () => {
+      if (!notes.value.trim()) return;
+      const r = await act(`branches/${slug}/notes`, { text: notes.value });
+      if (r && r.ok) { drafts.notes[key] = ''; message = { text: `Note added to docs/features/${slug}/playtest-notes.md in ${r.data.folder}. Its agent reads it when it next looks.` }; render(); }
+    } })), el('p', { class: 'muted', text: `Added to docs/features/${slug}/playtest-notes.md in ${d.notesFolder}. Nothing is committed.` }));
+    if (d.notes) section.append(el('details', { open: !!drafts.notesOpen, ontoggle: e => { drafts.notesOpen = e.target.open; } }, el('summary', { text: 'Notes so far' }), el('div', { class: 'rb-log', text: d.notes })));
     return section;
   }
 
@@ -1177,7 +1270,10 @@
   }
 
   window.RemoteBuilds = {
-    el, chip, stageChips, api, loadToken,  // for roadmap.js and sessions.js
+    el, chip, stageChips, api, loadToken,  // for roadmap.js, sessions.js and projects.js
+    needsYou, agoText,
+    reload: () => loadBuilds(true),
+    data: () => ({ projects, rows }),
     open(id) { location.hash = '#builds'; select(id); },
     openSlug(slug) {
       location.hash = '#builds';

@@ -36,6 +36,7 @@
       <a href="#roadmap" data-view="roadmap">Roadmap</a>
       <a href="#docs" data-view="docs">Docs</a>
       <a href="#sessions" data-view="sessions">Sessions<span id="sessions-badge" class="badge" hidden></span></a>
+      <a href="#projects" data-view="projects">Projects</a>
     </nav>
   </header>
   <section id="view-docs">
@@ -47,6 +48,7 @@
   <section id="view-builds" hidden></section>
   <section id="view-roadmap" hidden></section>
   <section id="view-sessions" hidden></section>
+  <section id="view-projects" hidden></section>
   <script>
     const INDEX_URL = '../TestResults/docs-index.json';
     let docs = [];
@@ -153,7 +155,7 @@
       });
 
     // Views: #docs (default), #builds and #roadmap, switched from the top menu. The hash keeps the view across reloads.
-    const views = ['docs', 'builds', 'roadmap', 'sessions'];
+    const views = ['docs', 'builds', 'roadmap', 'sessions', 'projects'];
     const menu = document.getElementById('menu');
     function showView() {
       const view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'docs';
@@ -164,12 +166,14 @@
       if (window.RemoteBuilds) window.RemoteBuilds.visible(view === 'builds');
       if (window.Roadmap) window.Roadmap.visible(view === 'roadmap');
       if (window.Sessions) window.Sessions.visible(view === 'sessions');
+      if (window.Projects) window.Projects.visible(view === 'projects');
     }
     window.addEventListener('hashchange', showView);
   </script>
   <script src="review/builds.js"></script>
   <script src="review/roadmap.js"></script>
   <script src="review/sessions.js"></script>
+  <script src="review/projects.js"></script>
   <script>showView();</script>
 </body>
 </html>

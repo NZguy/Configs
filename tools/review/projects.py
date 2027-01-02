@@ -315,7 +315,8 @@ class Projects:
             plan = p.cache[1]
             out["epics"] += [{**e, "key": p.key} for e in plan["epics"]]
             out["other"] += [{**o, "key": p.key} for o in plan["other"]]
-            if plan["error"]:
+            # A roadmap is optional, so a project added without one has nothing wrong with it.
+            if plan["error"] and (p.first or not plan["error"].endswith("is not on main yet.")):
                 state["errors"].append(plan["error"])
         return out
 

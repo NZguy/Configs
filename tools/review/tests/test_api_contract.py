@@ -343,6 +343,7 @@ ROUTES = {
     ("GET", "/docs/index.html"),
     ("GET", "/docs/review/builds.css"),
     ("GET", "/docs/review/builds.js"),
+    ("GET", "/docs/review/projects.js"),
     ("GET", "/docs/review/roadmap.js"),
     ("GET", "/docs/review/sessions.js"),
     ("GET", "/{a file under --root}"),

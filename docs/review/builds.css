@@ -124,3 +124,30 @@ a.rm-name { text-decoration: none; }
 .ss-row { max-width: 46rem; margin: 0; padding: .6rem .9rem; background: var(--panel); border: 1px solid #2a3d43; border-radius: 6px; overflow-wrap: anywhere; }
 .ss-row.ss-need { border-color: var(--warn); }
 .ss-row button { margin-top: .3rem; padding: .2rem .7rem; min-height: 2rem; font: inherit; font-size: .9rem; background: var(--field); color: var(--ink); border: 1px solid var(--edge); border-radius: 4px; cursor: pointer; }
+
+/* Projects view */
+#view-projects { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 0 1.4rem; align-items: start; }
+#view-projects[hidden] { display: none; }
+#view-projects h2 { margin: 0 0 .5rem; font-size: 1.05rem; }
+#view-projects .pj-count { margin-top: 1rem; color: var(--muted); }
+.pj-main { min-width: 0; }
+.pj-form { display: flex; gap: .6rem; }
+.pj-form input { flex: 1; min-width: 0; padding: .5rem .7rem; font: inherit; background: var(--field); color: var(--ink); border: 1px solid var(--edge); border-radius: 4px; }
+#view-projects button.primary { background: var(--edge); color: #10191d; font-weight: 600; }
+.pj-found { border-top: 1px solid #2a3d43; margin-top: .8rem; padding-top: .4rem; }
+.pj-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: .8rem; }
+.pj-card { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.pj-top, .pj-links { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1rem; }
+.pj-top > span:last-child { margin-left: auto; font-size: .85rem; }
+.pj-links button.pj-remove { margin-left: auto; min-height: 0; padding: 0; color: var(--link); background: none; border: 0; text-decoration: underline; }
+.pj-none { color: var(--bad); }
+.pj-back { overflow-wrap: anywhere; }
+@media (max-width: 760px) { #view-projects { grid-template-columns: minmax(0, 1fr); } }
+/* Roadmap with several projects: a column each */
+.rm-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 1.2rem; align-items: start; }
+.rm-project { min-width: 0; overflow-wrap: anywhere; }
+.rm-project h2 { margin: 0 0 .6rem; }
+.rm-epic h3 { font-size: 1.05rem; margin: 0 0 .4rem; }
+.rm-epic h3 .muted { font-size: .85rem; font-weight: 400; }
+.rm-epic h3 a { font-size: .85rem; font-weight: 400; margin-left: .6rem; }
+.rm-project .rm-text { flex-basis: 14rem; }
