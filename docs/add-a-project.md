@@ -117,7 +117,7 @@ Add what your build and tests write, such as `TestResults/`, to `.gitignore`. Ot
 
 ## Without GitHub, and without commands
 
-**Without a GitHub copy**, you still get the roadmap, the documents, the stages, the run buttons, **Looks good** and **Send notes**. The dashboard runs the work in the folder it is in. **Send notes** adds your note to `docs/features/<name>/playtest-notes.md` in that folder and commits nothing. There is nothing to pull, and nothing is ever merged for you. Notes need the work to be on a branch other than the main one.
+**Without a GitHub copy**, you still get the roadmap, the documents, the stages, the run buttons, **Looks good** and **Send notes**. The dashboard runs the work in the folder it is in. **Send notes** adds your note to `docs/features/<name>/playtest-notes.md` in that folder and commits nothing. There is nothing to pull, and nothing is ever merged for you. Notes need the work to be on its branch, `feature/<name>`.
 
 **Without commands**, there are no run buttons. Everything else works.
 
