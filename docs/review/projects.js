@@ -9,6 +9,7 @@
   const GUIDE = '/dashboard/docs/add-a-project.md';
   let showing = false;
   let drawn = null;
+  let removedOpen = false;  // the "Removed from the list" fold, kept across redraws
   let typed = '';       // the folder in the box, kept across refreshes
   let found = null;     // what a look at that folder gave, waiting to be confirmed
   let problem = null;   // why the last step did not work
@@ -145,7 +146,8 @@
       el('div', { class: 'pj-cards' }, ...picked.map(p => card(p, rows, p.key === projects[0].key))));
     if (unlisted.length) main.append(offered(unlisted));
     if (hidden.length) {
-      main.append(el('details', { class: 'rb-section' }, el('summary', { text: `Removed from the list (${hidden.length})` }),
+      main.append(el('details', { class: 'rb-section', id: 'pj-removed', open: removedOpen, ontoggle: e => { removedOpen = e.target.open; } },
+        el('summary', { text: `Removed from the list (${hidden.length})` }),
         ...hidden.map(p => el('p', { class: 'pj-back' }, projectChip(p.key, p.name), ' ', el('code', { text: p.folder }), ' ',
           el('button', { type: 'button', id: 'pj-back-' + p.key, text: 'Add back', onclick: () => step({ key: p.key, hidden: false }, () => { done = `${p.name} is back.`; }) })))));
     }
@@ -164,7 +166,7 @@
     if (!showing) return;
     const { projects, rows, unlisted } = data();
     const now = JSON.stringify([projects.map(p => ({ ...p, lastRead: !!p.lastRead, job: !!p.job })), rows.map(r => [r.key, r.group, r.shown && r.shown.stage]),
-      projects.map(p => needsCount(p.key)), unlisted.map(u => u.folder)]);
+      projects.map(p => needsCount(p.key)), unlisted.map(u => u.folder), projects.map(p => !window.ProjectFilter || window.ProjectFilter.shows(p.key))]);
     if (now !== drawn) { drawn = now; draw(); return; }
     for (const p of projects) {  // only the times moved on, so only they are rewritten
       const at = document.querySelector(`#pj-${p.key} [data-at]`);

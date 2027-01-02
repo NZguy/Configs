@@ -32,16 +32,19 @@ function find(n, ok) {
 
 const root = new N('section');
 const heard = {};
+const pages = new N('section');  // the Projects page
 const document = {
-  createElement: t => new N(t), getElementById: id => id === 'view-builds' ? root : find(root, n => n.id === id),
+  createElement: t => new N(t), querySelector: () => null,
+  getElementById: id => id === 'view-builds' ? root : id === 'view-projects' ? pages : find(root, n => n.id === id) || find(pages, n => n.id === id),
   addEventListener: (k, f) => { heard[k] = f; }, activeElement: null, hidden: false, title: 'D',
 };
 
 // A server with three projects. The first has no features, so that a and b are asked for with ?project=.
 const posts = [];
-let stall = false, notes = null, onConfirm = null, cloneReady = true;
+let stall = false, notes = null, onConfirm = null, cloneReady = true, looksGood = false, gone = false;
 const ready = k => ({ key: k, id: 'door', group: 'ready', title: k + ' door', shown: { stage: 'ready-for-review' }, local: { slug: 'door' }, waiting: 'x', looksGood: false });
 const done = k => ({ key: k, id: 'old', group: 'done', title: k + ' old', main: { slug: 'old' }, review: { slug: 'old', status: 'merged', sha: null } });
+const published = k => ({ key: k, id: 'pub', group: 'ready', title: k + ' pub', shown: { stage: 'ready-for-review' }, review: { slug: 'pub', status: 'built', sha: 'abcdef1234' }, waiting: 'y', looksGood: true });
 const project = k => ({ key: k, name: k, hidden: false, state: 'ok', errors: [], commands: [], job: null });
 function answer(url, options) {
   if (options && options.method === 'POST') {
@@ -51,8 +54,10 @@ function answer(url, options) {
   }
   const key = url.includes('project=b') ? 'b' : 'a';
   if (url.endsWith('token')) return [200, { token: 't' }];
-  if (url.endsWith('builds')) return [200, { cloneReady, rows: [ready('a'), ready('b'), done('a'), done('b')], projects: ['z', 'a', 'b'].map(project), branches: [], unlisted: [] }];
+  if (url.endsWith('builds')) return [200, { cloneReady, rows: [{ ...ready('a'), looksGood }, ready('b'), done('a'), done('b'), published('a')], projects: [...['z', 'a', 'b'].map(project), ...(gone ? [{ ...project('y'), hidden: true }] : [])], branches: [], unlisted: [] }];
   if (url.endsWith('roadmap')) return [200, { epics: [], other: [], projects: [] }];
+  if (url.includes('branches/pub')) return [200, { slug: 'pub', pulled: true, sha: 'abcdef1234', status: 'built', pulledSha: 'abcdef1234', playtested: true, approved: false,
+    uncommitted: [], localCommits: [], commits: [], tests: [], results: {}, hereResults: {}, lastLog: [] }];
   if (url.includes('branches/old')) return [200, { slug: 'old', pulled: true, sha: null, status: 'gone', uncommitted: [], localCommits: [], commits: [] }];
   if (url.includes('merged/old')) return [200, { slug: 'old', title: 'Old', docs: [], manifest: null, hostResults: { tests: [] }, lastLog: [] }];
   return [200, { slug: 'door', pages: [], commits: [], files: [], alsoIn: [], folder: 'C:/' + key, notesFolder: 'C:/' + key, notes, uncommitted: 0, ahead: 0, open: true }];
@@ -140,5 +145,29 @@ function check(what, ok, got) {
   if (setup) setup.ev.click();
   await settle();
   check('Set up is the first project\'s, whichever feature is open', posts.length === 1 && posts[0] === '/api/review/setup', posts);
+
+  posts.length = 0;
+  B.open('a/pub');
+  await settle();
+  check('a pulled copy shows the folder\'s "Looks good" with its own Take back', !!byId('rb-unapprove'), root.textContent.slice(0, 200));
+  if (byId('rb-unapprove')) byId('rb-unapprove').ev.click();
+  await settle();
+  check('Take back goes to the project of the panel', posts.length === 1 && posts[0].endsWith('/pub/mark?project=a'), posts);
+
+  // The Projects page, with a removed project and the selector.
+  const off = new Set();
+  window.ProjectFilter = { shows: k => !off.has(k), state: () => [...off].join(' '), draw() {}, line: n => n ? [context.window.RemoteBuilds.el('p', { text: 'The project filter hides ' + n })] : [] };
+  gone = true;
+  B.reload();
+  await settle();
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../docs/review/projects.js'), 'utf8'), context);
+  window.Projects.visible(true);
+  const cards = () => ['pj-a', 'pj-b'].filter(id => find(pages, n => n.id === id));
+  const fold = () => find(pages, n => n.id === 'pj-removed');
+  fold().ev.toggle({ target: { open: true } });
+  off.add('b');
+  window.Projects.changed();  // what filter.js does on a change
+  check('the Projects page follows the selector', cards().join() === 'pj-a' && pages.textContent.includes('filter hides'), cards());
+  check('a fold opened on Projects stays open across a redraw', fold().attrs.open === '', fold().attrs);
   process.exit(failed ? 1 : 0);
 })();
