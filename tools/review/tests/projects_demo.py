@@ -3,10 +3,11 @@
 Run from the repo root: python tools/review/tests/projects_demo.py
 Sample Game is the project the server is started for (no GitHub copy, with features ready for review, blocked and being
 built). Moon Diner is listed too, and has no commands. Tiny Farm waits in the next folder for you to add on the Projects
-page. jam-test has sent a report without being listed, so it is offered under Not in your projects. Play and test buttons run a stand-in that needs no game engine.
+page. jam-test has sent a report without being listed, so it is offered under Not in your projects. Play and test
+buttons run a stand-in that needs no game engine.
 
-Everything is in a temporary folder with its own work database, never the real one, on a free port, never 8000. It is all
-removed when you press Enter or stop it. Steps: docs/dashboard.md.
+The sessions listed are made up; yours are not read. Everything is in a temporary folder with its own work database,
+never the real one, on a free port, never 8000. It is all removed when you press Enter or stop it. Steps: docs/dashboard.md.
 """
 import json
 import os
@@ -27,8 +28,9 @@ PICTURE = os.path.join(os.path.dirname(TOOLS), "docs", "features", "feature-stat
 STAND_IN = [t.PY, t.STUB]
 
 
-def settings(name, key=None, play=True, tests=True):
-    data = {"projectName": name, "claudeCommand": []}
+def settings(name, key=None, play=True, tests=True, claude=()):
+    """claude: the command that lists sessions. None of the demo's projects reads the real list."""
+    data = {"projectName": name, "claudeCommand": list(claude)}
     if key:
         data["projectKey"] = key
     if play:
@@ -90,10 +92,18 @@ def ready_files(slug, title):
 
 def build(top):
     sample = project(os.path.join(top, "sample-game"), {
-        "tools/review.config.json": settings("Sample Game", "sample-game"),
-        "docs/roadmap.json": roadmap("farmyard", "The farmyard", [("barn-door", "Barn door", "A door that opens both ways."),
+        # Its sessions are made up: the stand-in reads them from a file the demo writes.
+        "tools/review.config.json": settings("Sample Game", "sample-game", claude=[t.PY, t.STUB, "agents"]),
+        "docs/roadmap.json": roadmap("farmyard", "The farmyard", [("well", "Stone well", "Water for the yard."),
+                                                                   ("barn-door", "Barn door", "A door that opens both ways."),
                                                                    ("night-lights", "Night lights", "Lamps after dark."),
-                                                                   ("rain", "Rain", "Weather."), ("scarecrow", "Scarecrow", "Not started.")]),
+                                                                   ("rain", "Rain", "Weather."), ("scarecrow", "Scarecrow", "Keeps the birds off."),
+                                                                   ("storm", "Storms", "Thunder and wind.")]),
+        "docs/features/well/progress.json": t.progress("well", title="Stone well", stage="done", gatesPassed=6, next=None,
+                                                       session="Sample session"),
+        "docs/features/well/acceptance.html": page("Stone well: acceptance"),
+        "docs/features/storm/progress.json": t.progress("storm", title="Storms", stage="parked", gatesPassed=0, next=None,
+                                                        reason="Rain comes first.", session="Sample session"),
         "docs/epics/farmyard.html": page("The farmyard"), "README.md": "# Sample Game\n"})
     feature(sample, os.path.join(top, "sample-game-barn"), "barn-door", "Barn door", "ready-for-review",
             ready_files("barn-door", "Barn door"), gatesPassed=5, next=None)
@@ -113,15 +123,27 @@ def build(top):
     feature(farm, os.path.join(top, "next-folder", "tiny-farm-crops"), "crops", "Crop growth", "ready-for-review",
             ready_files("crops", "Crop growth"), gatesPassed=5, next=None)
     jam = project(os.path.join(top, "jam-test"), {
-        "tools/review.config.json": settings("jam-test", "jam-test", play=False, tests=False), "README.md": "# jam-test\n",
-        "docs/features/first-level/progress.json": t.progress("first-level", title="First level", stage="building",
-                                                               session="Jam session", gatesPassed=1, next="Draw the map.")})
+        "tools/review.config.json": settings("jam-test", "jam-test", play=False, tests=False), "README.md": "# jam-test\n"})
+    feature(jam, os.path.join(top, "jam-test-level"), "first-level", "First level", "building", gatesPassed=1, next="Draw the map.")
     return sample, diner, farm, jam
 
 
-def command(script, root, *args):
-    """Runs a status or report command as an agent would."""
-    subprocess.run([sys.executable, os.path.join(TOOLS, script), "--root", root, *args], check=True, stdout=subprocess.DEVNULL)
+def command(script, root, *args, session=""):
+    """Runs a status or report command as an agent would. session: its ID, as Claude gives it to the commands."""
+    subprocess.run([sys.executable, os.path.join(TOOLS, script), "--root", root, *args], check=True, stdout=subprocess.DEVNULL,
+                   env={**os.environ, "CLAUDE_CODE_SESSION_ID": session})
+
+
+def sessions(path, top):
+    """Made-up sessions: two working, and one in Tiny Farm's folder that waits, which shows once that is added."""
+    def entry(sid, name, folder, **state):
+        return {"sessionId": sid, "name": name, "cwd": os.path.join(top, folder), **state}
+
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump([entry("demo-lights", "Lights", "sample-game-lights", status="busy"),
+                   entry("demo-diner", "Diner", "moon-diner-customers", status="busy"),
+                   entry("demo-farm", "Farm art", os.path.join("next-folder", "tiny-farm"), status="waiting",
+                         waitingFor="permission to run a command")], f)
 
 
 def main():
@@ -133,6 +155,8 @@ def main():
     try:
         t.setUpModule()
         sample, diner, farm, jam = build(top)
+        os.environ["STUB_AGENTS"] = os.path.join(top, "sessions.json")
+        sessions(os.environ["STUB_AGENTS"], top)
         with open(os.path.join(os.path.dirname(TOOLS), "docs", "add-a-project.md"), encoding="utf-8") as f:
             write(os.environ["DASHBOARD_HOME"], "docs/add-a-project.md", f.read())  # the Projects page links to it
         port = t.free_port()
@@ -142,10 +166,10 @@ def main():
         httpd.projects.add(diner)
         lights = os.path.join(top, "sample-game-lights")
         command("feature.py", lights, "night-lights", "--blocked", "Should the lamps flicker?", "--session", "Sample session")
-        command("report.py", lights, "night-lights", "--session", "Sample session", "--note", "The first lamp lights at dusk.",
-                "--picture", PICTURE, "--caption", "A sample picture")
+        command("report.py", lights, "night-lights", "--session", "Lights", "--note", "The first lamp lights at dusk.",
+                "--picture", PICTURE, "--caption", "A sample picture", session="demo-lights")
         # jam-test reports without being listed, so it shows with an Add button and its note waits.
-        command("report.py", jam, "first-level", "--session", "Jam session", "--note", "The map is half drawn.")
+        command("report.py", os.path.join(top, "jam-test-level"), "first-level", "--session", "Jam session", "--note", "The map is half drawn.")
         httpd.projects.used(changed=True)
         print(f"""READY http://127.0.0.1:{port}/docs/#builds
 
