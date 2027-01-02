@@ -211,6 +211,10 @@ class Projects:
             service = self._open(p)
         return service
 
+    def folder_of(self, key):
+        """A listed project's folder, for its documents. None when no project has this key, or it is removed."""
+        return next((p.folder for p in self.shown() if p.key == key), None)
+
     def used(self, key=None, changed=False):
         """A report, a button or a look at one of its features: it is read often for a while."""
         for p in self.all:

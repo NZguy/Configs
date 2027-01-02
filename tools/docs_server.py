@@ -4,6 +4,7 @@ Every page gets the menu that switches between Docs and Builds (tools/review/pag
 readable text (the stock http.server would download it), and /docs/ opens the searchable index at docs/index.html. The review routes live in tools/review/.
 --root is the folder it reads. The index and Builds page come from the folder this file is in, which can be another copy.
 Addresses under /dashboard/ give this repo's own docs/ and README.md, whatever --root is, and nothing else of it.
+Addresses under /projects/<key>/ give the same two of a listed project's folder.
 Started by tools/docs-server.ps1; run it directly with --root <repo> if needed.
 """
 import argparse
@@ -18,6 +19,7 @@ from urllib.parse import unquote, urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from review import api as review_api  # noqa: E402
+from review import documents  # noqa: E402
 from review import pages  # noqa: E402
 from review.projects import Projects  # noqa: E402
 from work import client  # noqa: E402
@@ -29,19 +31,17 @@ OWN_FILES = ('docs/index.html', 'docs/review/builds.js', 'docs/review/roadmap.js
              'docs/review/projects.js', 'docs/review/builds.css')
 
 
-def own_document(parts):
-    """The file under CODE_ROOT for an address after /dashboard/, or a name that can't exist when it may not be read."""
+def document(top, parts):
+    """The file for an address under a folder's docs/ or its README.md, or a name that can't exist when it may not be
+    read. Only those two can be read this way: /dashboard/ and another project's /projects/<key>/."""
     nothing = os.path.join(CODE_ROOT, 'docs', '?')
     allowed = parts[:1] == ['docs'] or parts == ['README.md']
     if not allowed or any(not p or p.startswith('.') or '\\' in p or ':' in p or '\0' in p for p in parts):
         return nothing
-    path = os.path.join(CODE_ROOT, *parts)
-    top = os.path.realpath(os.path.join(CODE_ROOT, parts[0]))
-    real = os.path.realpath(path)
-    # No link may lead out of docs/.
-    if os.path.normcase(real) != os.path.normcase(top) and not os.path.normcase(real).startswith(os.path.normcase(top) + os.sep):
-        return nothing
-    return path
+    path = os.path.join(top, *parts)
+    # A folder's index page is served in its place, so it must stay inside too.
+    pages_in = [os.path.join(path, n) for n in ('index.html', 'index.htm')] if os.path.isdir(path) else []
+    return path if all(documents.inside(p, os.path.join(top, parts[0])) for p in [path, *pages_in]) else nothing
 
 
 class DocsHandler(SimpleHTTPRequestHandler):
@@ -78,7 +78,11 @@ class DocsHandler(SimpleHTTPRequestHandler):
         name = unquote(urlsplit(path).path).lstrip('/')
         parts = posixpath.normpath('/' + name).lstrip('/').split('/')
         if parts[0] == 'dashboard':
-            return own_document(parts[1:])
+            return document(CODE_ROOT, parts[1:])
+        if parts[0] == 'projects' and len(parts) > 2:
+            folder = self.review and self.review.folder_of(parts[1])
+            if folder or parts[2] in ('docs', 'README.md'):
+                return document(folder or CODE_ROOT, parts[2:] if folder else [])
         if name in OWN_FILES:
             return os.path.join(CODE_ROOT, *name.split('/'))
         return super().translate_path(path)

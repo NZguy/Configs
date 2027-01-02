@@ -530,6 +530,31 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
             self.assertIn(status(base_path + rest), (400, 403, 404), rest)
         self.assertEqual(status("/projects/nobody/local-files/door/design.html"), 404)
 
+    def test_documents_of_another_project(self):
+        """AC-13: only its docs/ and README.md open, and only while it is listed."""
+        dash = Dash(self)
+        folder = dash.game("second")
+        write(folder, "docs/guide.md", "# The guide")
+        write(folder, "README.md", "# Second")
+        key = dash.add(folder)
+
+        def read(path):
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{dash.port}{path}", timeout=30) as answer:
+                    return answer.status, answer.read().decode()
+            except urllib.error.HTTPError as e:
+                return e.code, ""
+
+        self.assertEqual(read(f"/projects/{key}/docs/guide.md"), (200, "# The guide"))
+        self.assertEqual(read(f"/projects/{key}/README.md"), (200, "# Second"))
+        for rest in ("docs/../tools/review.config.json", "docs/%2e%2e/tools/review.config.json", "tools/review.config.json",
+                     ".gitignore", "docs/..%5ctools%5creview.config.json", "docs/%2e%2e%2f%2e%2e%2fwork-home/work.db",
+                     "docs/.hidden", "DOCS/guide.md"):
+            self.assertIn(read(f"/projects/{key}/{rest}")[0], (403, 404), rest)
+        self.assertEqual(read("/projects/nobody/docs/guide.md")[0], 404)
+        dash.call("POST", "/api/review/projects", {"key": key, "hidden": True})
+        self.assertEqual(read(f"/projects/{key}/docs/guide.md")[0], 404)
+
     def test_no_commits(self):
         """AC-08"""
         dash = Dash(self)

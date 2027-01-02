@@ -284,6 +284,8 @@ def scenario(test):
     r.action("wip", "mark?project=other-one", {"approved": True})
     r.file("/projects/{key}/local-files/{slug}/{path}", "/projects/game/local-files/wip/design.html")
     r.file("/projects/{key}/local-files/{slug}/{path}", "/projects/unknown/local-files/wip/design.html")
+    r.file("/projects/{key}/docs/{path}", "/projects/game/docs/roadmap.json")
+    r.file("/projects/{key}/docs/{path}", "/projects/unknown/docs/roadmap.json")
     # Notes, "Looks good" and results for a feature with no pulled copy.
     folder = os.path.join(fx.dir, "folder-work")
     git(fx.root, "worktree", "add", "-q", "-b", "feature/folder-work", folder, "main")
@@ -348,6 +350,7 @@ ROUTES = {
     ("GET", "/docs/review/sessions.js"),
     ("GET", "/{a file under --root}"),
     ("GET", "/local-files/"),
+    ("GET", "/projects/"),
     ("GET", "/main-files/"),
     ("GET", "^/projects/([^/]+)(/[a-z]+-files/.*)$"),
     ("GET", "/remote-files/"),
@@ -652,6 +655,12 @@ SHAPES = {
 """,
     "POST branches/{slug}/mark?project=other-one 409": """
 . = error:s
+""",
+    "GET /projects/{key}/docs/{path} 200": """
+. = contentType:s
+""",
+    "GET /projects/{key}/docs/{path} 404": """
+. = contentType:s
 """,
     "GET /projects/{key}/local-files/{slug}/{path} 200": """
 . = contentType:s
