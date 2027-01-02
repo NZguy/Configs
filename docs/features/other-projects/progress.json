@@ -2,10 +2,10 @@
   "schema": 1,
   "slug": "other-projects",
   "stage": "building",
-  "gatesPassed": 0,
-  "next": "Part 2b: project selector, every project's documents, unlisted folders, project on sessions",
+  "gatesPassed": 3,
+  "next": "Fix what the independent review and the guide trial found, then test again",
   "session": "Infra",
-  "updated": "2027-01-02T01:41:47Z",
+  "updated": "2027-01-02T02:24:38Z",
   "history": [
     {
       "stage": "designing",
