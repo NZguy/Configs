@@ -34,6 +34,7 @@ retro                  what past sessions show is worth changing, when you ask
 | `docs/writing-skills.md` | Checklist for skills, from the official guidance |
 | `docs/factory-design.md` | Draft design for the Go and SQLite server |
 | `docs/dashboard.md` | The dashboard: how to start and use it, and its tests |
+| `docs/add-a-project.md` | How to put a project on the dashboard, for you and for agents |
 | `tools/`, `docs/index.html`, `docs/review/` | The dashboard's server, commands and pages |
 | `docs/features/` | Records of the dashboard's and this repo's features |
 | `software-skills/` | The nine skills. Each one stands on its own |
@@ -41,7 +42,7 @@ retro                  what past sessions show is worth changing, when you ask
 
 ## Dashboard
 
-`pwsh tools/docs-server.ps1 start` serves a project's documents, Builds, Roadmap and Sessions on <http://127.0.0.1:8000/docs/>. From `utils/config` it serves `Shoot-n-Scroll-Godot` beside `utils/`; `-Root <folder>` names another. See [docs/dashboard.md](docs/dashboard.md). On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
+`pwsh tools/docs-server.ps1 start` serves Home, Builds, Board, Roadmap, documents, Sessions and Projects on <http://127.0.0.1:8000/docs/>. From `utils/config` it serves `Shoot-n-Scroll-Godot` beside `utils/`; `-Root <folder>` names another. To put another project on it, see [docs/add-a-project.md](docs/add-a-project.md). See [docs/dashboard.md](docs/dashboard.md). On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
 
 ## Install
 

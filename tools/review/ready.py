@@ -5,7 +5,7 @@ Builds and tools/feature.py both say these sentences, so they can't disagree. No
 from . import manifest as mf
 
 
-def review_file(slug, text):
+def review_file(slug, text, free_room=False):
     """(review.json, problem, note) from the folder's text, or None when there is no file.
 
     A problem leaves nothing to run. A note is for information only: a change may have nothing of its own to run.
@@ -13,7 +13,7 @@ def review_file(slug, text):
     if text is None:
         return None, f"There is no docs/features/{slug}/review.json in the folder, so nothing says what to test or play.", None
     try:
-        manifest = mf.parse(text, slug)
+        manifest = mf.parse(text, slug, free_room)
     except mf.ManifestError as e:
         return None, f"The folder's review.json can't be used: {e}", None
     tests, demo = manifest["acceptanceTests"], manifest["demoSlice"]

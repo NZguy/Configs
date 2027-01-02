@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "slug": "other-projects",
+  "title": "Several projects in the dashboard",
+  "acceptancePage": "docs/features/other-projects/acceptance.html",
+  "acceptanceTests": [],
+  "publisher": {
+    "kind": "local",
+    "session": "Infra"
+  }
+}

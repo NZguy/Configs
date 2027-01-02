@@ -132,9 +132,11 @@ class Fixture:
             assert status == 202, body
             assert self.wait_job()["state"] == "passed"
 
-    def start(self):
+    def start(self, poll=True):
+        """poll: whether the dashboard also refreshes by itself, which takes waiting reports in at any moment."""
         self.port = free_port()
-        self.httpd, self.service = docs_server.make_server(self.root, self.port, self.config_path)
+        self.httpd, self.service = docs_server.make_server(self.root, self.port, self.config_path, poll=poll)
+        self.httpd.projects.fresh = True  # every answer reads again, so a test sees what it just did
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
         self.thread.start()
         self.token = self.get("/api/review/token")[1]["token"]
@@ -1351,7 +1353,7 @@ class LocalBuildsTests(unittest.TestCase):
         self.assertEqual(snapshot(), before)
 
     def test_progress_rules(self):
-        fx = LocalFixture(self)
+        fx = LocalFixture(self, config_overrides={"pollSeconds": 3600})  # a check in the background would use up the one stand-in
         fx.feature("demo")
         rel = "docs/features/demo/progress.json"
 

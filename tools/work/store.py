@@ -84,6 +84,8 @@ class Store:
                     db.executescript("BEGIN;\n" + f.read() + "\nCOMMIT;")
             elif db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
                 raise CantOpen(f"{self.path} is damaged.")
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "added.sql"), encoding="utf-8") as f:
+                db.executescript(f.read())
             db.execute("PRAGMA foreign_keys = ON")
             return db
         except (sqlite3.Error, OSError) as e:
@@ -129,6 +131,30 @@ class Store:
             raise NoProject(f'no project "{str(key)[:80]}"')
         return row["id"]
 
+    def keys(self):
+        """The key of every project the database has heard of."""
+        with self._lock:
+            return {r["key"] for r in self._all("SELECT key FROM projects")}
+
+    def listed(self):
+        """The project folders, in the order they were added, as {key, name, folder, hidden}."""
+        with self._lock:
+            return [{"key": r["key"], "name": r["title"], "folder": r["path"], "hidden": bool(r["hidden"])} for r in self._all(
+                "SELECT p.key, p.title, f.path, f.hidden FROM project_folders f JOIN projects p ON p.id = f.project_id "
+                "ORDER BY f.added_at, f.project_id")]
+
+    def set_folder(self, project, path, show=True):
+        """Lists a project's folder. show: a hidden one is shown again."""
+        with self._saving():
+            self.db.execute("INSERT INTO project_folders (project_id, path, added_at) VALUES (?, ?, ?) "
+                            "ON CONFLICT (project_id) DO UPDATE SET path = excluded.path, "
+                            "hidden = CASE WHEN ? THEN 0 ELSE hidden END",
+                            (self._project(project), path, utc_now(), int(show)))
+
+    def set_hidden(self, project, hidden):
+        with self._saving():
+            self.db.execute("UPDATE project_folders SET hidden = ? WHERE project_id = ?", (int(hidden), self._project(project)))
+
     def set_roadmap(self, project, epics):
         """Makes the plan match the roadmap file. A feature that left the file stays, without an epic or a place."""
         with self._saving():
@@ -153,6 +179,28 @@ class Store:
     def report(self, project, data):
         """Stores one report. Returns {"update": its number, "stored": "new", "filled" or "already"}, or raises Refused."""
         self._check(data)
+        try:
+            return self._store(project, data)
+        except NoProject:
+            self._remember(project, data)
+            raise
+
+    def _remember(self, project, data):
+        """The folder of a report no project here takes, so the page can offer to add it."""
+        if not (isinstance(project, str) and valid_slug(project) and data.get("folder")):
+            return
+        with self._saving():
+            self.db.execute("INSERT INTO unlisted_folders (path, project_key, reported_at) VALUES (?, ?, ?) "
+                            "ON CONFLICT (path) DO UPDATE SET project_key = excluded.project_key, "
+                            "reported_at = max(reported_at, excluded.reported_at)", (data["folder"], project, data["created_at"]))
+
+    def unlisted(self, since):
+        """(folder, key, newest report) for each unlisted folder heard from since, newest first."""
+        with self._lock:
+            return [tuple(r) for r in self._all("SELECT path, project_key, reported_at FROM unlisted_folders "
+                                                "WHERE reported_at >= ? ORDER BY reported_at DESC, path", since)]
+
+    def _store(self, project, data):
         stage = data["kind"] == "stage"
         with self._saving():
             pid = self._project(project)
@@ -403,13 +451,15 @@ class Store:
                               for e in self._all("SELECT * FROM epics WHERE project_id = ? ORDER BY position", pid)],
                     "other": [_feature(r) for r in rows if r["epic_id"] is None]}
 
-    def session_features(self, project):
-        """(session ID, slug, title, next step) for each update a Claude session sent, newest first."""
+    def session_features(self, projects):
+        """(session ID, project key, slug, title, next step) for each update a Claude session sent to one of these
+        projects, newest first."""
         with self._lock:
             return [tuple(r) for r in self._all(
-                "SELECT s.claude_session_id, f.slug, f.title, f.next_step FROM updates u JOIN sessions s ON u.session_id = s.id "
-                "JOIN features f ON u.feature_id = f.id WHERE u.project_id = ? AND s.claude_session_id IS NOT NULL "
-                "ORDER BY u.created_at DESC, u.id DESC", self._project(project))]
+                "SELECT s.claude_session_id, p.key, f.slug, f.title, f.next_step FROM updates u "
+                "JOIN sessions s ON u.session_id = s.id JOIN features f ON u.feature_id = f.id "
+                "JOIN projects p ON p.id = u.project_id WHERE s.claude_session_id IS NOT NULL "
+                "AND p.key IN (SELECT value FROM json_each(?)) ORDER BY u.created_at DESC, u.id DESC", json.dumps(list(projects)))]
 
     def folders(self, project, host):
         """The folders of this project that were reported from this computer, newest first. Written as gitops.norm does."""

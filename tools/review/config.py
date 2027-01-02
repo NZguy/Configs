@@ -3,6 +3,7 @@ import json
 import os
 import re
 
+from .gitops import repo_top
 from .manifest import valid_slug
 
 DEFAULTS = {
@@ -16,7 +17,6 @@ DEFAULTS = {
     "statusStaleMinutes": 30,
     "pollSeconds": 180,
     "networkTimeoutSeconds": 60,
-    "reviewHome": "../ShootScroll-review",
     "remoteUrl": "",
     "godotBin": "${GODOT_BIN}",
     "prepare": [],
@@ -38,11 +38,13 @@ class Config:
         self.data = merged
         self.remote = merged["remote"]
         self.main_branch = merged["mainBranch"]
+        self.main_named = "mainBranch" in data  # else main or master, whichever the repo has
         self.prefix = merged["branchPrefix"]
         # Folders whose unpublished features are listed. They are only ever read (see local.py).
         self.local_prefix = merged["localPrefix"]
         self.local_folders = [os.path.normpath(os.path.join(self.root, f)) for f in merged["localFolders"]]
         self.project_name = str(merged["projectName"])
+        self.named = bool(data.get("projectName"))  # else a list of several calls it after its folder
         # Its name in the work database. Without one, nothing is reported.
         self.project_key = merged["projectKey"]
         if self.project_key is not None and not valid_slug(self.project_key):
@@ -65,7 +67,7 @@ class Config:
         self.network_timeout = float(merged["networkTimeoutSeconds"])
         # The dashboard's own home beside the main clone: its review clone, the branch folders and its state.
         # Nothing it does changes the main clone, so a session working there is never affected.
-        self.review_home = os.path.normpath(os.path.join(self.root, merged["reviewHome"]))
+        self.review_home = os.path.normpath(os.path.join(self.root, merged.get("reviewHome") or default_home(self.root, data)))
         self.clone_dir = os.path.join(self.review_home, "repo")
         self.worktree_root = os.path.join(self.review_home, "branches")
         self.state_dir = os.path.join(self.review_home, "state")
@@ -110,6 +112,17 @@ class Config:
             return None
         return path
 
+    def needs_godot(self):
+        """Whether anything this project runs is Godot's: its commands name it, or its folder holds a Godot project."""
+        commands = [self.data.get(k) for k in ("prepare", "build", "listTests", "play", "playDemo")]
+        commands += list((self.data.get("tests") or {}).values())
+        return "{godot}" in json.dumps(commands) or os.path.isfile(os.path.join(self.root, "project.godot"))
+
+    def command_names(self):
+        """The commands its settings give, for the page."""
+        tests = [f"tests.{k}" for k, v in (self.data.get("tests") or {}).items() if v]
+        return [k for k in ("prepare", "build", "listTests") if self.data.get(k)] + tests + [k for k in ("play", "playDemo") if self.data.get(k)]
+
     def command(self, name, values):
         """A configured command with its placeholders filled, or None when the config has none."""
         if name.startswith("tests."):
@@ -121,6 +134,12 @@ class Config:
         if template and isinstance(template[0], list):
             return [fill(t, values) for t in template]
         return fill(template, values)
+
+
+def default_home(root, data):
+    """Beside the project's repo, named after its folder. ShootScroll keeps the folder it has always had."""
+    name = "ShootScroll" if data.get("projectKey") == "shootscroll" else os.path.basename(root)
+    return os.path.join(os.path.dirname(repo_top(root) or root), f"{name}-review")
 
 
 def remote_address(root, remote):

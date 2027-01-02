@@ -22,6 +22,7 @@ FILES = "/review-files/"
 LOCAL_FILES = "/local-files/"
 MAIN_FILES = "/main-files/"
 REMOTE_FILES = "/remote-files/"
+PROJECT_FILES = re.compile(r"^/projects/([^/]+)(/[a-z]+-files/.*)$")  # the same four, for another listed project
 MAX_BODY = 64 * 1024
 DISCARDED = 1024 * 1024  # how much of a refused body is read
 BRANCH_ACTION = re.compile(r"^branches/([^/]+)/([a-z-]+)$")
@@ -65,13 +66,26 @@ def send_json(handler, status, payload):
     handler.wfile.write(body)
 
 
-def handle_get(handler, service, port):
+def _asked(url):
+    """The ?project= of a route about one project's features. None means the first project, as before there were several."""
+    return parse_qs(url.query).get("project", [None])[0]
+
+
+def handle_get(handler, projects, port):
     """Returns True if the path belonged to the review routes."""
     url = urlsplit(handler.path)
+    service, path = projects.first.service, url.path
+    other = PROJECT_FILES.fullmatch(path)
+    if other:
+        try:
+            service, path = projects.service(unquote(other.group(1))), other.group(2)
+        except ApiError as e:
+            send_json(handler, e.status, e.payload)
+            return True
     for prefix, read in ((FILES, service.file), (LOCAL_FILES, service.local_file), (MAIN_FILES, service.main_file),
                          (REMOTE_FILES, service.remote_file)):
-        if url.path.startswith(prefix):
-            _serve_file(handler, read, url.path[len(prefix):])
+        if path.startswith(prefix):
+            _serve_file(handler, read, path[len(prefix):])
             return True
     if url.path == SESSIONS:
         send_json(handler, 200, service.sessions.answer())
@@ -88,27 +102,38 @@ def handle_get(handler, service, port):
         elif route == "branches":
             send_json(handler, 200, service.branches())
         elif route == "builds":
-            send_json(handler, 200, service.builds())
+            send_json(handler, 200, projects.builds())
         elif route == "roadmap":
-            send_json(handler, 200, service.roadmap())
-        elif REMOTE.match(route):
-            send_json(handler, 200, service.remote_detail(unquote(REMOTE.match(route).group(1))))
-        elif MERGED.match(route):
-            send_json(handler, 200, service.merged_detail(unquote(MERGED.match(route).group(1))))
-        elif LOCAL.match(route):
-            send_json(handler, 200, service.local_detail(unquote(LOCAL.match(route).group(1))))
-        elif route == "job":
-            since = parse_qs(url.query).get("since", ["0"])[0]
-            send_json(handler, 200, {"job": service.job(int(since) if since.isdigit() else 0)})
-        elif BRANCH.match(route):
-            send_json(handler, 200, service.detail(unquote(BRANCH.match(route).group(1))))
+            send_json(handler, 200, projects.roadmap())
+        elif route == "docs":
+            send_json(handler, 200, {"docs": projects.documents()})
         else:
-            send_json(handler, 404, {"error": "no such route"})
+            _project_get(handler, projects, _asked(url), url, route)
     except ApiError as e:
         send_json(handler, e.status, e.payload)
     except GitError as e:
         send_json(handler, 502, {"error": f"git: {e}"})
     return True
+
+
+def _project_get(handler, projects, key, url, route):
+    service = projects.service(key)
+    if REMOTE.match(route):
+        send_json(handler, 200, service.remote_detail(unquote(REMOTE.match(route).group(1))))
+    elif MERGED.match(route):
+        send_json(handler, 200, service.merged_detail(unquote(MERGED.match(route).group(1))))
+    elif LOCAL.match(route):
+        send_json(handler, 200, service.local_detail(unquote(LOCAL.match(route).group(1))))
+    elif route == "job":
+        since = parse_qs(url.query).get("since", ["0"])[0]
+        send_json(handler, 200, {"job": service.job(int(since) if since.isdigit() else 0)})
+    elif BRANCH.match(route):
+        send_json(handler, 200, service.detail(unquote(BRANCH.match(route).group(1))))
+    else:
+        send_json(handler, 404, {"error": "no such route"})
+        return
+    if not route.startswith(("job", "branches")) or BRANCH.match(route):
+        projects.used(key)  # one of its features is being looked at
 
 
 def checked_body(handler, token, port):
@@ -141,8 +166,9 @@ def checked_body(handler, token, port):
     return body
 
 
-def handle_post(handler, service, port):
+def handle_post(handler, projects, port):
     url = urlsplit(handler.path)
+    service = projects.first.service
     if not url.path.startswith((API, work_api.API)):
         send_json(handler, 404, {"error": "no such route"})
         return
@@ -158,15 +184,23 @@ def handle_post(handler, service, port):
         return
     if url.path.startswith(work_api.API):
         work_api.post(handler, service.work, url.path, body, send_json)
+        report = work_api.REPORTS.fullmatch(url.path[len(work_api.API):])
+        if report:
+            projects.used(unquote(report.group(1)), reported=True)
         return
 
-    route = url.path[len(API):]
+    route, key = url.path[len(API):], _asked(url)
     try:
+        if route not in ("refresh", "projects"):
+            service = projects.service(key)
         if route == "setup":
             send_json(handler, 202, service.setup())
         elif route == "refresh":
             service.refresh()
+            projects.refresh()
             send_json(handler, 200, service.branches())
+        elif route == "projects":
+            send_json(handler, 200, _projects(projects, body))
         elif route == "job/cancel":
             send_json(handler, 200, service.cancel())
         elif MERGED_ACTION.match(route):
@@ -187,6 +221,18 @@ def handle_post(handler, service, port):
         send_json(handler, e.status, e.payload)
     except GitError as e:
         send_json(handler, 502, {"error": f"git: {e}"})
+    finally:
+        if route != "projects":  # adding and removing are not about the first project
+            projects.used(key, pressed=True)  # whatever was pressed, the next answer reads the project again
+
+
+def _projects(projects, body):
+    """{"folder", "check": true} looks at a folder, {"folder"} adds it, {"key", "hidden"} takes it off the list or back."""
+    if isinstance(body.get("key"), str) and isinstance(body.get("hidden"), bool):
+        return projects.hide(body["key"], body["hidden"])
+    if "folder" not in body:
+        raise ApiError(400, "send a folder, or a key and hidden")
+    return (projects.look if body.get("check") is True else projects.add)(body["folder"])
 
 
 def _branch_action(service, slug, action, body):
@@ -202,6 +248,13 @@ def _branch_action(service, slug, action, body):
     if action == "play-here":
         return service.play_here(slug, body.get("mode"))
     if action == "mark":
+        take = body.get("takeBack", False)
+        if not isinstance(take, bool):
+            raise ApiError(400, "takeBack is true or false.")
+        if take:
+            if "playtested" in body or "approved" in body:
+                raise ApiError(400, "takeBack goes alone, without playtested or approved.")
+            return service.take_back(slug)
         return service.mark(slug, body.get("playtested") is True, body.get("approved") is True)
     if action == "notes":
         return service.notes(slug, body.get("text") if isinstance(body.get("text"), str) else "", body.get("retry") is True)

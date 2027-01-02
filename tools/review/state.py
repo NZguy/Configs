@@ -5,7 +5,8 @@ import threading
 
 
 class State:
-    def __init__(self, directory):
+    def __init__(self, directory, lazy=False):
+        """lazy: writes nothing until there is something to keep, for a project that has only been added."""
         self.path = os.path.join(directory, "state.json")
         self._lock = threading.RLock()
         self.data = {"branches": {}}
@@ -21,7 +22,8 @@ class State:
             job = entry.get("lastJob")
             if job and job.get("state") == "running":
                 job["state"] = "interrupted"
-        self.save()
+        if not lazy or os.path.exists(self.path):
+            self.save()
 
     def branch(self, slug):
         with self._lock:

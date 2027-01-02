@@ -3,7 +3,8 @@
 Every page gets the menu that switches between Docs and Builds (tools/review/pages.py). Markdown opens as
 readable text (the stock http.server would download it), and /docs/ opens the searchable index at docs/index.html. The review routes live in tools/review/.
 --root is the folder it reads. The index and Builds page come from the folder this file is in, which can be another copy.
-Addresses under /dashboard/ give this repo's own docs/ and README.md, whatever --root is, and nothing else of it.
+Addresses under /dashboard/ give this repo's own docs/ and README.md (DASHBOARD_HOME names another copy), whatever --root is, and nothing else of it.
+Addresses under /projects/<key>/ give the same two of a listed project's folder.
 Started by tools/docs-server.ps1; run it directly with --root <repo> if needed.
 """
 import argparse
@@ -18,31 +19,30 @@ from urllib.parse import unquote, urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from review import api as review_api  # noqa: E402
+from review import documents  # noqa: E402
 from review import pages  # noqa: E402
-from review.config import Config  # noqa: E402
-from review.service import ReviewService  # noqa: E402
+from review.features import dashboard_home  # noqa: E402
+from review.projects import Projects  # noqa: E402
 from work import client  # noqa: E402
 
 NORMAL_PORT = 8000  # only this one uses the real work database
 
 CODE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OWN_FILES = ('docs/index.html', 'docs/review/builds.js', 'docs/review/roadmap.js', 'docs/review/sessions.js',
-             'docs/review/builds.css')
+             'docs/review/projects.js', 'docs/review/filter.js', 'docs/review/home.js', 'docs/review/board.js', 'docs/review/builds.css')
 
 
-def own_document(parts):
-    """The file under CODE_ROOT for an address after /dashboard/, or a name that can't exist when it may not be read."""
+def document(top, parts):
+    """The file for an address under a folder's docs/ or its README.md, or a name that can't exist when it may not be
+    read. Only those two can be read this way: /dashboard/ and another project's /projects/<key>/."""
     nothing = os.path.join(CODE_ROOT, 'docs', '?')
     allowed = parts[:1] == ['docs'] or parts == ['README.md']
     if not allowed or any(not p or p.startswith('.') or '\\' in p or ':' in p or '\0' in p for p in parts):
         return nothing
-    path = os.path.join(CODE_ROOT, *parts)
-    top = os.path.realpath(os.path.join(CODE_ROOT, parts[0]))
-    real = os.path.realpath(path)
-    # No link may lead out of docs/.
-    if os.path.normcase(real) != os.path.normcase(top) and not os.path.normcase(real).startswith(os.path.normcase(top) + os.sep):
-        return nothing
-    return path
+    path = os.path.join(top, *parts)
+    # A folder's index page is served in its place, so it must stay inside too.
+    pages_in = [os.path.join(path, n) for n in ('index.html', 'index.htm')] if os.path.isdir(path) else []
+    return path if all(documents.inside(p, os.path.join(top, parts[0])) for p in [path, *pages_in]) else nothing
 
 
 class DocsHandler(SimpleHTTPRequestHandler):
@@ -79,7 +79,11 @@ class DocsHandler(SimpleHTTPRequestHandler):
         name = unquote(urlsplit(path).path).lstrip('/')
         parts = posixpath.normpath('/' + name).lstrip('/').split('/')
         if parts[0] == 'dashboard':
-            return own_document(parts[1:])
+            return document(dashboard_home(), parts[1:])
+        if parts[0] == 'projects' and len(parts) > 2:
+            folder = self.review and self.review.folder_of(parts[1])
+            if folder or parts[2] in ('docs', 'README.md'):
+                return document(folder or CODE_ROOT, parts[2:] if folder else [])
         if name in OWN_FILES:
             return os.path.join(CODE_ROOT, *name.split('/'))
         return super().translate_path(path)
@@ -97,6 +101,9 @@ class DocsHandler(SimpleHTTPRequestHandler):
             return
         if self.review is not None and review_api.handle_get(self, self.review, self.port):
             return
+        if self.review is None and urlsplit(self.path).path == review_api.API + 'docs':
+            own = documents.listing(self.directory, '', skip=('docs/index.html',))  # no Git and no settings: no projects
+            return review_api.send_json(self, 200, {'docs': own})
         if self._to_index():
             return
         if urlsplit(self.path).path in ('/docs', '/docs/'):
@@ -176,22 +183,24 @@ def work_home(port):
 
 
 def make_server(root, port, review_config, poll=True):
-    review = None
+    """(the server, the first project's service or None). The server's .projects holds every project."""
     config_path = review_config if os.path.isabs(review_config) else os.path.join(root, review_config)
-    if os.path.isfile(config_path):
-        review = ReviewService(Config.load(root, config_path))
-        review.features.pages = f'http://127.0.0.1:{port}/dashboard/'
-    handler = functools.partial(DocsHandler, directory=root, review=review, port=port)
-    httpd = Server(('127.0.0.1', port), handler)
+    # Taken before anything is opened, so a second server on the port touches nothing.
+    httpd = Server(('127.0.0.1', port), None)
+    projects = review = None
     home = work_home(port)
-    if review is not None and home:
-        review.open_work(home)
-        if review.work and review.work.store:
+    has_settings = os.path.isfile(config_path)
+    if has_settings or os.path.exists(os.path.join(root, '.git')):
+        projects = Projects(root, config_path if has_settings else None, home, f'http://127.0.0.1:{port}/dashboard/')
+        review = projects.first.service
+        if home and review.work and review.work.store:
             client.write_file(os.path.join(home, 'server.json'), json.dumps({'port': port}).encode('utf-8'))
-    if review is not None:
-        review.open_sessions(home)
-    if review is not None and poll:
-        review.start_poller()
+        if poll:
+            projects.start()
+        else:
+            projects.fresh = True
+    httpd.projects = projects
+    httpd.RequestHandlerClass = functools.partial(DocsHandler, directory=root, review=projects, port=port)
     return httpd, review
 
 

@@ -30,6 +30,11 @@ def valid_room(room):
             and ".." not in room and "\\" not in room and SAFE_PATH.match(room[len("res://"):]) is not None)
 
 
+def valid_free_room(room):
+    """Where a game that is not Godot starts its demo: plain text that can't pass for a command's option."""
+    return isinstance(room, str) and 0 < len(room) <= 200 and room.isprintable() and not room.startswith("-")
+
+
 def valid_entry(entry):
     return isinstance(entry, str) and bool(ENTRY.match(entry))
 
@@ -54,8 +59,11 @@ def feature_path(slug, path):
     return safe_relative_path(path[len(prefix):])
 
 
-def parse(text, slug):
-    """Parses and checks review.json. Raises ManifestError naming the first problem."""
+def parse(text, slug, free_room=False):
+    """Parses and checks review.json. Raises ManifestError naming the first problem.
+
+    free_room: the project's commands don't use Godot, so the demo's room need not be a Godot scene.
+    """
     if not valid_slug(slug):
         raise ManifestError(f"branch name '{slug}' is not a valid slug")
     try:
@@ -82,7 +90,10 @@ def parse(text, slug):
 
     demo = data.get("demoSlice")
     if demo is not None:
-        if not isinstance(demo, dict) or not valid_room(demo.get("room")):
+        if free_room:
+            if not isinstance(demo, dict) or not valid_free_room(demo.get("room")):
+                raise ManifestError("demoSlice.room must be up to 200 characters, not starting with -")
+        elif not isinstance(demo, dict) or not valid_room(demo.get("room")):
             raise ManifestError("demoSlice.room must be a res://Scenes/ .tscn path")
         if not valid_entry(demo.get("entry", "start")):
             raise ManifestError("demoSlice.entry may only use letters, digits and underscores")

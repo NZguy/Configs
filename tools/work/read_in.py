@@ -17,19 +17,21 @@ from .store import CantOpen, Refused, Store, storable
 class Work:
     """The dashboard's side of the database. When it can't be used, error says why and everything else goes on."""
 
-    def __init__(self, home, key, title):
+    def __init__(self, home, key, title, store=None):
+        """store: one that other projects use too. It is then closed by whoever opened it."""
         self.key, self.store, self.error = key, None, None
         self._read = set()  # the status files read already, only to save work
         self._epics = None
+        self._own = store is None
         try:
-            store = Store(home)
+            store = store or Store(home)
             store.add_project(key, title)
             self.store = store
         except (CantOpen, sqlite3.Error, OSError) as e:
             self.error = str(e)
 
     def close(self):
-        if self.store:
+        if self.store and self._own:
             self.store.close()
 
     def _try(self, action, *args):

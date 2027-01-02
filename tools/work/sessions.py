@@ -12,7 +12,6 @@ import time
 
 from . import client
 from .agents import ReadFailed
-from .store import NoProject
 
 KEPT_SECONDS = 7 * 86400  # how long a session that left the list is remembered
 BUSY = ("needs", "working")
@@ -25,8 +24,12 @@ class Sessions:
     def __init__(self, source, home, work, now=time.time):
         self.source, self.work, self.now = source, work, now
         self.path = os.path.join(home, "sessions.json") if home else None
+        self.projects = None  # gives the listed projects, as projects.json writes them, when there are several
+        self._places = {}     # a working folder -> its project's key, for the list it was worked out from
+        self._listed = None
         self._records, self._last_good = self._load()
         self._live = {}      # id -> its entry in the last good read
+        self._folders = {}   # id -> its working folder. Only kept in memory, so sessions.json keeps its fields
         self._good = None    # when this server last read the list
         self._error = None   # why the newest read failed
         self._unsaved = False
@@ -102,6 +105,7 @@ class Sessions:
             elif now - record["goneAt"] > KEPT_SECONDS:
                 del self._records[sid]
                 changed = True
+        self._folders.update({sid: s["cwd"] for sid, s in live.items() if s.get("cwd")})
         self._live, self._good, self._last_good, self._error = live, now, now, None
         self._save(changed)
 
@@ -111,9 +115,11 @@ class Sessions:
             ok = self._error is None and age is not None and age <= self.stale_seconds
             error = None if ok else self._error or ("Not read yet" if age is None else "Not read for over 30 seconds")
             rows = self._rows() if ok else []
-        features = self._features() if rows else {}
+        projects = (self.projects() if self.projects else None) if rows else None
+        features = self._features(projects) if rows else {}
         for row in rows:
-            row["feature"] = features.get(row["id"])
+            key, row["feature"] = features.get(row["id"], (None, None))
+            row["project"] = key or self._project_of(self._folders.get(row["id"]), projects)
         return {"ok": ok, "age": None if age is None else round(age, 1), "error": error, "sessions": rows}
 
     def _rows(self):
@@ -142,17 +148,31 @@ class Sessions:
     def _finished(record):
         return record["state"] == "idle" and record["unseen"]
 
-    def _features(self):
-        """{session ID: the feature it reported on last}."""
+    def _features(self, projects):
+        """{session ID: (project key, the feature it reported on last)}, across the listed projects."""
         store = self.work and self.work.store
         found = {}
         if store:
+            keys = [self.work.key] if projects is None else [p["key"] for p in projects]
             try:
-                for sid, slug, title, next_step in store.session_features(self.work.key):
-                    found.setdefault(sid, {"slug": slug, "title": title, "next": next_step or None})
-            except (sqlite3.Error, NoProject):
+                for sid, key, slug, title, next_step in store.session_features(keys):
+                    found.setdefault(sid, (key, {"slug": slug, "title": title, "next": next_step or None}))
+            except sqlite3.Error:
                 pass  # every session then says it has no feature
         return found
+
+    def _project_of(self, folder, projects):
+        """The listed project a working folder belongs to, or None. Asked of git once for each folder."""
+        if not folder or not projects:
+            return None
+        if folder.replace("/", "\\").startswith("\\\\"):  # a share that is away holds everything up, so it is not touched
+            return None
+        if projects != self._listed:
+            self._places, self._listed = {}, projects
+        if folder not in self._places:
+            entry = client.listed(folder, projects)
+            self._places[folder] = entry and entry["key"]
+        return self._places[folder]
 
     def seen(self, sid, since):
         """Marks a finished session as seen. False if it has changed since the page was drawn."""

@@ -13,6 +13,75 @@ class GitError(RuntimeError):
     pass
 
 
+# The only git commands that may run in a folder of the user's own. None of them changes anything.
+READ_COMMANDS = {"for-each-ref", "status", "log", "rev-list", "show", "rev-parse", "ls-tree", "diff-tree"}
+# Settings that stop git from starting other programs. An empty core.fsmonitor turns it off: before git 2.36, "false"
+# would be run as a program. An empty LFS process also turns off LFS's own clean command.
+NO_PROGRAMS = ["-c", "core.fsmonitor=", "-c", "log.showSignature=false", "-c", "filter.lfs.process=",
+               "-c", "filter.lfs.required=false"]
+MAINS = ("main", "master")
+
+
+def repo_top(folder):
+    """The folder at or above this one that holds .git, or None. Only looks, and runs nothing."""
+    path = os.path.abspath(folder)
+    while True:
+        if os.path.exists(os.path.join(path, ".git")):
+            return path
+        up = os.path.dirname(path)
+        if up == path:
+            return None
+        path = up
+
+
+def read_git(folder, args, check=True, binary=False, top=None):
+    """Runs a reading git command in the user's own folder, without the locks that could disturb work there.
+
+    Returns its output, or None when it failed and check is off. top: the repo's folder, when folder is inside it.
+    """
+    if args[0] not in READ_COMMANDS and args[:2] != ["worktree", "list"]:
+        raise GitError(f"git {args[0]} is not allowed in a local folder")
+    env = {k: v for k, v in os.environ.items()
+           if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GIT_CEILING_DIRECTORIES"] = os.path.dirname(os.path.abspath(top or folder))
+    try:
+        proc = subprocess.run(["git", *NO_PROGRAMS, *args], cwd=folder, env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        raise GitError(f"git {args[0]} did not run: {e}")
+    if proc.returncode != 0:
+        if check:
+            raise GitError(proc.stderr.decode("utf-8", "replace").strip() or f"git {args[0]} failed")
+        return None
+    return proc.stdout if binary else proc.stdout.decode("utf-8", "replace")
+
+
+def folder_prefix(folder):
+    """The folder's place inside its repo, such as "games/one/", or "" for the repo's own folder."""
+    top = repo_top(folder)
+    if top is None or norm(top) == norm(folder):
+        return ""
+    return (read_git(folder, ["rev-parse", "--show-prefix"], check=False, top=top) or "").strip()
+
+
+def find_main(folder, remote="origin"):
+    """main or master, whichever the repo in this folder has, or None."""
+    top = repo_top(folder)
+    if top is None:
+        return None
+    for name in MAINS:
+        for ref in (f"refs/heads/{name}", f"refs/remotes/{remote}/{name}"):
+            if read_git(folder, ["rev-parse", "--verify", "--quiet", ref], check=False, top=top) is not None:
+                return name
+    return None
+
+
+def has_commits(folder):
+    return bool((read_git(folder, ["rev-list", "-n", "1", "--all"], check=False, top=repo_top(folder)) or "").strip())
+
+
 class Git:
     def __init__(self, config):
         self.config = config
@@ -370,6 +439,61 @@ class Git:
         lease = [f"--force-with-lease={ref}:{expected_sha}"] if expected_sha else []
         self.run(["push", *lease, c.remote, f":{ref}"], network=True, write=True)
         self.run(["update-ref", "-d", self.remote_ref(slug)], check=False, write=True)
+
+
+class FolderGit(Git):
+    """Git for a project with no GitHub copy: reads the project's own repo, and can change nothing in it.
+
+    The project's local branches stand where the review clone's fetched ones would. There are no review branches. Every
+    command that is not a read is refused, whatever asked for it.
+    """
+
+    def __init__(self, config):
+        super().__init__(config)
+        self._prefix = None
+
+    @property
+    def prefix(self):
+        if self._prefix is None:
+            self._prefix = folder_prefix(self.config.root)
+        return self._prefix
+
+    def _run(self, args, cwd, network, check, binary):
+        folder = cwd or self.config.root
+        if network or not os.path.isdir(folder):
+            raise GitError(f"git {args[0]} is not allowed in the project's own folder" if network
+                           else f"{folder} is gone")
+        out = read_git(folder, args, check=False, binary=binary, top=repo_top(folder))
+        failed = out is None
+        if check:
+            if failed:
+                raise GitError(f"git {args[0]} failed")
+            return out
+        return (1, b"" if binary else "", "") if failed else (0, out, "")
+
+    def ready(self):
+        if not os.path.isdir(self.config.root) or repo_top(self.config.root) is None:
+            return False
+        code, out, _ = self.run(["rev-parse", "--is-inside-work-tree"], check=False)
+        return code == 0 and out.strip() == "true"
+
+    def clone(self):
+        raise GitError("this project has no GitHub copy")
+
+    def main_ref(self):
+        return f"refs/heads/{self.config.main_branch}"
+
+    def remote_branches(self):
+        return {}
+
+    def feature_branches(self):
+        return {}
+
+    def show(self, rev, path):
+        return super().show(rev, self.prefix + path)
+
+    def own_files(self, sha):
+        return {f[len(self.prefix):] for f in super().own_files(sha) if f.startswith(self.prefix)}
 
 
 def norm(path):

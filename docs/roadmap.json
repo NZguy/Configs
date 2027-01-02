@@ -44,13 +44,14 @@
         {"slug": "feature-status", "title": "One status for every feature", "summary": "One status from planned to done, set with one command, and this roadmap"},
         {"slug": "review-in-place", "title": "Review work that is already here", "summary": "A published feature that is already built on this PC can be tested and played from its row, without Pull and build first"},
         {"slug": "other-projects", "title": "Any project on the dashboard", "summary": "List your projects and their folders, and every page follows all agents and changes in them. No project or tool is a special case, so it also works at your job"},
+        {"slug": "dashboard-project", "title": "The dashboard as its own project", "summary": "The dashboard and Configs listed as a separate project, with their own history, to try several projects on real work"},
         {"slug": "branch-folders", "title": "Folders and clean up", "summary": "Every copy of the project on this PC, with its branch and session, a warning when two clash, and one step to clear finished ones"},
         {"slug": "clash-warnings", "title": "Clash warnings", "summary": "Each feature shows how far it is behind main, and which other features change the same files"},
         {"slug": "play-reviews", "title": "Play reviews", "summary": "Your review after a play session, kept with the feature it is about, so agents can act on it and you can compare rounds"},
         {"slug": "go-server", "title": "The server in Go", "summary": "The same dashboard and API as one program file, easier to use for another project"},
         {"slug": "test-categories", "title": "Finer test categories", "summary": "Run named tests knows what each test covers, not only its suite"},
         {"slug": "squash-merges", "title": "Squash and rebase merges shown as Done", "summary": "A branch merged that way leaves Ready for review"},
-        {"slug": "project-filter", "title": "Filter by project", "summary": "Show one project's work at a time on Builds, Sessions and Roadmap. Until then, each build has its project's name on it"}
+        {"slug": "project-filter", "title": "Filter by project", "summary": "Built as part of Any project on the dashboard: pick projects at the top right, and every page shows only them"}
       ]
     }
   ]
