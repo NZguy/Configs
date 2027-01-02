@@ -50,13 +50,13 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <body>
 <div class="page">
 <nav aria-label="Sections">
-  <a href="#status">Status</a><a href="#try">Try it</a><a href="#decisions">Decisions</a><a href="#criteria">Criteria</a><a href="#evidence">Evidence</a><a href="#problems">Problems</a>
+  <a href="#status">Status</a><a href="#try">Try it</a><a href="#decisions">Decisions</a><a href="#criteria">Criteria</a><a href="#review">Review findings</a><a href="#pictures">Pictures</a><a href="#evidence">Evidence</a><a href="#problems">Problems</a><a href="#merge">Merge description</a>
 </nav>
 <main>
 <header>
   <span class="tag">Accepted: not yet</span>
   <h1>Several projects in the dashboard: acceptance</h1>
-  <p class="lead">All parts are built: 1 (new layout and top menu), 2a (several projects), 2b (finding things) and 3 (Home and Board). The independent review and your own checks are left. <a href="design.html">Design</a></p>
+  <p class="lead">All parts are built: 1 (new layout and top menu), 2a (several projects), 2b (finding things) and 3 (Home and Board), and what the independent review and the guide trial found is fixed. Your own checks are left. <a href="design.html">Design</a></p>
 </header>
 
 <section id="status">
@@ -65,14 +65,14 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><th>Gate</th><th>State</th><th>Evidence</th></tr>
 <tr><td>1. Ready</td><td><span class="tag done">Passed</span></td><td>Design approved; criteria mapped below</td></tr>
 <tr><td>2. Built</td><td><span class="tag done">Passed</span></td><td>Parts 1, 2a, 2b and 3</td></tr>
-<tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>200 tests OK, and the design's Try path on the demo in headless Edge</td></tr>
-<tr><td>4. Reviewed</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
-<tr><td>5. Documented</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
+<tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>209 tests, one of which failed from a timing fault in the test, fixed and run alone afterwards (see Evidence); the demos in headless Edge</td></tr>
+<tr><td>4. Reviewed</td><td><span class="tag todo">Open</span></td><td>One independent review; its findings are fixed below. No second round has looked at the fixes</td></tr>
+<tr><td>5. Documented</td><td><span class="tag done">Passed</span></td><td>This page, docs/dashboard.md, the guide, review.json</td></tr>
 <tr><td>6. Accepted</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 </table></div>
 <div class="cols">
   <div class="card"><h3>Done</h3><ul><li>API contract test, recorded before any change</li><li>Part 1: top menu, wider page, Builds layout</li><li>Part 2a: the Projects page, Builds and Roadmap for several projects, work with no GitHub copy, notes and Looks good, report commands, demo</li><li>Part 2b: project selector, every project's documents, unlisted folders, a project on each session</li><li>Part 3: Home (the start page), Board, and a roadmap feature opening on Builds</li><li><a href="../../add-a-project.md">How to add a project</a> and docs/dashboard.md</li></ul></div>
-  <div class="card"><h3>Remaining</h3><ul><li>Your checks: AC-23 and AC-24</li><li>Independent review and the overall gates</li></ul></div>
+  <div class="card"><h3>Remaining</h3><ul><li>Your checks: AC-23 and AC-24, then your acceptance</li></ul></div>
 </div>
 </section>
 
@@ -143,6 +143,44 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 </table></div>
 </section>
 
+<section id="review">
+<h2>Review findings</h2>
+<p>From the independent review, the guide trial and the orchestrator. The fixes have not had a second review pass.</p>
+<div class="scroll"><table>
+<tr><th>#</th><th>Found</th><th>Done</th><th>Proof</th><th>State</th></tr>
+<tr><td>1</td><td>A panel still shown could send a note, mark, play or discard to the other project's feature of the same name</td><td>Each panel's buttons keep the project they were drawn for, both steps of Discard too. The old panel goes at once</td><td>builds_panel.js: fails on the old script, passes now</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>2</td><td>Two projects in subfolders of one repo showed each other's branches</td><td>A branch shows only where its commits or uncommitted files changed the folder. Fixing it showed that another worktree of such a project could not be read at all; fixed too</td><td>test_subfolder_projects_keep_their_own_branches</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>3</td><td>The project the server was started for could be removed</td><td>Refused by the server, and it has no Remove button. It is never hidden</td><td>test_the_first_project_cannot_be_removed, browser</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>4</td><td>"Looks good" for the folder could not be taken back after a pull</td><td>The pulled copy's boxes show it, and unticking Approved clears it</td><td>test_looks_good_is_taken_back_on_the_pulled_copy</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>5</td><td>The page waited for reads of other projects (4.6 s)</td><td>Only a project whose button was pressed is read inside the request</td><td>test_refresh_with_12_projects (under 1 s with three 2 s projects), test_buttons_follow_a_job_and_a_game_ending</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>6</td><td>The set-up button went away when another project had rows</td><td>Offered above the list while the first project has no review clone</td><td>builds_panel.js</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>7</td><td>The guide did not say the branch name at the right place</td><td>Said in the example and in the table for agents</td><td>docs/add-a-project.md</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>8</td><td>The mark answer held fields that are not on the approved list</td><td>Taken out. Logged in api-changes.md</td><td>test_looks_good_is_taken_back_on_the_pulled_copy</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>9</td><td>A session in a network share was looked at</td><td>No project for it, and it is not touched</td><td>test_a_session_on_a_network_share_is_not_touched</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>10</td><td>The card's "Now" line ignored waiting sessions</td><td>Selector, Home and Projects use one count</td><td>Browser</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>11</td><td>Opening a feature could pick another project's of the same name</td><td>No fallback when a project is given</td><td>Read in the code; no separate test</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>Suspected</td><td>Two services for one project after a settings change; a reviewHome clash missed just after a restart</td><td>Both real, both fixed</td><td>test_checks_and_a_request_share_one_service, test_a_review_home_clash_is_found_before_the_others_are_read</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>12</td><td>A new status took 12 s to show</td><td>A report or button wakes the reading turn and goes first. The 12 s did not happen again before the change: with a report it showed in 0.3 s. With no report it still takes up to the 10 s turn</td><td>test_refresh_with_12_projects (under 5 s), browser: the guide's example on the page after 5 s, which is the page's own refresh</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>13</td><td>"Looks good" once sent no request</td><td>A redraw waits while the pointer is down, on every page. A redraw between press and release replacing the button is the likely cause; the single lost click itself was not reproduced</td><td>builds_panel.js; browser: a real press, a redraw, a release, and it took</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>14</td><td>A sent note stayed in the box</td><td>Cleared as soon as the server says it was sent, kept when refused</td><td>builds_panel.js, browser</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>15</td><td>Gaps in the guide</td><td>Branch, settings on main, python on PATH, gates, ready-for-review then commit, Looks good, Play, Refresh, In progress</td><td>The small example run on the demo: Hello shows in the In progress group, marked Designing</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>16</td><td>"roadmap.json is not on main yet" on a project whose branch is master</td><td>Names the project's main branch</td><td>test_a_missing_roadmap_names_the_main_branch</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>17</td><td>Project labels were all one colour</td><td>One colour each, by place in the list, the same on every page</td><td>Browser: the same colour for each project on all seven pages. The picture's order of colours differs</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>18</td><td>Board's "Looks good" chip and red "Blocked." not looked at</td><td>Looked at</td><td>Picture below</td><td><span class="tag done">Seen</span></td></tr>
+</table></div>
+</section>
+
+<section id="pictures">
+<h2>Pictures</h2>
+<p>Made-up projects from projects_demo.py.</p>
+<figure><img src="screenshots/home.jpg" alt="Home, with one colour for each project"><figcaption>Home, with one colour for each project</figcaption></figure>
+<figure><img src="screenshots/board.jpg" alt="Board: Looks good, and Blocked in red"><figcaption>Board: Looks good, and Blocked in red</figcaption></figure>
+<figure><img src="screenshots/builds-ready.jpg" alt="Builds: a feature ready for review"><figcaption>Builds: a feature ready for review</figcaption></figure>
+<figure><img src="screenshots/projects.jpg" alt="Projects: the first project has no Remove from list"><figcaption>Projects: the first project has no Remove from list</figcaption></figure>
+<figure><img src="screenshots/builds-planned.jpg" alt="A planned feature from the roadmap"><figcaption>A planned feature from the roadmap</figcaption></figure>
+<figure><img src="screenshots/builds-ready-390.jpg" alt="390 wide, after Looks good"><figcaption>390 wide, after Looks good</figcaption></figure>
+</section>
+
 <section id="evidence">
 <h2>Evidence</h2>
 <div class="scroll"><table>
@@ -157,12 +195,41 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td>Headless Edge on projects_demo.py after part 2b, 1600x1000 and 390 wide</td><td>Added Tiny Farm and jam-test, search and Only this one in the selector, each page filtered and saying what it hides, plan link and document opened, no sideways scroll; the only console error is the missing favicon</td></tr>
 <tr><td>Headless Edge on projects_demo.py after part 3, at 1600x1000, 1920x1080 and 390x844</td><td>Opened Home, added jam-test from its card and Tiny Farm, filtered to it, opened a blocked feature from Board, played the ready one, sent a note, pressed Looks good, opened a planned feature and pressed Copy start prompt, searched documents. The Home number equalled Needs you (N). No sideways scroll and no console errors</td></tr>
 <tr><td>The whole suite after part 3, in 4 parallel parts split by test class (quick tier and end to end)</td><td>200 tests (50, 50, 50, 50), all OK, longest part 322 s</td></tr>
+<tr><td>The whole suite after the review fixes, once, in 4 parallel parts split by test class</td><td>209 tests in parts of 53, 52, 52 and 52. Parts 1, 3 and 4 OK. Part 2 had 1 failure, <code>test_progress_rules</code>. The whole suite was not run again</td></tr>
+<tr><td>Cause of that failure</td><td>The test's server checks every second, and a check between the half-saved file and the look uses up the one stand-in. Calling that check there by hand gave the same result, and one of 3 runs of the test alone failed too. The test now checks hourly, and passed 4 of 4 runs alone</td></tr>
+<tr><td>The new tests against the code from before the fixes</td><td>Of the 10 server tests picked, 8 failed. <code>builds_panel.js</code>, as it was then, failed 3 checks and then stopped</td></tr>
+<tr><td>The reviewer's scripts after the fixes: exp1.py, exp2.py, exp3.py</td><td>Findings 2, 4, 5, 8 and 9 reproduced before and not after</td></tr>
+<tr><td>The reviewer's race.js (finding 1)</td><td>It cannot run unchanged against the new page code, because its stand-in page has no event listeners. A copy with those added, and printing "none" for a missing element, finds no panel of project A after the switch and sends nothing. Before, it sent A's note to B. <code>builds_panel.js</code> keeps the scenario, with a check that a button held from before the switch still goes to A</td></tr>
+<tr><td>Headless Edge on projects_demo.py, 1600x1000 and 390 wide</td><td>No console errors; nothing scrolls sideways at 390</td></tr>
+<tr><td>Headless Edge on page_demo.py</td><td>Every page loaded; Pull and build, Send notes and Refresh pressed; no console errors</td></tr>
+<tr><td>Headless Edge on sessions_demo.py</td><td>Every page loaded; Mark seen and a session's feature link pressed; no console errors</td></tr>
 </table></div>
 </section>
 
 <section id="problems">
 <h2>Problems</h2>
-<ul><li>Part 2b: a git command asked by the dashboard could wait on the terminal's input when the server was started from a script that reads it, so a session showed no project in the demo. Fixed: those commands read no input.</li><li>Part 2a: test_another_program_on_the_port failed once more. The cause was the test dashboard's first background read taking in the waiting report during the test; the test now starts it without that read.</li><li>Two tests failed in the run before any change, one of them test_another_program_on_the_port. Both passed in the run after part 1, so they are intermittent. The name of the second was not kept.</li></ul>
+<ul><li>A page shows a report at its next refresh, up to 5 seconds later. A status file edited by hand, with no report, can take 10 seconds more.</li><li>Finding 13: the one lost click was not reproduced. The redraw rule covers the likely cause.</li><li>Finding 11 has no test of its own.</li><li>Part 2b: a git command asked by the dashboard could wait on the terminal's input when the server was started from a script that reads it, so a session showed no project in the demo. Fixed: those commands read no input.</li><li>Part 2a: test_another_program_on_the_port failed once more. The cause was the test dashboard's first background read taking in the waiting report during the test; the test now starts it without that read.</li><li>Two tests failed in the run before any change, one of them test_another_program_on_the_port. Both passed in the run after part 1, so they are intermittent. The name of the second was not kept.</li></ul>
+</section>
+
+<section id="merge">
+<h2>Merge description</h2>
+<pre><code>Several projects in the dashboard, with Home and Board
+
+The dashboard tracks any folder with Git in it, not only the one it was started for, with or without GitHub
+or commands. A Projects page adds them, a selector filters every page, Home and Board are new, and Builds has
+a new layout. Work with no pulled copy takes notes and "Looks good" in its own folder. Two new routes and six
+changed answers, listed and logged in docs/features/other-projects/api-changes.md; the database version stays 1.
+Review fixes: buttons act only on the project they were drawn for, pages never wait for another project's read,
+redraws keep clicks, and the first project can't be removed.
+
+Checked: the whole suite (python -m unittest discover -s tools/review/tests -t tools) ran once: 209 tests,
+1 failure from a timing fault in the test, which was fixed and then run alone. The demos were run in headless
+Edge. Left for Duncan: AC-23 and AC-24.
+
+Follow-ups: project-filter on the roadmap still reads as planned; a dashboard-project of its own; the review
+fixes have had no second review.
+
+Acceptance: docs/features/other-projects/acceptance.html</code></pre>
 </section>
 </main>
 </div>
