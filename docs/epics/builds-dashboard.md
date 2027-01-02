@@ -14,13 +14,14 @@ The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadm
 | 4 | One status for every feature | Status was spread over two tables, a file for each feature, and Git. [Record](http://127.0.0.1:8000/dashboard/docs/features/feature-status/acceptance.html) | |
 | 5 | Review work that is already here | A published feature asks for Pull and build even when its own folder on this PC has the same commit, built. Asked for by Duncan on 2026-12-27 |  |
 | 6 | Any project on the dashboard | **Next.** ShootScroll is built in, and other projects are view only. Duncan will also use this with different tools at work. [Notes](#any-project-on-the-dashboard) | |
-| 7 | Folders and clean up | Each pulled branch has its own folder, cleaned up one at a time by hand, and nothing lists every copy across the PC. It warns when a branch is in two folders or two sessions share one | The database |
-| 8 | Clash warnings | Estate guards and the art refresh changed 11 of the same files, and nothing said so before the merge |  |
-| 9 | Play reviews | Duncan plans to write reviews after play sessions, to make the game more fun. The format is not settled | The database, and one or two real reviews to base it on |
-| 10 | The server in Go | One program file for another PC or project, and more mistakes found before it runs. Duncan chose on 2026-12-27 to do it later. The comparison is in the brief of the database feature, `docs/features/status-database/brief.md` | Installing Go |
-| 11 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in the game's `tools/Integ/Registry.cs` |
-| 12 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
-| 13 | Filter by project | Show one project's work at a time. Duncan, 2026-12-29: a label on each build is enough for now | Any project on the dashboard, and more than one project in daily use |
+| 7 | The dashboard as its own project | The dashboard and Configs are stored under ShootScroll today. Listing them as a project of their own, with their own history, tries several projects on real work | Any project on the dashboard |
+| 8 | Folders and clean up | Each pulled branch has its own folder, cleaned up one at a time by hand, and nothing lists every copy across the PC. It warns when a branch is in two folders or two sessions share one | The database |
+| 9 | Clash warnings | Estate guards and the art refresh changed 11 of the same files, and nothing said so before the merge |  |
+| 10 | Play reviews | Duncan plans to write reviews after play sessions, to make the game more fun. The format is not settled | The database, and one or two real reviews to base it on |
+| 11 | The server in Go | One program file for another PC or project, and more mistakes found before it runs. Duncan chose on 2026-12-27 to do it later. The comparison is in the brief of the database feature, `docs/features/status-database/brief.md` | Installing Go |
+| 12 | Finer test categories | In Run named tests, only the suites are known, not what a test covers | A tag on each test in the game's `tools/Integ/Registry.cs` |
+| 13 | Squash and rebase merges shown as Done | Such a feature shows from its acceptance page on main, but its branch stays in Ready for review | A rule that can't mistake unmerged work for merged |
+| 14 | Filter by project | Show one project's work at a time. Duncan, 2026-12-29: a label on each build is enough for now | Any project on the dashboard, and more than one project in daily use |
 
 What to build first, across the tooling epics, is in [the order](work-queue.md#the-order-across-the-tooling-epics).
 
