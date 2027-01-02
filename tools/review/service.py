@@ -166,7 +166,6 @@ class ReviewService(FolderNotes):
             if check:
                 self.work.check()
             self.read_in()
-        self.changed()
 
     def _fetch(self):
         if not self.remote:
@@ -513,6 +512,8 @@ class ReviewService(FolderNotes):
         })
         if not pulled:
             entry.update(self._folder_view(slug))
+        elif (st.get("folderMark") or {}).get("approved") and self._folder_marks(slug)[0]:
+            entry.update(playtested=True, approved=True)  # "Looks good" said for the folder, so it can be unticked here
         return entry
 
     def file(self, slug, relpath):
@@ -960,7 +961,19 @@ class ReviewService(FolderNotes):
             if not (self.remote and self._pulled(slug, self.state.branch(slug))):
                 return self._folder_mark(slug, playtested, approved)
             playtested = bool(playtested) or bool(approved)
-            return self.state.update(slug, playtested=playtested, approved=bool(approved))
+            entry = self.state.update(slug, playtested=playtested, approved=bool(approved))
+            kept = entry.get("folderMark")
+            if kept and not approved:  # "Looks good" said for the folder is taken back here too
+                entry = self.state.update(slug, folderMark={**kept, "approved": False, "playtested": playtested})
+            return self._marked(entry)
+
+    @staticmethod
+    def _marked(entry):
+        """The branch's entry as the mark answer always gave it: nothing the dashboard keeps for the folder."""
+        out = {k: v for k, v in entry.items() if k not in ("folderMark", "folderNotes", "lastNote")}
+        if out.get("hereResults"):
+            out["hereResults"] = {suite: {k: v for k, v in r.items() if k != "version"} for suite, r in out["hereResults"].items()}
+        return out
 
     def commit(self, slug, message):
         self._need_remote()
