@@ -990,6 +990,30 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         self.assertFalse(fx.row("demo")["looksGood"])
         self.assertFalse(fx.get("/api/review/branches/demo")[1]["approved"])
 
+    def test_an_approved_pulled_copy_says_nothing_about_newer_work_in_the_folder(self):
+        fx, mark = self.approved_then_pulled()
+        self.assertEqual(fx.post(mark, {"playtested": True, "approved": True})[0], 200)
+        good = lambda: fx.row("demo")["looksGood"]
+        notes, status = "docs/features/demo/playtest-notes.md", "docs/features/demo/progress.json"
+        self.assertTrue(good())
+        fx.write(notes, "Felt good.")
+        fx.commit("notes only")
+        self.assertTrue(good(), "a commit of only the notes")
+        with open(os.path.join(fx.root, status), encoding="utf-8") as f:
+            text = f.read()
+        fx.write(status, text + "\n")
+        self.assertTrue(good(), "the status file, not committed")
+        fx.commit("status only")
+        self.assertTrue(good(), "a commit of only the status file")
+        fx.write("game.gd", "edited")
+        self.assertFalse(good(), "an edit")
+        os.remove(os.path.join(fx.root, "game.gd"))
+        self.assertTrue(good())
+        fx.write("game.gd", "committed")
+        fx.commit("newer in the folder")
+        self.assertFalse(good(), "a commit")
+        self.assertTrue(fx.get("/api/review/branches/demo")[1]["approved"], "the copy's own box stays")
+
     def test_looks_good_is_taken_back_with_no_pulled_copy(self):
         fx = LocalFixture(self)
         fx.feature("demo", stage="ready-for-review")

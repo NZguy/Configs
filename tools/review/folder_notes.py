@@ -174,12 +174,35 @@ class FolderNotes:
             out[suite] = result
         return out
 
+    def _newer_work(self, row):
+        """Whether the row's folder holds work past the published commit. A note and the status file don't count."""
+        local, slug = row["local"], row["slug"]
+        if not local:
+            return False
+        folder = local["folder"]
+        ours = {f"{FEATURES}/{slug}/progress.json", f"{FEATURES}/{slug}/{NOTES_FILE}"}
+        try:
+            if local["newer"] and self.local.committed_between(folder, row["review"]["sha"], local["branch"]) - ours:
+                return True
+            if not (local["open"] and local["uncommitted"]):
+                return False
+            files = set(self.local.snapshot(folder)["files"]) - ours
+            # Godot's import writes these beside new scripts and assets, so a new one is not somebody's edit.
+            made = [f for f in files if f.endswith(GENERATED)]
+            if made:
+                tracked = self.local.git.run(folder, ["ls-files", "-z", "--", *made]).split("\0")
+                files -= set(made) - set(tracked)
+            return bool(files)
+        except (GitError, OSError):
+            return True  # the folder can't be read, so nobody can say it is what was approved
+
     def _looks_good(self, row):
         """Whether the user has said so for the work the row shows."""
         if row["group"] != "ready" or row["id"] != row["slug"]:
             return False
         entry = self.state.branch(row["slug"])
         review = row["review"]
-        if entry.get("approved") and review and review["sha"] and entry.get("pulledSha") == review["sha"]:
+        if (entry.get("approved") and review and review["sha"] and entry.get("pulledSha") == review["sha"]
+                and not self._newer_work(row)):
             return True
         return bool((entry.get("folderMark") or {}).get("approved")) and self._folder_marks(row["slug"])[0]
