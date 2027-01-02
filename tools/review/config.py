@@ -44,6 +44,7 @@ class Config:
         self.local_prefix = merged["localPrefix"]
         self.local_folders = [os.path.normpath(os.path.join(self.root, f)) for f in merged["localFolders"]]
         self.project_name = str(merged["projectName"])
+        self.named = bool(data.get("projectName"))  # else a list of several calls it after its folder
         # Its name in the work database. Without one, nothing is reported.
         self.project_key = merged["projectKey"]
         if self.project_key is not None and not valid_slug(self.project_key):

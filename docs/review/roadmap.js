@@ -40,7 +40,7 @@
     const all = data.projects || [];
     const shown = all.filter(p => !p.hidden);
     if (!data.cloneReady && shown.length < 2) { root.append(el('p', {}, 'Set up the review clone in ', el('a', { href: '#builds', text: 'Builds' }), ' first.')); return; }
-    if (data.error) root.append(problem(data.error));
+    if (data.error && shown.length < 2) root.append(problem(data.error));  // else it is in its project's column
     const first = all.length ? all[0].key : undefined;
     // One project reads as it always did. Several get a column each.
     if (shown.length < 2) { root.append(...sections(data.epics, data.other, null, first)); return; }

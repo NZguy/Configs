@@ -487,6 +487,21 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(dash.top, "plain-review", "repo")), "no review copy")
         self.assertEqual([p["errors"] for p in dash.call("GET", "/api/review/roadmap")[1]["projects"]][1], [])
 
+    def test_demo_room_of_a_game_that_is_not_godot(self):
+        """The command takes what Builds takes: a plain name for the room."""
+        dash = Dash(self)
+        folder = dash.game("second")
+        done = subprocess.run([sys.executable, os.path.join(base.TOOLS, "feature.py"), "--root", os.path.join(dash.top, "second-door"),
+                               "door", "ready-for-review", "--session", "me"], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+
+    def test_a_project_with_no_name_is_called_after_its_folder(self):
+        dash = Dash(self)
+        plain = repo(os.path.join(dash.top, "My Game"), files={"README.md": "# My Game"})
+        status, found = dash.call("POST", "/api/review/projects", {"folder": plain, "check": True})
+        self.assertEqual((status, found["name"], found["key"]), (200, "My Game", "my-game"), found)
+        self.assertEqual(dash.state(dash.add(plain))["name"], "My Game")
+
     def test_no_commits(self):
         """AC-08"""
         dash = Dash(self)

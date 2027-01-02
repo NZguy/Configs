@@ -133,7 +133,11 @@ def review_json(root, slug):
             text = f.read()
     except OSError:
         text = ""  # there, but it can't be read
-    return ready.review_file(slug, text)
+    try:
+        config = Config.load(root, os.path.join(root, "tools", "review.config.json"))
+    except (FileNotFoundError, ValueError):
+        config = Config(root, {})
+    return ready.review_file(slug, text, not config.needs_godot())
 
 
 def changed(data, before, args, now, reports):

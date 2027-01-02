@@ -112,7 +112,7 @@ class Projects:
         mine = next((r for r in rows if norm(r["folder"]) == norm(root)), None)
         taken = (self._try(Store.keys) or set()) | {r["key"] for r in rows}
         key = mine["key"] if mine else config.project_key or free_key(slug_of(root), taken)
-        name = str(config.data.get("projectName") or os.path.basename(root))
+        name = config.project_name if config.named else os.path.basename(root)
         self.first = Project(key, name, root, bool(mine and mine["hidden"]), first=True)
         self.token = None
         self.first.service = self._service(self.first, config)
@@ -164,8 +164,8 @@ class Projects:
         if config is None:
             p.stamp = settings_stamp(p.folder)
             config = load_config(p.folder)
-            if not config.data.get("projectName"):
-                config.project_name = p.name
+        if not config.named:
+            config.project_name = p.name
         service = ReviewService(config, self.token, added=not p.first)
         service.url_prefix = "" if p.first else f"/projects/{p.key}"
         service.features.own = p.first
@@ -367,7 +367,7 @@ class Projects:
                 raise ApiError(409, f"Its reviewHome, {home}, is the one {p.name} uses. Name another in tools/review.config.json.")
             if within(home, p.folder):
                 raise ApiError(409, f"Its reviewHome, {home}, is inside {p.name}. Name another in tools/review.config.json.")
-        name = str(config.data.get("projectName") or os.path.basename(folder))
+        name = config.project_name if config.named else os.path.basename(folder)
         return {"folder": folder, "key": key, "name": name, "remote": bool(config.remote_url()) and not folder_prefix(folder),
                 "commands": commands}
 
