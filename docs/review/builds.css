@@ -1,13 +1,19 @@
 /* Builds and Roadmap views (docs/index.html). Uses the colour variables from docs/index.html. */
-#view-builds { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 1.2rem; }
+#view-builds { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: .8rem 1.4rem; align-items: start; }
 #view-builds[hidden] { display: none; }
 .rb-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
-.rb-list { display: flex; flex-direction: column; gap: .4rem; }
+.rb-list { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
 .rb-item { text-align: left; padding: .6rem .7rem; background: var(--panel); color: var(--ink); border: 1px solid #2a3d43; border-radius: 6px; cursor: pointer; font: inherit; }
 .rb-item[aria-current="true"] { border-color: var(--edge); background: var(--field); }
 .rb-item .rb-title { display: block; font-weight: 600; }
 .rb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 .rb-item .rb-meta { margin-top: .3rem; }
+.rb-item .rb-line { display: block; margin-top: .3rem; font-size: .92rem; overflow-wrap: anywhere; }
+.rb-item .rb-when { margin-left: auto; font-size: .8rem; }
+.rb-item .rb-gates { flex-wrap: nowrap; gap: .2rem; margin: .4rem 0 0; }
+.rb-item .rb-gates li { flex: 1; height: .35rem; padding: 0; font-size: 0; }
+.rb-item .rb-gates .done { background: var(--ok); }
+.rb-item .rb-gates .now { background: var(--warn); }
 .rb-new-dot { color: var(--warn); font-weight: 700; margin-left: .3rem; }
 .rb-chip { display: inline-block; padding: 0 .5rem; border-radius: 99px; font-size: .78rem; background: #263a40; color: var(--ink); white-space: nowrap; }
 .rb-chip.ok { background: #1d3d2a; color: var(--ok); }
@@ -47,7 +53,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .rb-detail textarea { min-height: 6rem; }
 .rb-frame { width: 100%; height: 32rem; border: 1px solid #2a3d43; border-radius: 6px; background: white; }
 .rb-picker > summary { cursor: pointer; display: flex; align-items: center; gap: .5rem; }
-.rb-picker > summary h3 { display: inline; margin: 0; }
+.rb-picker > summary h3 { display: inline; margin: 0; font-size: 1rem; }
 .rb-picker > summary::-webkit-details-marker { display: none; }
 .rb-picker > summary::before { content: "\25B8"; color: var(--muted); }
 .rb-picker[open] > summary::before { content: "\25BE"; }
@@ -64,7 +70,28 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .rb-merged { margin-top: .4rem; }
 .rb-merged > summary { cursor: pointer; color: var(--muted); padding: .3rem 0; }
 .rb-merged .rb-item { display: block; width: 100%; margin-top: .4rem; }
-@media (max-width: 760px) { #view-builds { grid-template-columns: minmax(0, 1fr); } }
+.rb-head { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; }
+.rb-detail .rb-head h2 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.rb-said { margin-left: auto; }
+.rb-next.needs { border-color: var(--warn); }
+.rb-next .rb-section { background: none; border: 0; border-top: 1px solid #2a3d43; border-radius: 0; padding: .6rem 0 0; margin: .7rem 0 0; }
+.rb-next h3 + .rb-section { border-top: 0; margin-top: 0; padding-top: 0; }
+.rb-next p { margin: .4rem 0; overflow-wrap: anywhere; }
+.rb-detail h4 { margin: .4rem 0; font-size: .98rem; }
+.rb-docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: .6rem; }
+.rb-doc { border: 1px solid var(--edge); background: var(--field); border-radius: 6px; padding: .45rem .8rem; min-width: 0; overflow-wrap: anywhere; }
+.rb-doc a { display: block; text-decoration: none; }
+.rb-doc strong { display: block; color: var(--ink); }
+.rb-doc .muted, .rb-also { font-size: .85rem; }
+.rb-preview { margin: .6rem 0 0; }
+.rb-table td { overflow-wrap: anywhere; }
+.rb-back { display: none; }
+@media (max-width: 760px) {
+  #view-builds { grid-template-columns: minmax(0, 1fr); }
+  #view-builds.has-selection .rb-list, #view-builds:not(.has-selection) .rb-detail:not(.rb-setup, :has(.rb-message)) { display: none; }
+  .rb-back { display: inline-block; padding: .2rem 0; font: inherit; color: var(--link); background: none; border: 0; cursor: pointer; }
+  .rb-said { margin-left: 0; }
+}
 .rb-timeline { list-style: none; padding: 0; margin: .4rem 0; }
 .rb-timeline li { margin: 0; padding: .1rem 0 .8rem .9rem; border-left: 2px solid #2a3d43; }
 .rb-timeline p { margin: .15rem 0; overflow-wrap: anywhere; }

@@ -42,7 +42,7 @@
   let showing = false;
   let fetchInfo = { lastChecked: null, fetchError: null, godotFound: true };
   // Typed text and ticked tests survive the list refresh, which redraws the page.
-  const drafts = { notes: {}, commit: {}, picked: {}, filter: {}, pickerOpen: {}, open: { done: true } };
+  const drafts = { notes: {}, commit: {}, picked: {}, filter: {}, pickerOpen: {}, open: {} };
   // Test groups in the Run named tests picker, in order. A test sits in the first group it fits.
   const TEST_GROUPS = [
     { id: 'quick', label: 'Quick suite', fits: t => t.suites.includes('quick') },
@@ -266,6 +266,7 @@
     else if (row.review && row.review.sha) markSeen(row.slug, row.review.sha);
     updateAlerts();
     loadSelected(true);
+    if (window.matchMedia('(max-width: 760px)').matches) window.scrollTo(0, 0);
   }
 
   async function act(route, body, confirmText) {
@@ -304,8 +305,8 @@
     const { job: _, branches: __, rows: ___, ...bar } = fetchInfo;
     return {
       bar: JSON.stringify([bar, loadError]),
-      list: JSON.stringify([rows, selected, rows.map(markOf)]),
-      detail: JSON.stringify([selected, { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }]),
+      list: JSON.stringify([rows, selected, rows.map(markOf), waitingSessions().map(x => [x.id, x.since])]),
+      detail: JSON.stringify([selected, { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }, local && local.pages]),
       log: JSON.stringify([detail, local && local.ready, merged].map(d => d && [d.lastLog, d.lastJob])),
       local: JSON.stringify(local),
       history: JSON.stringify(history && history.updates),
@@ -329,6 +330,7 @@
       else root.append(renderBar(), renderList(), renderDetail());
       renderJob();
     });
+    root.classList.toggle('has-selection', !!selected);
     drawn = state();
   }
 
@@ -346,6 +348,7 @@
       if (now.detail === drawn.detail && now.history !== drawn.history && told) told.replaceWith(timeline(rowOf(selected).shown));
       if (now.detail === drawn.detail && now.local !== drawn.local && here) here.replaceWith(renderOnThisPc());
     });
+    root.classList.toggle('has-selection', !!selected);
     for (const node of root.querySelectorAll('[data-at]')) node.textContent = ago(Number(node.dataset.at));
     drawn = now;
   }
@@ -353,7 +356,7 @@
   // First run: the dashboard needs its own clone, beside the main one, before it can fetch review branches.
   function renderSetup() {
     const running = job && job.state === 'running';
-    const box = el('div', { class: 'rb-detail', style: 'grid-column: 1 / -1' });
+    const box = el('div', { class: 'rb-detail rb-setup', style: 'grid-column: 1 / -1' });
     if (message) box.append(renderMessage());
     box.append(el('div', { class: 'rb-section' },
       el('h3', { text: 'Set up the review clone' }),
@@ -449,46 +452,80 @@
       el('span', { class: 'muted', title: u.branch || null, text: from }));
   }
 
+  // What waits for the user: work that is ready, and a blocked or unapproved feature.
+  function needsYou(row) {
+    const s = row.shown;
+    return row.group === 'ready' || (row.group === 'in-progress' && !!s && (!!s.blocked || s.stage === 'awaiting-approval'));
+  }
+
+  // The stage chips, with a block as one short chip: the question itself is written out beside them.
+  function shortStage(s) {
+    if (!s) return [];
+    return [...stageChips({ ...s, blocked: null }), s.blocked ? chip('Blocked', 'bad') : null];
+  }
+
+  function cardLine(row) {
+    const s = row.shown;
+    if (!s) return null;
+    const line = (head, text) => el('span', { class: 'rb-line' }, el('strong', { text: head + ' ' }), text);
+    if (needsYou(row)) {
+      if (s.blocked) return line('Question:', s.blocked);
+      return line('You:', s.stage === 'awaiting-approval' ? 'read the design, then approve it.' : 'test and play it, then say what to change.');
+    }
+    return row.group === 'in-progress' && s.next ? line('Next:', s.next) : null;
+  }
+
   function renderList() {
     const list = el('div', { class: 'rb-list' });
-    if (!rows.length) list.append(el('p', { class: 'rb-empty', text: 'No builds yet. A feature appears here when its design starts on this PC, or when an agent anywhere pushes feature/<feature>.' }));
     const s = seen();
-    const item = (id, title, under, chips, fresh) => {
+    const item = (id, title, chips, fresh) => {
+      const row = rowOf(id);
       const name = el('span', { class: 'rb-title', text: title });
       if (fresh) name.append(el('span', { class: 'rb-new-dot', text: '•', title: 'Not looked at yet' }));
-      const mark = MARKS[markOf(rowOf(id))];
+      const mark = MARKS[markOf(row)];
+      const updated = row.shown && row.shown.updated && ['ready', 'in-progress'].includes(row.group) ? Date.parse(row.shown.updated) / 1000 : 0;
       return el('button', { type: 'button', id: 'rb-row-' + id, class: 'rb-item', 'aria-current': String(id === selected), onclick: () => select(id) },
-        name, el('span', { class: 'muted', text: under }), el('span', { class: 'rb-meta' }, projectChip(rowOf(id).project), ...chips, mark ? chip(...mark) : null));
+        name, el('span', { class: 'rb-meta' }, projectChip(row.project), ...chips, mark ? chip(...mark) : null, updated ? el('span', { class: 'muted rb-when' }, agoText(updated)) : null),
+        cardLine(row), gateBar(row.group === 'in-progress' && row.shown));
     };
-    const doneItem = x => item(x.id, x.title, x.main && x.main.merged ? 'Done ' + x.main.merged : 'Branch only, no feature page', [
+    const doneItem = x => item(x.id, x.title, [el('span', { class: 'muted', text: x.main && x.main.merged ? 'Done ' + x.main.merged : 'Branch only, no feature page' }),
       x.review && x.review.sha ? chip('Branch to clean up', 'warn') : null, x.review && x.review.gameRunning ? chip('Game running', 'warn') : null]);
-    const reviewItem = ({ id, title, shown, review: b, local: w, remote: g }) => item(id, title, 'review/' + b.slug, [statusChip(b.status), ...(shown ? stageChips(shown).slice(1) : []), hostChip(b.host), publisherChip(b.publisher),
-      b.sync && b.status !== 'merged' ? chip(`ahead ${b.sync.ahead} / behind ${b.sync.behind}`, b.sync.behind ? 'warn' : '') : null,
+    const reviewItem = ({ id, title, shown, review: b, local: w, remote: g }) => item(id, title, [statusChip(b.status), ...shortStage(shown).slice(1),
       w && w.newer ? chip(count(w.newer, 'newer commit here', 'newer commits here'), 'loc') : null,
       !w && g && g.newer ? chip(count(g.newer, 'newer commit on GitHub', 'newer commits on GitHub'), '') : null,
       b.gameRunning ? chip('Game running', 'warn') : null], b.sha && b.status !== 'merged' && s[b.slug] !== b.sha);
     // Ready for review with nothing published: the work in the folder here.
-    const hereItem = ({ id, title, shown, waiting, local: w }) => item(id, title, w.branch || 'No branch yet', [
-      ...stageChips(shown).slice(1), localChip(w), chip('Not published', ''),
+    const hereItem = ({ id, title, shown, waiting, local: w }) => item(id, title, [
+      ...shortStage(shown), localChip(w), chip('Not published', ''),
       w.uncommitted ? chip(`${w.uncommitted} uncommitted`, '') : null,
       rowOf(id).review && rowOf(id).review.gameRunning ? chip('Game running', 'warn') : null], s[rowOf(id).slug] !== waiting);
-    const workItem = ({ id, title, shown, review: b, local: w, remote: g }) => item(id, title, (w && w.branch) || (g && g.branch) || (b && 'review/' + b.slug) || 'No branch yet', [
-      ...stageChips(shown), w ? localChip(w) : g ? remoteChip(g) : null,
+    const workItem = ({ id, title, shown, review: b, local: w, remote: g }) => item(id, title, [
+      ...shortStage(shown), w ? localChip(w) : g ? remoteChip(g) : null,
       w && w.uncommitted ? chip(`${w.uncommitted} uncommitted`, '') : null,
       w && g && g.notHere ? chip(count(g.notHere, 'newer commit on GitHub', 'newer commits on GitHub'), '') : null,
       b && b.sha && b.status !== 'merged' ? chip('Published version waiting', '') : null,
       w && w.mergedBefore || (!w && g && rowOf(id).main) ? chip('Earlier version merged', 'ok') : null,
       w && w.slugTaken ? chip(`review/${w.slug} is someone else's work`, 'bad') : null]);
+    const any = r => r.group !== 'ready' ? workItem(r) : isPublished(r) || !r.local ? reviewItem(r) : hereItem(r);
     const group = (name, title, items) => {
       if (items.length) list.append(el('section', { class: 'rb-group-rows', 'aria-label': name }, el('h2', { title, text: `${name} (${items.length})` }), ...items));
     };
     const of = name => rows.filter(x => x.group === name);
-    group('Ready for review', 'These wait for you.', of('ready').map(r => isPublished(r) || !r.local ? reviewItem(r) : hereItem(r)));
-    group('In progress', 'Being made on this PC or in the cloud. Nothing here waits for a review yet.', of('in-progress').map(workItem));
-    // Finished work stays here at the bottom, newest first.
+    // A waiting session has its own card, unless its feature already has one.
+    const needing = rows.filter(needsYou);
+    const covered = new Set(needing.map(slugOf));
+    const waiting = waitingSessions().filter(x => !(x.feature && covered.has(x.feature.slug))).map(x =>
+      el('button', { type: 'button', id: 'rb-session-' + x.id, class: 'rb-item', onclick: () => { location.hash = '#sessions'; } },
+        el('span', { class: 'rb-title', text: `Session “${x.name}”` }),
+        el('span', { class: 'rb-meta' }, chip('Needs you', 'warn'), x.since ? el('span', { class: 'muted rb-when' }, agoText(x.since)) : null),
+        x.waitingFor ? el('span', { class: 'rb-line', text: 'Waits for: ' + x.waitingFor }) : null));
+    if (!rows.length) list.append(el('p', { class: 'rb-empty', text: 'No builds yet. A feature appears here when its design starts on this PC, or when an agent anywhere pushes feature/<feature>.' }));
+    group('Needs you', 'Ready for review, waiting for your approval, or blocked on a question.', [...needing.map(any), ...waiting]);
+    group('In progress', 'Being made on this PC or in the cloud. Nothing here waits for you yet.', of('in-progress').filter(r => !needsYou(r)).map(workItem));
+    // Finished work stays here at the bottom, folded, newest first.
     const date = x => (x.main && x.main.merged) || '9999';  // a branch without an acceptance page comes first, to be cleaned up
     const newest = name => of(name).sort((a, b) => date(b).localeCompare(date(a)));
-    const fold = (key, name, title, found, draw) => {
+    const folded = (key, name, title, found, draw) => {
       if (!found.length) return;
       const box = el('details', { id: 'rb-fold-' + key, class: 'rb-merged', open: drafts.open[key] || found.some(x => x.id === selected) },
         el('summary', { id: 'rb-fold-heading-' + key, text: `${name} (${found.length})`, title }), ...found.map(draw));
@@ -496,16 +533,26 @@
       box.querySelector('summary').addEventListener('click', () => { drafts.open[key] = !box.open; });
       list.append(box);
     };
-    fold('done', 'Done', 'Already on main. Open one for its documents, tests and demo.', newest('done'), doneItem);
-    fold('small', 'Small changes', 'Finished changes that belong to no feature.', newest('small-change'), doneItem);
-    fold('stopped', 'Parked and dropped', 'Stopped, with a branch that still holds work.', of('stopped'), workItem);
+    folded('done', 'Done', 'Already on main. Open one for its documents, tests and demo.', newest('done'), doneItem);
+    folded('small', 'Small changes', 'Finished changes that belong to no feature.', newest('small-change'), doneItem);
+    folded('stopped', 'Parked and dropped', 'Stopped, with a branch that still holds work.', of('stopped'), workItem);
     return list;
   }
+
+  function waitingSessions() { return window.Sessions ? window.Sessions.alerts().needs : []; }
 
   function commitList(commits) {
     const list = el('ul', {});
     for (const c of commits) list.append(el('li', {}, el('code', { text: c.sha }), ' ' + c.subject, el('span', { class: 'muted', text: ` (${c.author}, ${c.date})` })));
     return list;
+  }
+
+  // A part that is closed until asked for. Whether it is open is remembered across refreshes.
+  function fold(key, title, children, className, openAtFirst) {
+    const box = el('details', { id: 'rb-' + key.split(':')[0], class: (className || 'rb-section') + ' rb-picker', open: drafts.open[key] ?? !!openAtFirst },
+      el('summary', {}, el('h3', { text: title })), ...children);
+    box.addEventListener('toggle', () => { drafts.open[key] = box.open; });
+    return box;
   }
 
   // Folder, commits and uncommitted files of the work on this PC.
@@ -527,13 +574,13 @@
     return facts;
   }
 
-  // A published feature's section about newer work on this PC.
+  // A published feature's part about newer work on this PC.
   function renderOnThisPc() {
     const box = el('div', { id: 'rb-local' });
     if (!local) return box;
-    box.append(el('div', { class: 'rb-section' }, el('h3', { text: 'On this PC' }),
+    box.append(el('h4', { text: 'On this PC' }),
       el('p', { text: local.newer ? `${count(local.newer, 'commit', 'commits')} here ${local.newer === 1 ? 'is' : 'are'} not on review/${local.slug} yet.` : `Every commit here is on review/${local.slug}.` }),
-      localFacts(local)));
+      localFacts(local));
     return box;
   }
 
@@ -554,24 +601,24 @@
     const about = !published ? 'This runs the folder as it is now.'
       : extra ? `This plays the folder as it is now: the published version plus ${extra}. To test exactly what was published, pull a separate copy.`
         : 'This folder has exactly what was published. No need to pull it.';
-    const section = el('div', { class: 'rb-section', id: 'rb-here' }, el('h3', { text: published && working && !extra ? 'Already on this PC: the published version' : 'Already on this PC' }),
-      el('p', { text: about }),
+    const section = el('div', { class: 'rb-section', id: 'rb-here' }, el('h4', { text: published && working && !extra ? 'Already on this PC: the published version' : 'Already on this PC' }),
       el('div', { class: 'rb-actions' }, play('Play demo slice', 'demo', !h.demoSlice, 'primary'), play('Play from the start', 'start', false, 'primary'),
         run('Run acceptance integs', 'acceptance', !h.acceptanceTests.length), run('Run quick', 'quick', false), run('Run full', 'full', false)),
+      el('p', { class: 'muted', text: about }),
       el('p', { class: 'muted', text: d.gameRunning ? 'The game is running.' : 'The build is checked first. That takes a few seconds if it is already built.' }),
       el('p', { class: 'muted', text: 'Folder: ' + h.folder }));
     section.append(...hereResults(d));
     return section;
   }
 
-  // The published version's build, test and play controls, which go at the top of the panel.
+  // The published version's build, test and play controls: {run, for the Next step box; rest, for Git details}.
   function publishedControls(d, working) {
     const slug = d.slug;
     const running = job && job.state === 'running';
     const built = d.pulled && d.builtSha && d.builtSha === d.pulledSha;
     const invalid = !!d.error || d.status === 'gone';
     const here = d.status === 'merged' ? null : d.here;
-    const found = [];
+    const found = [], rest = [];
     if (d.error && d.status !== 'merged') found.push(el('div', { class: 'rb-message error', text: 'review.json: ' + d.error }));
     if (here) found.push(renderHere(d, running, invalid, working));
 
@@ -585,23 +632,25 @@
     const pulled = [actions,
       el('p', { class: 'muted', text: d.worktree ? 'Folder: ' + d.worktree : 'Not pulled yet. Nothing from this branch runs until you press a button.' }),
       built && d.tests.length ? renderTestPicker(d, slug, running) : null].filter(Boolean);
-    if (here) {
-      const key = 'pull-' + slug;
-      found.push(el('details', { id: 'rb-pull', class: 'rb-section rb-picker', open: drafts.open[key] ?? !!d.pulled, ontoggle: e => { drafts.open[key] = e.target.open; } },
-        el('summary', {}, el('h3', { text: working ? 'Or pull a separate copy of the published version' : 'Or pull a separate copy' })), ...pulled));
-    } else {
-      found.push(el('div', { class: 'rb-section' }, el('h3', { text: working ? 'Build, test and play the published version' : 'Build, test and play on this PC' }), ...pulled));
-    }
-    return found;
+    // A change with no test and no demo slice, such as documents only, has nothing to pull for. It stays under Git details.
+    const nothing = !d.pulled && d.manifest && !d.manifest.acceptanceTests.length && !d.manifest.demoSlice;
+    const name = working ? 'Or pull a separate copy of the published version' : 'Or pull a separate copy';
+    if (nothing) rest.push(fold('pull:' + slug, 'Pull a copy anyway', pulled));
+    else if (here) found.push(fold('pull:' + slug, name, pulled));
+    else found.push(el('div', { class: 'rb-section' }, el('h4', { text: working ? 'Build, test and play the published version' : 'Build, test and play on this PC' }), ...pulled));
+    return { run: found, rest };
   }
 
-  function jobSection() { return el('div', { class: 'rb-section' }, el('h3', { text: 'Job log' }), el('div', { id: 'rb-job' })); }
-
-  // While a job for this feature runs, or after it failed, its log sits under the buttons. Otherwise it is further down.
+  // While a job for this feature runs, or after it failed, its log is open under the buttons. Otherwise it is folded.
   function jobByButtons(slug) { return !!job && job.slug === slug && job.state !== 'passed'; }
 
+  function jobSection(near) {
+    const log = el('div', { id: 'rb-job' });
+    return near ? el('div', { class: 'rb-section' }, el('h4', { text: 'Job log' }), log) : fold('log', 'Job log', [log]);
+  }
+
   function hereBefore(d) {
-    return el('div', {}, ...(d.here ? [] : hereResults(d)));
+    return d.here ? [] : hereResults(d);
   }
 
   // Runs in the feature's own folder. They stay visible when that folder has moved on.
@@ -621,54 +670,65 @@
   }
 
   // Work that says ready for review and is not published: run from its folder, or why that can't be done.
-  function renderReady(box, d) {
+  function renderReady(d) {
     const running = job && job.state === 'running';
-    if (d.why) box.append(el('div', { class: 'rb-message', text: d.why }));
+    const found = [];
+    if (d.why) found.push(el('div', { class: 'rb-message', text: d.why }));
     if (d.here) {
-      box.append(renderHere(d, running, false, false));
-      if (d.uncommitted) box.append(el('div', { class: 'rb-message', text: d.uncommitted }));
-      box.append(el('p', { class: 'muted', text: 'It isn\'t published on GitHub, and doesn\'t need to be to try it here.' }));
+      found.push(renderHere(d, running, false, false));
+      if (d.uncommitted) found.push(el('div', { class: 'rb-message', text: d.uncommitted }));
+      found.push(el('p', { class: 'muted', text: 'It isn\'t published on GitHub, and doesn\'t need to be to try it here.' }));
     }
-    if (d.noPage) box.append(el('div', { class: 'rb-message', text: d.noPage }));
+    if (d.noPage) found.push(el('div', { class: 'rb-message', text: d.noPage }));
+    return found;
   }
 
-  function acceptanceFrame(src, title) {
-    return el('div', { class: 'rb-section' }, el('h3', {}, 'Acceptance page ', el('a', { href: src, target: '_blank', rel: 'noopener', text: 'open in a tab' })),
-      el('iframe', { class: 'rb-frame', src, sandbox: 'allow-scripts allow-forms', title }));
+  // The documents of a feature, one tile for each. found: [name, address, where it is], the copy to read first.
+  function documents(found, frame) {
+    const byName = new Map();
+    for (const [name, href, from] of found) byName.set(name, [...(byName.get(name) || []), [href, from]]);
+    if (!byName.size) return null;
+    const rank = name => { const at = ['design.html', 'acceptance.html', 'brief.md'].indexOf(name); return at < 0 ? 3 : at; };
+    const link = (href, ...inside) => el('a', { href, target: '_blank', rel: 'noopener' }, ...inside);
+    const tiles = [...byName].sort(([a], [b]) => rank(a) - rank(b)).map(([name, [[href, from], ...others]]) =>
+      el('div', { class: 'rb-doc' }, link(href, el('strong', { text: PAGES[name] || name }), el('span', { class: 'muted', text: from })),
+        ...others.map(([other, where]) => link(other, el('span', { class: 'rb-also', text: 'Also ' + where })))));
+    return el('section', { class: 'rb-section', 'aria-label': 'Documents' }, el('h3', { text: 'Documents' }), el('div', { class: 'rb-docs' }, ...tiles), frame ? acceptanceFrame(...frame) : null);
   }
+
+  // The acceptance page, read inside the panel. Loaded only once it is opened.
+  function acceptanceFrame(src, title) {
+    const box = fold('preview', 'Read the acceptance page here', [], 'rb-preview');
+    const fill = () => { if (box.open && !box.querySelector('iframe')) box.append(el('iframe', { class: 'rb-frame', src, sandbox: 'allow-scripts allow-forms', title })); };
+    box.addEventListener('toggle', fill);
+    fill();
+    return box;
+  }
+
+  function pagesIn(names, base, from) { return names.map(n => [n, base + n, from]); }
+
+  function mainPages() { return merged ? merged.docs.map(d => [d.name, d.url, 'on main']) : []; }
 
   // An unpublished branch on GitHub: view only.
-  function renderOnGitHub(box) {
+  function onGitHubFacts() {
     const g = remote;
     const facts = el('dl', { class: 'rb-facts' });
     const add = (name, ...value) => facts.append(el('dt', { text: name }), el('dd', {}, ...value));
     add('Branch', g.branch + ' @ ' + g.sha.slice(0, 8));
     add('Last commit', agoText(g.lastCommit.at), `, "${g.lastCommit.subject}"`);
     add('Ahead of main', count(g.ahead, 'commit', 'commits'));
-    if (g.why) box.append(el('div', { class: 'rb-message', text: g.why }));
-    const section = el('div', { class: 'rb-section' }, el('h3', { text: 'On GitHub, not published yet' }), facts);
-    if (g.pages.length) section.append(pageLinks(g.pages, '/remote-files/' + encodeURIComponent(g.slug) + '/'));
-    if (g.commits.length) section.append(el('details', {}, el('summary', { text: 'Latest commits not on main' }), commitList(g.commits)));
-    box.append(section);
+    return [el('h4', { text: 'On GitHub, not published yet' }), facts,
+      g.commits.length ? el('details', {}, el('summary', { text: 'Latest commits not on main' }), commitList(g.commits)) : null].filter(Boolean);
   }
 
-  function pageLinks(names, base) {
-    return el('p', { class: 'rb-pages' }, el('strong', { text: 'Pages: ' }), ...names.map(p =>
-      el('a', { href: base + p, target: '_blank', rel: 'noopener', text: PAGES[p] || p })));
-  }
-
-  // What main holds of a feature: its documents, and its tests and demo slice on the latest main.
-  function mainDocs() {
-    return el('div', { class: 'rb-section' }, el('h3', { text: 'Documents on main' }),
-      el('p', { class: 'rb-pages' }, ...merged.docs.map(d => el('a', { href: d.url, target: '_blank', rel: 'noopener', text: PAGES[d.name] || d.name }))));
-  }
+  function remotePages() { return remote ? pagesIn(remote.pages, '/remote-files/' + encodeURIComponent(remote.slug) + '/', 'on GitHub') : []; }
 
   function mainRun() {
     const m = merged;
     const running = job && job.state === 'running';
     const tests = m.manifest ? m.manifest.acceptanceTests : [];
     const demo = m.manifest && m.manifest.demoSlice;
-    const section = el('div', { class: 'rb-section' }, el('h3', { text: 'Test and play on the latest main' }));
+    const section = el('div', { class: 'rb-section' }, el('h4', { text: 'Test and play on the latest main' }));
     if (tests.length || demo) {
       section.append(el('div', { class: 'rb-actions' },
         tests.length ? el('button', { type: 'button', text: 'Run integ tests', disabled: running || (!m.built && m.gameRunning), title: tests.join(', '), onclick: () => act(`merged/${m.slug}/run`) }) : null,
@@ -686,29 +746,64 @@
     return section;
   }
 
+  // One feature in one column: its name, the Next step box with the run buttons, documents, timeline, then Git details folded.
+  // ask: what is needed from the user. run: buttons and results. With neither, there is no box.
+  function layout(box, { title, chips, status, alerts = [], ask = [], run = [], docs = [], frame, history, git = [] }) {
+    const said = [status && status.session ? `Session “${status.session}”` : null,
+      status && status.updated ? el('span', {}, 'status set ', agoText(Date.parse(status.updated) / 1000)) : null].filter(Boolean);
+    box.append(el('div', { class: 'rb-head' }, el('h2', { text: title }), el('div', { class: 'rb-meta' }, ...chips),
+      said.length ? el('span', { class: 'muted rb-said' }, said[0], said.length > 1 ? ' · ' : null, said[1]) : null));
+    box.append(...[status && status.stage === 'building' ? gateBar(status) : null, ...alerts].filter(Boolean));
+    if (ask.length || run.length) {
+      const name = ask.length ? 'Next step' : 'Test and play';
+      box.append(el('section', { class: 'rb-section rb-next' + (ask.length ? ' needs' : ''), 'aria-label': name }, el('h3', { text: name }), ...ask, ...run));
+    }
+    box.append(...[documents(docs, frame), history].filter(Boolean));
+    if (git.length) box.append(fold('git', 'Git details (branch, commits, folder)', git));
+  }
+
+  // The sentences at the top of the Next step box.
+  function asked(row) {
+    const s = row.shown;
+    if (!s || !needsYou(row)) return [];
+    if (s.blocked) {
+      return [el('p', {}, el('strong', { text: 'Answer the question: ' }), s.blocked),
+        el('p', { class: 'muted', text: (s.session ? `Answer in the session “${s.session}”.` : 'Answer in its session.') + ' The dashboard cannot answer it yet.' })];
+    }
+    if (s.stage === 'awaiting-approval') return [el('p', { text: 'Read the design, then approve it in its session or say what to change.' })];
+    const m = detail && detail.manifest;
+    const what = m && !m.acceptanceTests.length && !m.demoSlice && !detail.here ? 'Look it over' : 'Test and play it';
+    return [el('p', { text: what + (detail && detail.pulled ? ', then send notes or merge it.' : ', then say what to change or ask for the merge.') })];
+  }
+
   function renderMerged(box) {
     const m = merged;
     const running = job && job.state === 'running';
-    box.append(el('h2', { text: m.title }), el('div', { class: 'rb-meta' }, projectChip(rowOf(selected).project), statusChip('merged'), m.merged ? el('span', { class: 'muted', text: 'On main since ' + m.merged }) : null));
-    const near = jobByButtons(m.slug);
-    box.append(mainRun());
-    if (near) box.append(jobSection());
-    box.append(mainDocs(), timeline(rowOf(selected).shown));
-    if (!near) box.append(jobSection());
+    const ask = [];
     // Work in the pulled copy that Clean up would refuse to lose: commit it, throw it away or send it here.
-    if (detail && detail.pulled && (detail.uncommitted.length || detail.localCommits.length)) box.append(renderReview(detail));
-    if (detail) box.append(renderCleanUp(detail, running));
-    box.append(acceptanceFrame('/main-files/' + encodeURIComponent(m.slug) + '/acceptance.html', 'Acceptance page on main'));
+    if (detail && detail.pulled && (detail.uncommitted.length || detail.localCommits.length)) ask.push(renderReview(detail));
+    if (detail) ask.push(renderCleanUp(detail, running));
+    const near = jobByButtons(m.slug);
+    layout(box, {
+      title: m.title,
+      chips: [projectChip(rowOf(selected).project), statusChip('merged'), m.merged ? el('span', { class: 'muted', text: 'On main since ' + m.merged }) : null],
+      ask,
+      run: [mainRun(), jobSection(near)],
+      docs: mainPages(),
+      frame: ['/main-files/' + encodeURIComponent(m.slug) + '/acceptance.html', 'Acceptance page on main'],
+      history: timeline(rowOf(selected).shown),
+      git: detail && detail.commits && detail.commits.length ? [el('h4', { text: 'Commits not on main' }), commitList(detail.commits)] : [],
+    });
   }
 
   // For a merged feature whose branch, or copy on this PC, is still there.
   function renderCleanUp(d, running) {
     const slug = d.slug;
     if (!d.sha) {
-      return el('div', { class: 'rb-section' }, el('h3', { text: 'Copy on this PC' }), el('p', { text: 'Its review branch is gone, and your pulled copy is still here.' }),
+      return el('div', { class: 'rb-section' }, el('h4', { text: 'Copy on this PC' }), el('p', { text: 'Its review branch is gone, and your pulled copy is still here.' }),
         el('div', { class: 'rb-actions' }, el('button', { type: 'button', text: 'Discard local copy', disabled: running || d.gameRunning, onclick: () => discard(slug) })));
     }
-    return el('div', { class: 'rb-section' }, el('h3', { text: 'Merged into main' }),
+    return el('div', { class: 'rb-section' }, el('h4', { text: 'Merged into main' }),
       el('p', { text: 'Every commit on this branch is on main. Clean up removes the copy on this PC and deletes the branch on GitHub. The feature stays in this list if it has an acceptance page.' }),
       el('div', { class: 'rb-actions' }, el('button', { type: 'button', class: 'primary', text: 'Clean up', disabled: running || d.gameRunning, onclick: () => {
         const typed = window.prompt(`This removes the copy on this PC and deletes review/${slug} on GitHub. Type ${slug} to confirm.`);
@@ -716,36 +811,100 @@
       } }), d.pulled && merged ? el('button', { type: 'button', text: 'Discard local copy', disabled: running || d.gameRunning, onclick: () => discard(slug) }) : null));
   }
 
-  // Work in progress, on this PC or on GitHub: view only. A version published earlier can still be built and tested below it.
-  function renderWork(box) {
+  // What a published version adds to the panel: its controls, results, the user's review and the branch's facts.
+  function publishedParts(d, working) {
+    const slug = d.slug;
+    const row = rowOf(selected);
+    const running = job && job.state === 'running';
+    const here = d.status === 'merged' ? null : d.here;
+    const controls = publishedControls(d, working);
+    const page = d.manifest && d.manifest.acceptancePage && d.sha && acceptanceUrl(d);
+
+    const results = d.results || {};
+    const localBox = el('div', {}, el('h4', { text: 'This PC' }));
+    for (const [suite, r] of Object.entries(results)) {
+      const stale = r.sha !== d.pulledSha || d.status === 'updated';
+      localBox.append(el('p', {}, chip(suite, ''), ' ', chip(r.passed ? 'Passed' : r.state === 'cancelled' ? 'Cancelled' : 'Failed', r.passed ? 'ok' : 'bad'),
+        stale ? chip('Stale', 'warn') : null, el('span', { class: 'muted', text: ' ' + when(r.at) + (r.folder ? ', in ' + r.folder : '') })));
+      if (r.tests && r.tests.length) localBox.append(resultsTable(r.tests));
+    }
+    const elsewhere = here ? [] : hereResults(d);
+    localBox.append(...elsewhere);
+    const ran = Object.keys(results).length > 0 || elsewhere.length > 0;
+    if (!ran) localBox.append(el('p', { class: 'rb-empty', text: 'No local runs yet.' }));
+    const host = d.hostResults || {};
+    const hostBox = el('div', {}, el('h4', { text: 'Cloud or agent host' }),
+      el('p', { class: 'muted', text: d.manifest && d.manifest.host ? `Commit ${d.manifest.host.commit || '?'}, ran ${d.manifest.host.ranAt || '?'}` : '' }),
+      resultsTable(host.tests));
+    if (host.errors && host.errors.length) hostBox.append(el('div', { class: 'rb-message error', text: host.errors.join('\n') }));
+
+    const facts = el('div', { class: 'rb-meta' }, hostChip(d.host), publisherChip(d.manifest && d.manifest.publisher),
+      d.sync ? chip(`ahead ${d.sync.ahead} / behind ${d.sync.behind} main`, d.sync.behind ? 'warn' : '') : null,
+      el('span', { class: 'muted', text: ' review/' + slug + (d.sha ? ' @ ' + d.sha.slice(0, 8) : '') }));
+    const cleanUp = el('div', {}, el('h4', { text: 'Clean up' }), el('div', { class: 'rb-actions' },
+      el('button', { type: 'button', text: 'Discard local copy', disabled: !d.pulled || running || d.gameRunning, onclick: () => discard(slug) }),
+      el('button', { type: 'button', class: 'danger', text: 'Delete branch on GitHub', disabled: !d.sha, onclick: () => {
+        const typed = window.prompt(`This deletes review/${slug} on the remote for everyone. Type ${slug} to confirm.`);
+        if (typed) act(`branches/${slug}/delete-remote`, { confirm: typed });
+      } })));
+
+    return {
+      alerts: d.progressError ? [el('div', { class: 'rb-message error', text: d.progressError })] : [],
+      ask: d.status === 'merged' && row.group !== 'done' ? [renderCleanUp(d, running)] : [],
+      run: [...controls.run, fold('results:' + slug, 'Test results', [el('div', { class: 'rb-columns' }, hostBox, localBox)], 'rb-section', ran),
+        d.pulled ? renderReview(d) : null].filter(Boolean),
+      docs: page ? [['acceptance.html', page, 'in the published version']] : [],
+      frame: page ? [page, 'Acceptance page from the branch'] : null,
+      git: [facts, ...controls.rest, d.commits && d.commits.length ? el('div', {}, el('h4', { text: 'Commits not on main' }), commitList(d.commits)) : null, cleanUp].filter(Boolean),
+    };
+  }
+
+  // Work in progress, or ready and unpublished. A version published earlier can still be built and tested.
+  function renderWork(box, published) {
     const row = rowOf(selected), s = row.shown, w = local;
-    box.append(el('h2', { text: row.title }), el('div', { class: 'rb-meta' }, projectChip(row.project), ...stageChips(s), w ? localChip(w) : row.remote ? remoteChip(row.remote) : null, merged ? chip('Earlier version merged', 'ok') : null));
     const ready = w && w.ready;
-    const near = detail ? jobByButtons(detail.slug) : ready ? jobByButtons(ready.slug) : !!merged && jobByButtons(merged.slug);
-    if (detail) box.append(...publishedControls(detail, true));
-    if (ready) renderReady(box, ready);
-    if (merged) box.append(mainRun());
-    if (near) box.append(jobSection());
-    if (w && w.taken) box.append(el('div', { class: 'rb-message error', text: w.taken }));
+    const extra = published ? publishedParts(published, true) : null;
+    const near = published ? jobByButtons(published.slug) : ready ? jobByButtons(ready.slug) : !!merged && jobByButtons(merged.slug);
     const file = w || remote || {};
-    if (file.progressError) box.append(el('div', { class: 'rb-message error', text: 'The stage is a guess. ' + file.progressError }));
-    else if (s.guess) box.append(el('p', { class: 'muted', text: 'The stage is a guess, because the agent has not set a status for this work.' }));
-    if (file.progressIgnored && file.progressIgnored.length) box.append(el('div', { class: 'rb-message', text: 'progress.json has values that were ignored: ' + file.progressIgnored.join(', ') }));
-    const section = el('div', { class: 'rb-section' }, gateBar(s));
-    if (s.next) section.append(el('p', {}, el('strong', { text: 'Next: ' }), s.next));
-    if (w) section.append(localFacts(w));
-    if (w && w.pages.length) section.append(pageLinks(w.pages, `/local-files/${encodeURIComponent(w.slug)}/`));
-    if (section.childNodes.length) box.append(section);
-    if (remote) renderOnGitHub(box);
-    box.append(timeline(s));
-    if (detail) return;  // the published version follows, with the rest of the panel
-    if (merged) box.append(mainDocs());
-    if (ready) box.append(hereBefore(ready));
-    if (!near && (merged || ready)) box.append(jobSection());
-    if (w && w.commits.length) box.append(el('div', { class: 'rb-section' }, el('h3', { text: 'Latest commits not on main' }), commitList(w.commits)));
-    if (ready && ready.acceptancePage) box.append(acceptanceFrame(ready.acceptancePage, 'Acceptance page from the folder'));
-    if (ready || (w && w.taken) || (remote && remote.why)) return;  // why there are no buttons is already said
-    box.append(el('p', { class: 'muted', text: (merged ? 'The new work is view only. ' : 'View only. ') + 'Build, test and play unlock when this is ready for review.' + (merged ? ' The merged version can be cleaned up once this work is merged too.' : '') }));
+    const alerts = [];
+    if (w && w.taken) alerts.push(el('div', { class: 'rb-message error', text: w.taken }));
+    if (file.progressError) alerts.push(el('div', { class: 'rb-message error', text: 'The stage is a guess. ' + file.progressError }));
+    else if (s.guess) alerts.push(el('p', { class: 'muted', text: 'The stage is a guess, because the agent has not set a status for this work.' }));
+    if (file.progressIgnored && file.progressIgnored.length) alerts.push(el('div', { class: 'rb-message', text: 'progress.json has values that were ignored: ' + file.progressIgnored.join(', ') }));
+    if (s.next && !needsYou(row)) alerts.push(el('p', {}, el('strong', { text: 'Next: ' }), s.next));
+
+    const run = [];
+    if (ready) run.push(...renderReady(ready), ...hereBefore(ready));
+    if (remote && remote.why) run.push(el('div', { class: 'rb-message', text: remote.why }));
+    if (extra) run.push(...extra.run);
+    if (merged) run.push(mainRun());
+    if (near || published || merged || (ready && ready.here)) run.push(jobSection(near));
+
+    const git = [];
+    if (w) git.push(localFacts(w));
+    if (remote) git.push(...onGitHubFacts());
+    if (w && w.commits.length && !published) git.push(el('h4', { text: 'Latest commits not on main' }), commitList(w.commits));
+    // Why there are no buttons, unless that is already said.
+    if (!published && !ready && !(w && w.taken) && !(remote && remote.why)) {
+      git.push(el('p', { class: 'muted', text: (merged ? 'The new work is view only. ' : 'View only. ') + 'Build, test and play unlock when this is ready for review.' + (merged ? ' The merged version can be cleaned up once this work is merged too.' : '') }));
+    }
+    if (extra) git.push(el('h4', { text: 'The published version' }), ...extra.git);
+
+    const docs = [...(extra ? extra.docs : []),
+      ...(w ? pagesIn(w.pages, `/local-files/${encodeURIComponent(w.slug)}/`, 'in the folder on this PC') : []),
+      ...(ready && ready.acceptancePage ? [['acceptance.html', ready.acceptancePage, 'in the folder on this PC']] : []),
+      ...remotePages(), ...mainPages()];
+    // The page in the folder is listed by name too, so the same address is not offered twice.
+    const addresses = new Set();
+    layout(box, {
+      title: row.title,
+      chips: [projectChip(row.project), published ? statusChip(published.status) : null, ...shortStage(s), w ? localChip(w) : row.remote ? remoteChip(row.remote) : null, merged ? chip('Earlier version merged', 'ok') : null],
+      status: s, alerts: [...alerts, ...(extra ? extra.alerts : [])],
+      ask: [...asked(row), ...(extra ? extra.ask : [])], run,
+      docs: docs.filter(([, href]) => !addresses.has(href) && addresses.add(href)),
+      frame: ready && ready.acceptancePage ? [ready.acceptancePage, 'Acceptance page from the folder'] : extra && extra.frame,
+      history: timeline(s), git,
+    });
   }
 
   // Run named tests: closed at first, the branch's acceptance tests on top, then the rest grouped by suite.
@@ -854,6 +1013,7 @@
 
   function renderDetail() {
     const box = el('div', { class: 'rb-detail' });
+    if (selected) box.append(el('button', { type: 'button', class: 'rb-back', text: '‹ All builds', onclick: back }));
     if (message) box.append(renderMessage());
     const row = rowOf(selected);
     const finished = ['done', 'small-change'].includes(row.group);
@@ -861,79 +1021,43 @@
     const working = ['in-progress', 'stopped'].includes(row.group);
     const waiting = detail && detail.sha && detail.status !== 'merged';  // a published version that isn't on main
     const unpublished = row.group === 'ready' && !!row.local && !isPublished(row);
-    if ((working || unpublished) && !(local || remote || detail || merged)) { box.append(el('p', { class: 'rb-empty', text: 'Loading...' })); return box; }
     if (working || unpublished) {
-      const published = detail;
-      if (!waiting) detail = null;
-      renderWork(box);
-      detail = published;
-      if (!waiting) return box;
+      if (!(local || remote || detail || merged)) box.append(el('p', { class: 'rb-empty', text: 'Loading...' }));
+      else renderWork(box, waiting ? detail : null);
+      return box;
     }
     if (!detail) { box.append(el('p', { class: 'rb-empty', text: selected ? 'Loading...' : rows.length ? 'Pick a build.' : '' })); return box; }
     const d = detail;
-    const slug = d.slug;
-    const running = job && job.state === 'running';
-    box.append(el('h2', { text: working ? 'The published version' : row.title || d.title }),
-      el('div', { class: 'rb-meta' }, projectChip(row.project), statusChip(d.status), ...(row.shown && !working ? stageChips(row.shown).slice(1) : []), hostChip(d.host), publisherChip(d.manifest && d.manifest.publisher),
-        d.sync ? chip(`ahead ${d.sync.ahead} / behind ${d.sync.behind} main`, d.sync.behind ? 'warn' : '') : null,
-        el('span', { class: 'muted', text: ' review/' + slug + (d.sha ? ' @ ' + d.sha.slice(0, 8) : '') })));
-    const near = jobByButtons(slug);
-    // For work in progress these are already at the very top of the panel.
-    if (!working) {
-      box.append(...publishedControls(d, false));
-      if (merged) box.append(mainRun());  // an earlier version is on main
-      if (near) box.append(jobSection());
-    }
-    const page = d.manifest && d.manifest.acceptancePage && d.sha && acceptanceUrl(d);
-    if (page) box.append(el('p', { class: 'rb-pages' }, el('a', { href: page, target: '_blank', rel: 'noopener', text: 'Open the acceptance page' })));
-    if (d.progressError) box.append(el('div', { class: 'rb-message error', text: d.progressError }));
-    box.append(gateBar(d.progress) || '');
-    const here = d.status === 'merged' ? null : d.here;
-    if (!working) { box.append(renderOnThisPc()); if (remote && !local && rowOf(selected).remote.newer) renderOnGitHub(box); box.append(timeline(row.shown)); }
-    if (merged) box.append(mainDocs());
-
-    const results = d.results || {};
-    const localBox = el('div', {}, el('h3', { text: 'This PC' }));
-    for (const [suite, r] of Object.entries(results)) {
-      const stale = r.sha !== d.pulledSha || d.status === 'updated';
-      localBox.append(el('p', {}, chip(suite, ''), ' ', chip(r.passed ? 'Passed' : r.state === 'cancelled' ? 'Cancelled' : 'Failed', r.passed ? 'ok' : 'bad'),
-        stale ? chip('Stale', 'warn') : null, el('span', { class: 'muted', text: ' ' + when(r.at) + (r.folder ? ', in ' + r.folder : '') })));
-      if (r.tests && r.tests.length) localBox.append(resultsTable(r.tests));
-    }
-    const elsewhere = here ? [] : hereResults(d);
-    localBox.append(...elsewhere);
-    if (!Object.keys(results).length && !elsewhere.length) localBox.append(el('p', { class: 'rb-empty', text: 'No local runs yet.' }));
-    const host = d.hostResults || {};
-    const hostBox = el('div', {}, el('h3', { text: 'Cloud or agent host' }),
-      el('p', { class: 'muted', text: d.manifest && d.manifest.host ? `Commit ${d.manifest.host.commit || '?'}, ran ${d.manifest.host.ranAt || '?'}` : '' }),
-      resultsTable(host.tests));
-    if (host.errors && host.errors.length) hostBox.append(el('div', { class: 'rb-message error', text: host.errors.join('\n') }));
-    box.append(el('div', { class: 'rb-section' }, el('h3', { text: 'Test results' }), el('div', { class: 'rb-columns' }, hostBox, localBox)));
-
-    if (!near) box.append(jobSection());
-
-    if (d.pulled) box.append(renderReview(d));
-
-    if (d.commits && d.commits.length) {
-      box.append(el('div', { class: 'rb-section' }, el('h3', { text: 'Commits not on main' }), commitList(d.commits)));
-    }
-
-    if (page) box.append(acceptanceFrame(page, 'Acceptance page from the branch'));
-
-    if (d.status === 'merged') box.append(renderCleanUp(d, running));
-
-    box.append(el('div', { class: 'rb-section' }, el('h3', { text: 'Clean up' }), el('div', { class: 'rb-actions' },
-      el('button', { type: 'button', text: 'Discard local copy', disabled: !d.pulled || running || d.gameRunning, onclick: () => discard(slug) }),
-      el('button', { type: 'button', class: 'danger', text: 'Delete branch on GitHub', disabled: !d.sha, onclick: () => {
-        const typed = window.prompt(`This deletes review/${slug} on the remote for everyone. Type ${slug} to confirm.`);
-        if (typed) act(`branches/${slug}/delete-remote`, { confirm: typed });
-      } }))));
+    const part = publishedParts(d, false);
+    const near = jobByButtons(d.slug);
+    // An earlier version is on main: folded, so one Play demo slice shows.
+    const earlier = merged ? fold('onmain', 'Or test and play the version on main', [mainRun()]) : null;
+    layout(box, {
+      title: row.title || d.title,
+      chips: [projectChip(row.project), statusChip(d.status), ...shortStage(row.shown).slice(1)],
+      status: row.shown, alerts: part.alerts,
+      ask: [...asked(row), ...part.ask],
+      run: [...part.run, earlier, jobSection(near)].filter(Boolean),
+      docs: [...part.docs, ...(local ? pagesIn(local.pages, `/local-files/${encodeURIComponent(local.slug)}/`, 'in the folder on this PC') : []),
+        ...remotePages(), ...mainPages()],
+      frame: part.frame,
+      history: timeline(row.shown),
+      git: [part.git[0], renderOnThisPc(), ...(remote && !local && row.remote && row.remote.newer ? onGitHubFacts() : []), ...part.git.slice(1)],
+    });
     return box;
+  }
+
+  // On a narrow screen the list and one feature are two screens.
+  function back() {
+    selected = null;
+    message = null;
+    detail = null; local = null; remote = null; merged = null; history = null;
+    render();
   }
 
   function renderReview(d) {
     const slug = d.slug;
-    const section = el('div', { class: 'rb-section' }, el('h3', { text: 'Your review' }));
+    const section = el('div', { class: 'rb-section' }, el('h4', { text: 'Your review' }));
     const playtested = el('input', { type: 'checkbox', checked: d.playtested });
     const approved = el('input', { type: 'checkbox', checked: d.approved });
     const save = () => act(`branches/${slug}/mark`, { playtested: playtested.checked, approved: approved.checked });
@@ -959,7 +1083,7 @@
     notes.value = drafts.notes[slug] || '';
     notes.addEventListener('input', () => { drafts.notes[slug] = notes.value; });
     const willPush = d.localCommits.length ? el('p', { class: 'muted', text: 'Sending also pushes: ' + d.localCommits.map(c => c.subject).join('; ') }) : null;
-    section.append(...[el('h3', { text: 'Playtest notes' }),
+    section.append(...[el('h4', { text: 'Playtest notes' }),
       d.notesError ? el('div', { class: 'rb-message error', text: 'Not sent yet: ' + d.notesError }) : null,
       notes, willPush,
       el('div', { class: 'rb-actions' },

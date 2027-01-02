@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Docs and builds</title>
+  <title>Dashboard</title>
   <style>
     :root { --bg: #10191d; --ink: #e8f0ed; --link: #a4e7d2; --code: #ffe2a6; --field: #1d3033; --edge: #82cdb4; --muted: #9fb3ad; --panel: #16242a; --ok: #8fe3a4; --bad: #ff9d8a; --warn: #ffd27a; }
-    body { max-width: 1240px; margin: auto; padding: 0 2rem 2rem; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
+    body { max-width: 1760px; margin: auto; padding: 0 1.25rem 2rem; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
     h1 { color: white; margin: .4rem 0; font-size: 1.6rem; }
     a { color: var(--link); }
     code { color: var(--code); }
@@ -16,27 +16,27 @@
     ul { list-style: none; padding-left: 0; }
     li { margin: .3rem 0; }
     .muted { color: var(--muted); font-size: .9rem; }
-    .topbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .8rem; padding: .7rem 0; background: var(--bg); border-bottom: 1px solid #2a3d43; margin-bottom: 1rem; }
-    .menu-button { font-size: 1.4rem; line-height: 1; padding: .3rem .6rem; background: var(--field); color: var(--ink); border: 1px solid var(--edge); border-radius: 4px; cursor: pointer; position: relative; }
-    .menu { position: absolute; top: 3.2rem; left: 0; background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; padding: .3rem; min-width: 12rem; }
-    .menu a { display: block; padding: .5rem .8rem; border-radius: 4px; text-decoration: none; }
-    .menu a[aria-current="page"] { background: var(--field); }
+    .topbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 2rem; padding: .6rem 0; background: var(--bg); border-bottom: 1px solid #2a3d43; margin-bottom: 1rem; }
+    .topbar h1 { margin: 0; font-size: 1.25rem; }
+    .menu { display: flex; flex-wrap: wrap; gap: .2rem; }
+    .menu a { padding: .3rem .7rem; border-radius: 6px; text-decoration: none; }
+    .menu a:hover, .menu a[aria-current="page"] { background: var(--field); }
+    .menu a[aria-current="page"] { color: var(--ink); }
     .badge { display: inline-block; min-width: 1.2rem; padding: 0 .35rem; margin-left: .3rem; border-radius: 99px; background: var(--warn); color: #10191d; font-size: .8rem; font-weight: 700; text-align: center; }
-    .menu-button .badge { position: absolute; top: -.5rem; right: -.6rem; }
     .badge[hidden] { display: none; }
+    #view-docs, #view-sessions { max-width: 1200px; }
   </style>
   <link rel="stylesheet" href="review/builds.css">
 </head>
 <body>
   <header class="topbar">
-    <button id="menu-button" class="menu-button" aria-haspopup="true" aria-expanded="false" aria-controls="menu" title="Switch view">&#9776;<span id="menu-badge" class="badge" hidden></span></button>
-    <nav id="menu" class="menu" hidden>
-      <a href="#docs" data-view="docs">Docs</a>
+    <h1>Dashboard</h1>
+    <nav class="menu" id="menu" aria-label="Pages">
       <a href="#builds" data-view="builds">Builds<span id="builds-badge" class="badge" hidden></span></a>
       <a href="#roadmap" data-view="roadmap">Roadmap</a>
+      <a href="#docs" data-view="docs">Docs</a>
       <a href="#sessions" data-view="sessions">Sessions<span id="sessions-badge" class="badge" hidden></span></a>
     </nav>
-    <h1 id="view-title">Documentation index</h1>
   </header>
   <section id="view-docs">
     <p class="muted">Start the server with <code>tools/docs-server.ps1 start</code> in the Configs repo, then reload this page. Starting it again refreshes the list after you add files.</p>
@@ -152,22 +152,15 @@
         document.getElementById('tree').textContent = 'Could not load the doc list (' + err.message + '). Start the server with tools/docs-server.ps1 start in the Configs repo.';
       });
 
-    // Views: #docs (default), #builds and #roadmap, switched from the menu. The hash keeps the view across reloads.
-    const views = { docs: 'Documentation index', builds: 'Builds', roadmap: 'Roadmap', sessions: 'Sessions' };
+    // Views: #docs (default), #builds and #roadmap, switched from the top menu. The hash keeps the view across reloads.
+    const views = ['docs', 'builds', 'roadmap', 'sessions'];
     const menu = document.getElementById('menu');
-    const menuButton = document.getElementById('menu-button');
-    function setMenu(open) { menu.hidden = !open; menuButton.setAttribute('aria-expanded', String(open)); }
-    menuButton.addEventListener('click', e => { e.stopPropagation(); setMenu(menu.hidden); });
-    document.addEventListener('click', e => { if (!menu.contains(e.target)) setMenu(false); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
     function showView() {
-      const view = Object.hasOwn(views, location.hash.slice(1)) ? location.hash.slice(1) : 'docs';
-      for (const name of Object.keys(views)) document.getElementById('view-' + name).hidden = name !== view;
+      const view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'docs';
+      for (const name of views) document.getElementById('view-' + name).hidden = name !== view;
       for (const a of menu.querySelectorAll('a')) {
         if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       }
-      document.getElementById('view-title').textContent = views[view];
-      setMenu(false);
       if (window.RemoteBuilds) window.RemoteBuilds.visible(view === 'builds');
       if (window.Roadmap) window.Roadmap.visible(view === 'roadmap');
       if (window.Sessions) window.Sessions.visible(view === 'sessions');
