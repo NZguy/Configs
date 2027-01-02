@@ -24,7 +24,9 @@ pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-r
 pre code{background:none;padding:0}
 .scroll{overflow-x:auto;margin:12px 0}
 table{border-collapse:collapse;width:100%;background:var(--card);font-size:15px}
-th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+td{min-width:6.5em}
+td:first-child{min-width:4em}
 th{background:var(--acc-bg)}
 .id{white-space:nowrap}
 .tag{display:inline-block;padding:1px 9px;border-radius:99px;font-size:13px;font-weight:600;white-space:nowrap}
@@ -65,8 +67,8 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><th>Gate</th><th>State</th><th>Evidence</th></tr>
 <tr><td>1. Ready</td><td><span class="tag done">Passed</span></td><td>Design approved; criteria mapped below</td></tr>
 <tr><td>2. Built</td><td><span class="tag done">Passed</span></td><td>Parts 1, 2a, 2b and 3</td></tr>
-<tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>214 tests, all OK in 4 parallel parts; the demos in headless Edge</td></tr>
-<tr><td>4. Reviewed</td><td><span class="tag todo">Open</span></td><td>Two rounds of independent review; their findings are fixed below. No one but the builder has looked at the second round's fixes</td></tr>
+<tr><td>3. Proven</td><td><span class="tag done">Passed</span></td><td>215 tests on the final code, all OK in 4 parallel parts; the demos in headless Edge</td></tr>
+<tr><td>4. Reviewed</td><td><span class="tag done">Passed</span></td><td>Two rounds of independent review and a short confirmation, findings fixed below. The confirmation's one finding (row F) is checked by its tests and was not reviewed again</td></tr>
 <tr><td>5. Documented</td><td><span class="tag done">Passed</span></td><td>This page, docs/dashboard.md, the guide, review.json</td></tr>
 <tr><td>6. Accepted</td><td><span class="tag todo">Not yet</span></td><td></td></tr>
 </table></div>
@@ -121,7 +123,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td class="id">AC-04</td><td>A pasted folder appears on Builds and Roadmap without a restart, and its folder is unchanged</td><td>2a: projects.py</td><td>test_two_games_from_add_to_run</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-05</td><td>A project with no GitHub copy, on main or master, plays and tests ready work, refuses the off actions, and no Git command changes it</td><td>2a: FolderGit, service.py</td><td>test_no_remote</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-06</td><td>Without a pulled copy, Send notes adds the note to the file in the feature's folder, changes no Git state, and leaves test results current</td><td>2a: service.py</td><td>test_notes_from_folder</td><td><span class="tag done">Passed</span></td></tr>
-<tr><td class="id">AC-07</td><td>"Looks good" holds after a note and its commit, ends when other work changes, and never merges</td><td>2a: service.py</td><td>test_looks_good_version, browser</td><td><span class="tag done">Passed</span></td></tr>
+<tr><td class="id">AC-07</td><td>"Looks good" holds after a note and its commit, ends when other work changes, and never merges</td><td>2a: service.py</td><td>test_looks_good_version, test_an_approved_pulled_copy_says_nothing_about_newer_work_in_the_folder, browser</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-08</td><td>Projects without commands or commits show what the design says they show</td><td>2a</td><td>test_no_commands, test_no_commits</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-09</td><td>A listed folder with no settings file gets notes, blocks and a timeline from its commands, from any worktree, or as a subfolder of a repo</td><td>2a: client.py</td><td>test_report_without_settings_file</td><td><span class="tag done">Passed</span></td></tr>
 <tr><td class="id">AC-10</td><td>The same feature name in two projects stays two rows</td><td>2a</td><td>test_same_feature_name</td><td><span class="tag done">Passed</span></td></tr>
@@ -144,7 +146,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 
 <section id="review">
 <h2>Review findings</h2>
-<p>From the independent review, the guide trial and the orchestrator. The second review's findings are the rows lettered A to E. Its fixes have not been reviewed again.</p>
+<p>From the independent review, the guide trial and the orchestrator. The second review's findings are the rows lettered A to E. A short confirmation agreed with their fixes and takeBack, and found one older gap, row F, whose fix was not reviewed again.</p>
 <div class="scroll"><table>
 <tr><th>#</th><th>Found</th><th>Done</th><th>Proof</th><th>State</th></tr>
 <tr><td>1</td><td>A panel still shown could send a note, mark, play or discard to the other project's feature of the same name</td><td>Each panel's buttons keep the project they were drawn for, both steps of Discard too. The old panel goes at once</td><td>builds_panel.js: fails on the old script, passes now</td><td><span class="tag done">Fixed</span></td></tr>
@@ -169,6 +171,7 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td>A</td><td>Second review: the Projects page ignored the project selector (from the first round's fixes)</td><td>The page's redraw key now holds what the selector shows. The fold of removed projects also stays open across a redraw. The other conditional redraws already held the filter</td><td>builds_panel.js; filter_projects.js; browser</td><td><span class="tag done">Fixed</span></td></tr>
 <tr><td>B, C</td><td>Second review: the first round had changed what <code>approved</code> and <code>playtested</code> mean for a pulled copy, which was not on the approved list. A folder's "Looks good" could show as approval of a pulled version it was not given for, and ticking Playtested could keep it after the work changed</td><td>Both mean the pulled copy's own marks again. The folder's "Looks good" shows beside the boxes with Take back. Ticking Playtested neither gives nor takes it. It ends when the folder's work changes. Take back sends the new <code>takeBack</code> on the mark request, an addition Duncan allowed after approving the design</td><td>Five tests in test_projects.py; exp5.py, exp2.py; browser</td><td><span class="tag done">Fixed</span></td></tr>
 <tr><td>B, C</td><td>Found in the browser while checking the fix: Take back pressed soon after unticking Playtested sent the old value, ticked it again and took nothing back</td><td>The button sends only <code>takeBack</code>, never the boxes</td><td>builds_panel.js; browser</td><td><span class="tag done">Fixed</span></td></tr>
+<tr><td>F</td><td>Confirmation: with the pulled copy approved, newer work in the feature's own folder still showed "Looks good" (breaks AC-07)</td><td>A newer commit or an uncommitted file there ends it on the row. The notes and the status file alone do not. The pulled copy's own box stays</td><td>test_an_approved_pulled_copy_says_nothing_about_newer_work_in_the_folder; exp6.py</td><td><span class="tag done">Fixed</span></td></tr>
 <tr><td>D</td><td>Second review: the guide said notes need a branch other than the main one</td><td>It names the branch feature/&lt;name&gt;</td><td>Read against the code's rule</td><td><span class="tag done">Fixed</span></td></tr>
 <tr><td>E</td><td>Second review: frequent reports from one project kept the others from being read (from the first round's fixes)</td><td>A project more than twice overdue goes ahead of reported ones</td><td>test_reports_from_one_project_never_starve_the_others; exp5.py: in 12 s the other two were read 3 times each, before not at all</td><td><span class="tag done">Fixed</span></td></tr>
 </table></div>
@@ -215,12 +218,14 @@ figure img{max-width:100%;height:auto;border-radius:4px}
 <tr><td>Headless Edge on projects_demo.py at 1600x1000</td><td>Removed a project, opened the removed fold, chose Only Sample Game: one card and the line saying two are hidden, still so 11 s later; All brought them back; the fold stayed open; no console errors</td></tr>
 <tr><td>After takeBack was added: the parts holding the touched classes, which were all 4, in parallel</td><td>214 tests in parts of 54, 54, 53 and 53, all OK, longest part 396 s</td></tr>
 <tr><td>Headless Edge on page_demo.py after takeBack, 1600x1000</td><td>Take back on a pulled copy and on a folder-only feature each sent only <code>{"takeBack":true}</code> and ended the row's Looks good; no console errors</td></tr>
+<tr><td>The final code: the whole suite (<code>python -m unittest</code>, all test classes) in 4 parallel parts</td><td>215 tests in parts of 54, 54, 54 and 53, all OK, longest part 394 s. No code or test changed after it</td></tr>
+<tr><td>Checked on real data by the orchestrating session</td><td>A trial server on a copy of the work database and a separate review folder showed the same 31 features in the same groups as the live dashboard, 15 epics, 180 documents, the game's folder and refs unchanged</td></tr>
 </table></div>
 </section>
 
 <section id="problems">
 <h2>Problems</h2>
-<ul><li>A review box can show its earlier state for a few seconds after a quick second click, until the panel is read again. The stored value is right. Take back no longer depends on the boxes.</li><li>A page shows a report at its next refresh, up to 5 seconds later. A status file edited by hand, with no report, can take 10 seconds more.</li><li>Finding 13: the one lost click was not reproduced. The redraw rule covers the likely cause.</li><li>Finding 11 has no test of its own.</li><li>Part 2b: a git command asked by the dashboard could wait on the terminal's input when the server was started from a script that reads it, so a session showed no project in the demo. Fixed: those commands read no input.</li><li>Part 2a: test_another_program_on_the_port failed once more. The cause was the test dashboard's first background read taking in the waiting report during the test; the test now starts it without that read.</li><li>Two tests failed in the run before any change, one of them test_another_program_on_the_port. The other was RecordTests.test_epic_pages_match_the_roadmap. test_another_program_on_the_port is intermittent; the second was not: the epic page lacked the row for "The dashboard as its own project", and commit 18dbd07 fixed it. The run after part 1 passed.</li></ul>
+<ul><li>A review box can show its earlier state for a few seconds after a quick second click, until the panel is read again. The stored value is right. Take back no longer depends on the boxes.</li><li>A page shows a report at its next refresh, up to 5 seconds later. A status file edited by hand, with no report, can take 10 seconds more.</li><li>The 6 minute limit for an unreported change in a quiet project was tested with shortened turns, not over 6 minutes.</li><li>Finding 13: the one lost click was not reproduced. The redraw rule covers the likely cause.</li><li>Finding 11 has no test of its own.</li><li>Part 2b: a git command asked by the dashboard could wait on the terminal's input when the server was started from a script that reads it, so a session showed no project in the demo. Fixed: those commands read no input.</li><li>Part 2a: test_another_program_on_the_port failed once more. The cause was the test dashboard's first background read taking in the waiting report during the test; the test now starts it without that read.</li><li>Two tests failed in the run before any change, one of them test_another_program_on_the_port. The other was RecordTests.test_epic_pages_match_the_roadmap. test_another_program_on_the_port is intermittent; the second was not: the epic page lacked the row for "The dashboard as its own project", and commit 18dbd07 fixed it. The run after part 1 passed.</li></ul>
 </section>
 
 <section id="merge">
@@ -232,14 +237,15 @@ or commands. A Projects page adds them, a selector filters every page, Home and 
 a new layout. Work with no pulled copy takes notes and "Looks good" in its own folder. Two new routes, six
 changed answers and one request field added after approval (takeBack), listed and logged in docs/features/other-projects/api-changes.md; the database version stays 1.
 Review fixes: buttons act only on the project they were drawn for, pages never wait for another project's read,
-redraws keep clicks, and the first project can't be removed.
+redraws keep clicks, the first project can't be removed, and "Looks good" ends when the folder holds newer work.
 
 Checked: the whole suite (python -m unittest discover -s tools/review/tests -t tools), in 4 parallel parts:
-214 tests, all OK. The demos were run in
-headless Edge. Left for Duncan: AC-23 and AC-24.
+215 tests on the final code, all OK. The demos were run in headless Edge, and a trial server on a copy of the
+real work data showed the same features as the live dashboard. Two rounds of independent review and a
+confirmation; the last fix is checked by its tests only. Left for Duncan: AC-23 and AC-24.
 
-Follow-ups: project-filter on the roadmap still reads as planned; a dashboard-project of its own; the review
-fixes from the second review have not been reviewed.
+Follow-ups: project-filter on the roadmap still reads as planned; a dashboard-project of its own; a review
+box can lag a few seconds after a quick second click; the 6 minute limit was tested with shortened turns.
 
 Acceptance: docs/features/other-projects/acceptance.html</code></pre>
 </section>
