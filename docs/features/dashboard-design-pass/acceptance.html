@@ -9,8 +9,10 @@
 <tr><td>Nothing listed everything that waits for Duncan</td><td>Needs you, on Home and at the top of Builds</td></tr>
 <tr><td>The Done list was open and pushed current work away</td><td>Done is closed until you open it</td></tr>
 <tr><td>Pull and build was offered for documents only</td><td>It is left out when review.json names no test and no demo slice</td></tr></table>
+<p>The same change corrects the feature-delivery skill. A branch already pushed for review is never rebased, and after a merge the agent checks that the dashboard shows the feature as done. Tidal Quarter stayed under Ready for review because its published branch was rebased before the merge.</p>
 <h2>How it was checked</h2>
 <p>On 2027-01-01, by comparing the four problems with the dashboard guide and with the design and acceptance page of that feature. No code changed, so no tests were run.</p>
 <h2>Merge description</h2>
-<p>Close the dashboard design pass: its four problems were solved by Several projects in the dashboard. Documents only.</p>
+<p>Close the dashboard design pass: its four problems were solved by Several projects in the dashboard. The feature-delivery skill no longer allows a rebase after publishing, and checks for Done after a merge. Documents only.</p>
+<p>Duncan approved the merge on 2027-01-01.</p>
 </body></html>
