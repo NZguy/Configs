@@ -512,8 +512,6 @@ class ReviewService(FolderNotes):
         })
         if not pulled:
             entry.update(self._folder_view(slug))
-        elif (st.get("folderMark") or {}).get("approved") and self._folder_marks(slug)[0]:
-            entry.update(playtested=True, approved=True)  # "Looks good" said for the folder, so it can be unticked here
         return entry
 
     def file(self, slug, relpath):
@@ -961,10 +959,13 @@ class ReviewService(FolderNotes):
             if not (self.remote and self._pulled(slug, self.state.branch(slug))):
                 return self._folder_mark(slug, playtested, approved)
             playtested = bool(playtested) or bool(approved)
+            st = self.state.branch(slug)
+            same = (playtested, bool(approved)) == (bool(st.get("playtested")), bool(st.get("approved")))
             entry = self.state.update(slug, playtested=playtested, approved=bool(approved))
             kept = entry.get("folderMark")
-            if kept and not approved:  # "Looks good" said for the folder is taken back here too
-                entry = self.state.update(slug, folderMark={**kept, "approved": False, "playtested": playtested})
+            # A request that changes neither box of this copy can only be about the folder's "Looks good": take it back.
+            if same and not approved and kept and kept.get("approved"):
+                entry = self.state.update(slug, folderMark={**kept, "approved": False})
             return self._marked(entry)
 
     @staticmethod

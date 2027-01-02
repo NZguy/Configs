@@ -929,23 +929,76 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
         self.assertIsNone(dash.state(key)["job"])
         self.assertTrue(detail()["hereResults"]["quick"]["passed"])
 
-    def test_looks_good_is_taken_back_on_the_pulled_copy(self):
-        """Given for the folder, then pulled. The mark answer holds only what it always did."""
+    def approved_then_pulled(self, newer=False):
+        """A published feature given "Looks good" for its folder, then pulled. The folder may have moved on first."""
         fx = LocalFixture(self)
         fx.feature("demo", stage="ready-for-review")
         fx.publish("demo")
+        if newer:
+            fx.write("newer.txt", "not published")
+            fx.commit("newer, unpublished")
         mark = "/api/review/branches/demo/mark"
         self.assertEqual(fx.post(mark, {"playtested": True, "approved": True})[0], 200)
         self.assertEqual(fx.post("/api/review/branches/demo/pull")[0], 202)
         self.assertEqual(fx.wait_job()["state"], "passed")
         detail = fx.get("/api/review/branches/demo")[1]
-        self.assertTrue(detail["pulled"] and detail["approved"], "the box is ticked, so it can be unticked")
+        self.assertEqual((detail["pulled"], detail["playtested"], detail["approved"]), (True, False, False), "its own marks")
+        return fx, mark
+
+    def test_the_folders_looks_good_is_never_the_pulled_copys(self):
+        self.approved_then_pulled(newer=True)
+
+    def test_playtested_never_gives_or_takes_an_approval(self):
+        fx, mark = self.approved_then_pulled()
+        detail = lambda: fx.get("/api/review/branches/demo")[1]
+        # With only the folder's mark: the page sends both boxes as they are.
+        for ticked in (True, False, True):
+            fx.post(mark, {"playtested": ticked, "approved": False})
+            self.assertEqual((detail()["playtested"], detail()["approved"], fx.row("demo")["looksGood"]), (ticked, False, True))
+        # With neither mark.
+        fx.post(mark, {"playtested": True, "approved": False})  # neither box changes: taken back
+        self.assertFalse(fx.row("demo")["looksGood"])
+        for ticked in (False, True):
+            fx.post(mark, {"playtested": ticked, "approved": False})
+            self.assertEqual((detail()["approved"], fx.row("demo")["looksGood"]), (False, False))
+        # With the copy's own mark, which Playtested leaves alone.
+        fx.post(mark, {"playtested": True, "approved": True})
+        fx.post(mark, {"playtested": False, "approved": True})  # the page's request: the server keeps Playtested ticked
+        self.assertEqual((detail()["approved"], fx.row("demo")["looksGood"]), (True, True))
+
+    def test_the_folders_looks_good_ends_when_its_work_changes(self):
+        fx, mark = self.approved_then_pulled()
+        fx.post(mark, {"playtested": True, "approved": False})
+        fx.write("game.gd", "a real change")
+        fx.commit("change after approval")
+        self.assertFalse(fx.row("demo")["looksGood"])
+        self.assertFalse(fx.get("/api/review/branches/demo")[1]["approved"])
+
+    def test_looks_good_is_taken_back_on_the_pulled_copy(self):
+        """Given for the folder, then pulled. The mark answer holds only what it always did."""
+        fx, mark = self.approved_then_pulled()
+        self.assertTrue(fx.row("demo")["looksGood"])
         status, answer = fx.post(mark, {"playtested": False, "approved": False})
         self.assertEqual(status, 200)
         self.assertLessEqual(set(answer), {"playtested", "approved", "pulledSha", "builtSha", "lastJob", "tests", "results",
                                            "hereResults", "notesError"})
         self.assertFalse(fx.row("demo")["looksGood"])
         self.assertFalse(fx.get("/api/review/branches/demo")[1]["approved"])
+
+    def test_reports_from_one_project_never_starve_the_others(self):
+        dash = Dash(self)
+        for name in ("a", "b"):
+            dash.add(dash.game(name, ready=False))
+        projects = dash.projects
+        projects.builds()
+        projects.busy_every = projects.quiet_every = 10
+        first, a, b = projects.all
+        now = time.monotonic()
+        first.read, a.read, b.read = now, now - 1, now - 15
+        a.due, a.asked = True, now
+        self.assertIs(projects._next(), a, "a report goes before a project that is only due")
+        b.read = now - 25
+        self.assertIs(projects._next(), b, "one more than twice overdue goes before it")
 
     def test_a_session_on_a_network_share_is_not_touched(self):
         looked = []

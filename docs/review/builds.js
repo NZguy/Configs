@@ -418,7 +418,7 @@
     return {
       bar: JSON.stringify([bar, told, loadError, (jobs[firstKey()] || {}).state]),
       list: JSON.stringify([rows, selected, rows.map(markOf), waitingSessions().map(x => [x.id, x.since]), filtered()]),
-      detail: JSON.stringify([selected, planned(selected) && [!!plan, onRoadmap(...planned(selected))], { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }, local && local.pages]),
+      detail: JSON.stringify([selected, planned(selected) && [!!plan, onRoadmap(...planned(selected))], { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, !!rowOf(selected).looksGood, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }, local && local.pages]),
       log: JSON.stringify([detail, local && local.ready, merged].map(d => d && [d.lastLog, d.lastJob])),
       local: JSON.stringify(local),
       history: JSON.stringify(history && history.updates),
@@ -1328,6 +1328,14 @@
     playtested.addEventListener('change', save);
     approved.addEventListener('change', save);
     section.append(el('p', {}, el('label', {}, playtested, ' Playtested'), '   ', el('label', {}, approved, ' Approved locally (merging to main is still a separate step)')));
+
+    // The row's "Looks good" with this copy's box unticked was said for the feature's own folder. Sending the two boxes
+    // as they are changes nothing of this copy's, and takes that one back.
+    if (rowOf(selected).looksGood && !d.approved) {
+      section.append(el('p', {}, chip('Looks good', 'ok'), ' Said for the work in the feature\'s own folder. It is not an approval of this pulled copy.'),
+        el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-unapprove', text: 'Take back “Looks good”',
+          onclick: () => go(`branches/${slug}/mark`, { playtested: d.playtested, approved: false }) })));
+    }
 
     if (d.uncommitted.length) {
       const msg = el('input', { type: 'text', id: 'rb-commit-message', placeholder: 'Commit message' });

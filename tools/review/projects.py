@@ -538,7 +538,12 @@ class Projects:
             late = (now - p.read) / every
             asked = p.asked  # a report or a button: the newest goes first
             if p.due or p.stale or late >= 1:
-                rank = (0, -asked) if asked is not None else (1 if p.due or p.stale else 2, -late)
+                if late > 2:  # or frequent reports from one project would keep the others waiting for ever
+                    rank = (-1, -late)
+                elif asked is not None:
+                    rank = (0, -asked)
+                else:
+                    rank = (1 if p.due or p.stale else 2, -late)
                 if best is None or rank < best:
                     best, found = rank, p
         return found
