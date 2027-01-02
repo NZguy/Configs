@@ -1,7 +1,7 @@
 """The dashboard's HTTP surface, as recorded before the several-projects feature changed anything.
 
 Every route with its method, and the field names and JSON types of each JSON answer. Anything added, removed, renamed
-or retyped fails here. The rules for changing it are in docs/features/other-projects/api-changes.md.
+or retyped fails here. The routes come from the two api.py files, and the addresses of files from tools/docs_server.py. The rules for changing it are in docs/features/other-projects/api-changes.md.
 
 Types: s string, n number, b boolean, o object, a array, z null. "s|z" was seen as both. Each line of a shape is one
 object ("." is the answer itself, "[]" an item of a list, "*" the items of a list of plain values).
@@ -17,6 +17,7 @@ from unittest import mock
 
 from . import test_review as base
 from .test_review import PY, STUB, LocalFixture, git, manifest, progress, setUpModule  # noqa: F401
+import docs_server
 from review import api
 from work import api as work_api
 
@@ -25,7 +26,7 @@ AT = "2026-12-27T18:20:00Z"
 
 
 def declared_routes():
-    """(method, route) for everything the two api.py files answer, read from their code."""
+    """(method, route) for everything the two api.py files and docs_server.py answer, read from their code."""
     found = set()
 
     def scan(method, prefix, function, module):
@@ -43,6 +44,12 @@ def declared_routes():
     found.update(("GET", value) for name, value in vars(api).items() if name.endswith("FILES"))
     if "url.path == SESSIONS:" in inspect.getsource(api.handle_get):
         found.add(("GET", api.SESSIONS))
+    # docs_server.py: the addresses it names, this repo's files it serves, and everything else from the project's folder.
+    code = inspect.getsource(docs_server.DocsHandler)
+    found.update(("GET", path) for path in re.findall(r"'(/[A-Za-z0-9_./-]+)'", code))
+    found.update(("GET", "/" + name) for name in docs_server.OWN_FILES)
+    found.update(("GET", f"/{name}/") for name in re.findall(r"parts\[0\] == '([a-z]+)'", inspect.getsource(docs_server)))
+    found.add(("GET", "/{a file under --root}"))
     return found
 
 
@@ -256,6 +263,10 @@ def scenario(test):
     # Clean up a merged branch, last.
     r.action("pub", "clean-up", {"confirm": "pub"})
     r.get("no such route", "/api/review/nothing")
+    r.file("/docs/", "/docs/")
+    r.file("/docs/review/{file}", "/docs/review/builds.js")
+    r.file("/dashboard/{path}", "/dashboard/README.md")
+    r.file("/{a file under --root}", "/README.md")
     return r.shapes
 
 
@@ -287,6 +298,18 @@ ROUTES = {
     ("GET", "/api/v1/^projects/([^/]+)/features/([^/]+)$"),
     ("GET", "/api/v1/^projects/([^/]+)/roadmap$"),
     ("GET", "/api/v1/sessions"),
+    ("GET", "/dashboard/"),
+    ("GET", "/dashboard/docs"),
+    ("GET", "/dashboard/docs/"),
+    ("GET", "/dashboard/docs/index.html"),
+    ("GET", "/docs"),
+    ("GET", "/docs/"),
+    ("GET", "/docs/index.html"),
+    ("GET", "/docs/review/builds.css"),
+    ("GET", "/docs/review/builds.js"),
+    ("GET", "/docs/review/roadmap.js"),
+    ("GET", "/docs/review/sessions.js"),
+    ("GET", "/{a file under --root}"),
     ("GET", "/local-files/"),
     ("GET", "/main-files/"),
     ("GET", "/remote-files/"),
@@ -313,6 +336,18 @@ ROUTES = {
 }
 
 SHAPES = {
+    "GET /dashboard/{path} 200": """
+. = contentType:s
+""",
+    "GET /docs/ 200": """
+. = contentType:s
+""",
+    "GET /docs/review/{file} 200": """
+. = contentType:s
+""",
+    "GET /{a file under --root} 200": """
+. = contentType:s
+""",
     "GET /api/v1/pictures/{file} 200": """
 . = contentType:s
 """,
