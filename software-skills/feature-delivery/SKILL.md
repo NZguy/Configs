@@ -125,4 +125,4 @@ Then record the acceptance and date in the document. Merge or push only when the
 
 **Merging.** With a status command, a merged feature shows as done by itself. Without one, set the **Status** to done on the branch first, with the date and a link to its folder. Merge the way the project's docs say, using the merge description from gate 5.
 
-**After merge.** Once the user agrees, delete the review branch and the feature branch, but only when every commit on them is on the main line: use `git branch -d`, never `-D`, and ask the user if that check fails, for example after a squash merge. A review dashboard cleans up its own copy.
+**After merge.** Once the user agrees, delete the review branch and the feature branch, but only when every commit on them is on the main line: use `git branch -d`, never `-D`, and ask the user if that check fails, for example after a squash merge. A review dashboard cleans up its own copy. Before closing this session or starting the next feature, run `wrap-up` while the cache is still warm to capture any undocumented decisions, suggest skill updates, and produce a clean handoff.
