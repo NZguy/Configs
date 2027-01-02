@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "slug": "dashboard-design-pass",
+  "title": "Design pass over the dashboard pages",
+  "stage": "ready-for-review",
+  "gatesPassed": 5,
+  "next": "Already solved by Several projects in the dashboard. Say merge to close it",
+  "session": "Dashboard items out of sync",
+  "updated": "2027-01-02T06:50:12Z",
+  "history": [
+    {
+      "stage": "designing",
+      "at": "2026-12-29T07:26:21Z",
+      "session": "Infra"
+    },
+    {
+      "stage": "ready-for-review",
+      "at": "2027-01-02T06:50:12Z",
+      "session": "Dashboard items out of sync"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Design pass over the dashboard pages</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1d2528;background:#fff}table{border-collapse:collapse;width:100%}td,th{border:1px solid #c8d0d3;padding:.45rem .6rem;text-align:left;vertical-align:top}@media(prefers-color-scheme:dark){body{color:#e3eaec;background:#12191c}td,th{border-color:#37444a}a{color:#8fd3c0}}</style></head><body>
+<h1>Design pass over the dashboard pages</h1>
+<h2>What changed</h2>
+<p>Nothing new is built here. The design pass of 2026-12-29 listed four problems and was put on hold. All four were then solved by <a href="../other-projects/acceptance.html">Several projects in the dashboard</a>, merged on 2027-01-01. This page closes the item and moves its record from an old copy of ShootScroll to Configs.</p>
+<table><tr><th>Problem found</th><th>What the dashboard does now</th></tr>
+<tr><td>A feature's page changed shape with its stage</td><td>One order at every stage: Next step, Documents, Timeline, then Git details folded away</td></tr>
+<tr><td>Nothing listed everything that waits for Duncan</td><td>Needs you, on Home and at the top of Builds</td></tr>
+<tr><td>The Done list was open and pushed current work away</td><td>Done is closed until you open it</td></tr>
+<tr><td>Pull and build was offered for documents only</td><td>It is left out when review.json names no test and no demo slice</td></tr></table>
+<p>The same change corrects the feature-delivery skill. A branch already pushed for review is never rebased, and after a merge the agent checks that the dashboard shows the feature as done. Tidal Quarter stayed under Ready for review because its published branch was rebased before the merge.</p>
+<h2>How it was checked</h2>
+<p>On 2027-01-01, by comparing the four problems with the dashboard guide and with the design and acceptance page of that feature. No code changed, so no tests were run.</p>
+<h2>Merge description</h2>
+<p>Close the dashboard design pass: its four problems were solved by Several projects in the dashboard. The feature-delivery skill no longer allows a rebase after publishing, and checks for Done after a merge. Documents only.</p>
+<p>Duncan approved the merge on 2027-01-01.</p>
+</body></html>
