@@ -1,12 +1,12 @@
 # The dashboard
 
-The dashboard is the local server in this repo: `tools/docs_server.py`, with its commands `tools/feature.py` and `tools/report.py`. It shows one project at a time, read from that project's folder. Shoot n Scroll is the project today. What is only true of that game is in [its page](https://github.com/NZguy/ShootScroll/blob/main/docs/remote-builds.md). "The project" below is the folder the server was started for, and "this repo" is Configs.
+The dashboard is the local server in this repo: `tools/docs_server.py`, with its commands `tools/feature.py` and `tools/report.py`. It shows every project on its list, each read from its own folder. It is started for one of them, Shoot n Scroll unless you say otherwise, and you add the others on the **Projects** page ([how to add a project](add-a-project.md)). What is only true of that game is in [its page](https://github.com/NZguy/ShootScroll/blob/main/docs/remote-builds.md). "The project" below is the folder the server was started for, and "this repo" is Configs. **Docs**, **Sessions**, **Record** links and plan links cover only that project for now.
 
 On a cloud computer, clone https://github.com/NZguy/Configs beside the project's repo first.
 
 ## The pages
 
-The menu across the top has **Builds**, **Roadmap**, **Docs** and **Sessions**. On a document the server shows, the same four are under the button at the top left.
+The menu across the top has **Builds**, **Roadmap**, **Docs**, **Sessions** and **Projects**. On a document the server shows, the same five are under the button at the top left.
 
 - A number on **Builds** is the same as the one beside **Needs you** in its list. A number on **Sessions** counts sessions that need you. The tab title shows the Builds number. A browser notification is sent for a new build you have not opened.
 - The pages are laid out for a desktop screen and also work on a phone.
@@ -15,7 +15,7 @@ The menu across the top has **Builds**, **Roadmap**, **Docs** and **Sessions**. 
 
 The Builds page lists every feature being made or finished, one card each, whichever computer the work is on. The list is on the left and the feature you pick is on the right. On a phone the list and the feature are two screens, and **‹ All builds** goes back to the list.
 
-Above both are **Refresh** (checks GitHub now), **Last checked**, **Turn on alerts** until you have answered it, and any error.
+Above both are **Refresh** (checks GitHub now), **Last checked**, **Turn on alerts** until you have answered it, and any error. A project that is still being read, or can't be, is named here.
 
 ### The list
 
@@ -28,7 +28,7 @@ Above both are **Refresh** (checks GitHub now), **Last checked**, **Turn on aler
 | Small changes | Finished changes that belong to no feature. Closed until you open it |
 | Parked and dropped | Stopped work that still has a branch. Closed until you open it |
 
-A card shows the feature's name, project, stage or status, and how long ago the status was set. A dot means you have not opened it. Under **Needs you** it also says **Question:** with what blocks it, or **You:** with what to do. Under **In progress** it says **Next:** and, while building, shows a bar of the six delivery gates. A session's card reads **Session "name"** and **Waits for:**, and opens the Sessions page.
+Features of every listed project are in the same groups. A card shows the feature's name, project, stage or status, and how long ago the status was set. A dot means you have not opened it. **Looks good** means you pressed that button and the work has not changed since. Under **Needs you** it also says **Question:** with what blocks it, or **You:** with what to do. Under **In progress** it says **Next:** and, while building, shows a bar of the six delivery gates. A session's card reads **Session "name"** and **Waits for:**, and opens the Sessions page.
 
 ### One feature
 
@@ -48,15 +48,17 @@ The parts of **Next step** and **Test and play**, each only when it applies:
 | Build, test and play on this PC | **Pull and build** and the buttons for the pulled copy. It is called **Or pull a separate copy** and closed when the folder above can be used |
 | Run named tests | A picker for single tests in the pulled copy |
 | Test results | The agent's own run and yours |
-| Your review | **Playtested**, **Approved locally** and **Playtest notes** with **Send notes**, once a copy is pulled |
+| Your review | With a pulled copy: **Playtested**, **Approved locally**, and notes with **Send notes**. With the work only in a folder: **Looks good**, **Take back “Looks good”** and **Send notes** ([below](#try-work-that-isnt-published)) |
 | Test and play on the latest main | For finished work. Beside a newer published version it is closed, as **Or test and play the version on main** |
 | Job log | What the running or last job printed. Closed, except while a job for this feature runs or after it failed |
+
+A button shows only when the project's settings name the command it runs. A project with no commands has no run buttons. Different projects can each run a job or a game at the same time.
 
 A published change whose `review.json` names no acceptance test and no demo slice, such as one that only changes documents, has no **Pull and build** in the box. **Pull a copy anyway** is under **Git details**.
 
 ## Roadmap
 
-The **Roadmap** page shows every epic with its features in order, done and planned together. Each epic shows how many are done and a **Plan** link. Each feature shows its number, name, summary and stage, **Planned, next** on the next one, **Local** or **Remote** for where its work is, and **Record** for its acceptance page. Click a name to open it in Builds, or else its record or plan. Work on no epic is under **Other work**. Press **Copy start prompt** on a planned or parked feature and paste it into any session to start it. The list comes from the project's `docs/roadmap.json` on its main. After it comes this repo's own [roadmap.json](roadmap.json), which holds the infrastructure features, as it is on disk. Then come the roadmaps named in `moreRoadmaps` in the project's `tools/review.config.json`. An infrastructure feature's status and record are read from this repo's `docs/features/`. To change a roadmap, ask an agent.
+The **Roadmap** page shows every epic with its features in order, done and planned together. With more than one project there is a column for each, headed by its name, and a project with a problem says it in its own column. Each epic shows how many are done and a **Plan** link. Each feature shows its number, name, summary and stage, **Planned, next** on the next one, **Local** or **Remote** for where its work is, and **Record** for its acceptance page. Click a name to open it in Builds, or else its record or plan. Work on no epic is under **Other work**. Press **Copy start prompt** on a planned or parked feature and paste it into any session to start it. The list comes from the project's `docs/roadmap.json` on its main. After it comes this repo's own [roadmap.json](roadmap.json), which holds the infrastructure features, as it is on disk. Then come the roadmaps named in `moreRoadmaps` in the project's `tools/review.config.json`. An infrastructure feature's status and record are read from this repo's `docs/features/`. To change a roadmap, ask an agent.
 
 Each entry in `moreRoadmaps` is `{"path": "...", "pages": "https://..."}`. `path` is the roadmap file, absolute or from the project's folder, read from disk as it is now, not from Git. `pages` goes in front of each epic's `page` to make its link. A file that can't be read is named on the page, the other roadmaps still show, and the database keeps its epics as they were. A slug or epic id used twice is reported, and the first one wins, the project's own before the others. An entry that names this repo's roadmap, here or in another copy of this repo, is ignored.
 
@@ -69,6 +71,17 @@ The server shows this repo's `docs/` and `README.md` under [/dashboard/](http://
 From a feature that is ready for review you rerun its tests on this PC and play its demo slice, from the folder it was made in. With a published branch you can also pull it into a folder of its own, and send playtest notes back. You merge to main, or ask the agent to, once you are happy with it.
 
 Designs: [the dashboard](features/review-dashboard/design.html), [local builds](features/local-builds/design.html) and [one status](features/feature-status/design.html).
+
+## Projects
+
+The **Projects** page lists the projects and adds more. [Add a project](add-a-project.md) has the steps.
+
+- **Add a project**: paste a folder's full path and press **Add**. The page says what it found, including every command a run button would run, and adds nothing until you press **Add** with the project's name. **Cancel** leaves it. The folder needs Git in it. It needs no GitHub copy.
+- **Your projects**: a card each, with its name, **Last read**, its folder, **Commands** (or **none found: no run buttons**), **Code** (whether it has a GitHub copy) and **Now** (what needs you or is in progress), then **Open roadmap** and **Open Builds**. A problem with one project is shown on its card and never stops the others.
+- **Remove from list** hides a project from every page, after asking. Nothing is deleted. **Removed from the list** holds them, each with **Add back**. The project the server was started for has no **Remove from list**.
+- **What adding does** says what is read and written. **Adding a project trusts it:** its run buttons run the commands in its `tools/review.config.json`.
+
+The server reads one project at a time in turns: every 10 seconds while you are using it or its agents are, otherwise every 5 minutes. A report shows within seconds. The list is in the work database, so it needs one ([below](#the-work-database)). It is also written to `projects.json` beside the database, which is how the report commands find a project that has no `projectKey`.
 
 ## Set up once
 
@@ -113,19 +126,22 @@ This PC comes first and GitHub second. A feature of this project that says ready
 
 - **Next step** has **Already on this PC**: the acceptance tests, the quick and full runs, the demo slice, play from the start, their results and the job log. **Documents** opens the design and acceptance pages.
 - The folder's own `review.json` names the tests and demo slice. The folder must have `feature/<slug>` open. Uncommitted files are counted on the panel and on each result.
-- There is no pull and no notes until it is published.
+- **Your review** works here with no pull. **Send notes** adds your note to `docs/features/<slug>/playtest-notes.md` in that folder and commits nothing; the note doesn't count as an uncommitted file. Notes are refused while the folder is on its main branch. **Looks good** remembers that you are happy with the work as it is now, and ends when the work changes. Neither merges anything.
+- A project with no GitHub copy has only this: there is nothing to pull or publish.
 - When something is missing, the panel says what, in one sentence: no `review.json` or a broken one, no test or demo slice named, the branch not open in any folder, another project's work, newer work on GitHub, or work that is only on GitHub under `feature/` and not published. Of these, `tools/feature.py` gives the `review.json` ones, the branch not open (it checks only the folder it runs in) and a name taken by other work. Another project's work and work on GitHub only the panel can tell.
 - Work still being built has no buttons.
 
 ### Other projects
 
-A folder an agent reported from, or one in `localFolders`, may hold another project. Its work shows on the same page. Each row and its panel carry the project's name.
+A project on the [Projects](#projects) page has its own rows, jobs and roadmap column, and two projects may use the same feature name.
+
+Apart from that, a folder an agent reported from, or one in `localFolders`, may hold another project that is not on the list. Its work shows on the same page, under the project the server was started for. Each row and its panel carry the project's name.
 
 - A folder is this project when its `origin` names the same repository as this project's (https or ssh, any case), or its history shares commits with this project's main, however old the copy. It is compared with this project's main. The address finds a shallow copy, which may show no shared commit.
 - Any other repo is compared with its own main: its local `main` and `origin/main` together, or the branch `origin/HEAD` names when it has neither. Work finished there is not listed, and does not move to Done. Unfinished and uncommitted work is listed.
 - A repo with no main lists only its uncommitted work. If it has `feature/` branches, the page says so.
 - The name is `projectName` from that repo's `tools/review.config.json`, else the repository name from its `origin` address, else its folder name. A setting or repository name that equals this project's name is skipped. The address itself is never shown.
-- One feature name in two projects is not allowed. This project wins, whether the name is used on main, on a review branch, on a `feature/` branch on GitHub or in a folder here. The page names both projects and the folder left out. Rename the feature there. Between two other projects, the one whose name sorts first wins.
+- One feature name in two of these is not allowed. This project wins, whether the name is used on main, on a review branch, on a `feature/` branch on GitHub or in a folder here. The page names both projects and the folder left out. Rename the feature there. Between two other projects, the one whose name sorts first wins.
 - The work database is not split by project. It takes the other project's status files as this project's, as before.
 
 ## Sessions
@@ -275,6 +291,7 @@ Everything is in `C:\Users\<you>\.agent-work\`, outside every project:
 | `outbox\refused\` | Reports it could not store. Each file says why, and Builds shows how many there are. Delete one once you have read it |
 | `backups\` | One copy a day, the newest 14 |
 | `server.json` | The port the commands use |
+| `projects.json` | The listed projects and their folders, which the commands read |
 | `sessions.json` | When each session on the [Sessions](#sessions) page changed state, and which finished ones you haven't seen. Not in the backups |
 
 **Put a backup back**
@@ -286,7 +303,7 @@ Everything is in `C:\Users\<you>\.agent-work\`, outside every project:
 
 **Trials.** Only the server on port 8000 uses that folder. On another port, the server has no database unless `AGENT_WORK_HOME` names a folder for it. Set the same variable for the commands that should report to it.
 
-**Another project** needs a `projectKey` in its `tools/review.config.json`. Its code stays here. It doesn't need Git. One dashboard shows one project. To run a second one at the same time, give it another port and its own `AGENT_WORK_HOME`, and set that variable for its agents too.
+**Several projects** share this database, each under its own key: its `projectKey`, or one made from its folder's name when it is added. See [Projects](#projects).
 
 | Address | Gives |
 | --- | --- |
@@ -346,6 +363,8 @@ python -m unittest discover -s tools/review/tests -t tools
 
 | Test | What it checks |
 | --- | --- |
+| `test_api_contract.py` | Every address the server answers and the shape of every answer, kept as a list in the test. Changes only add. A new address or field is recorded there in the same commit; `API_CONTRACT_PRINT=1` prints the new shapes |
+| `test_projects.py` | Several projects: reading a project with no GitHub copy from its own folder, an existing database, adding and what is refused, two games from add to run, no commands, no commits, gaining a GitHub copy, hiding and adding back, the same feature name in two, twelve projects being read, notes and Looks good, and the report commands finding a folder's key |
 | `test_end_to_end` | The whole flow through the real HTTP API against throwaway git repos: a pushed branch appears within one poll; pull, build, the test runs and both Play buttons run the configured commands with the right arguments; notes reach the remote branch; ahead and behind counts; an updated branch keeps local commits on pull; discard and delete-remote |
 | `test_security` | Wrong token, Origin, Host or content type are refused on every POST and run nothing; branch files carry a sandbox CSP; traversal paths are refused; the token is never saved |
 | `test_manifest_rules`, `test_invalid_branch_runs_nothing` | Every `review.json` rule, reserved Windows names, and that an invalid branch can't run |
@@ -391,6 +410,21 @@ python tools/review/tests/page_demo.py
 7. In the browser's network log, `api/review/builds` is requested every 5 seconds while the page is visible, and every 30 seconds while it is hidden.
 8. Make the window about 390 wide. Nothing scrolls sideways, the list and a feature are two screens, and All builds goes back.
 9. Stop it, and start it again with `--damaged`. Builds says that the database can't be opened, and lists the same features.
+
+### Several projects demo
+
+Made-up projects for trying the **Projects** page, and Builds and Roadmap with several. It has its own work database and folders, on a free port, and removes them when you press Enter. It prints the folder to add.
+
+```powershell
+python tools/review/tests/projects_demo.py
+```
+
+1. Open **Projects**. Paste the printed folder, press **Add**, read the commands, and add Tiny Farm.
+2. On **Builds**, press a play button on Barn door, then on Crop growth. Both games run at once.
+3. On Barn door, send a note and press **Looks good**. Its card says **Looks good**.
+4. Open First customers: Moon Diner has no commands, so there are no run buttons.
+5. **Roadmap** has a column for each project.
+6. Back on **Projects**, remove Tiny Farm and add it back.
 
 ### Sessions demo
 
