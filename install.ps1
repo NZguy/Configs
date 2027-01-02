@@ -36,7 +36,10 @@ function Install-SkillLinks([string]$Root, [bool]$RepairBrokenLinks) {
     }
 }
 
+$notes = @(Join-Path $Destination 'CLAUDE.md')
+
 if ($Codex) {
+    $notes += Join-Path $CodexDestination 'AGENTS.md'
     Install-SkillLinks $CodexDestination $false
     $codexAgents = Join-Path $CodexDestination 'agents'
     New-Item -ItemType Directory -Force -Path $codexAgents | Out-Null
@@ -45,6 +48,7 @@ if ($Codex) {
 }
 
 if ($Gemini) {
+    $notes += Join-Path $GeminiDestination 'AGENTS.md'
     Install-SkillLinks $GeminiDestination $false
     $geminiAgents = Join-Path $GeminiDestination 'agents'
     New-Item -ItemType Directory -Force -Path $geminiAgents | Out-Null
@@ -57,3 +61,11 @@ $agents = Join-Path $Destination 'agents'
 New-Item -ItemType Directory -Force -Path $agents | Out-Null
 Copy-Item (Join-Path $PSScriptRoot '.claude\agents\*.md') $agents -Force
 Write-Host "Copied agents to $agents"
+
+# The note that tells every session how to report its status to the dashboard. The dashboard needs Python too.
+if (Get-Command python -ErrorAction SilentlyContinue) {
+    & python (Join-Path $PSScriptRoot 'tools\install_note.py') @notes
+    if ($LASTEXITCODE) { Write-Warning 'A status note was not written. See above.' }
+} else {
+    Write-Warning 'Skipped the status note: Python is not installed.'
+}

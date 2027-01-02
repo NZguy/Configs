@@ -14,7 +14,7 @@ Read `docs/plan.md` first. It holds the decisions and current status. Update its
 
 The local server, its commands and their tests live here, in `tools/`. Read [docs/dashboard.md](docs/dashboard.md) before changing them. Tests: `python -m unittest discover -s tools/review/tests -t tools`.
 
-For work in this repo, set the status and send the note from its root with the current `--session`:
+This repo is a project of its own on the dashboard, with the key `configs`. For work in it, set the status and send the note from its root with the current `--session`:
 
 ```powershell
 python tools/feature.py --root . <slug> building --session "<session>" --title "<title>" --small-change

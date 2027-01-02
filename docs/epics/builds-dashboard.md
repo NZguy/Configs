@@ -14,7 +14,7 @@ The status of each feature is on the [Roadmap](http://127.0.0.1:8000/docs/#roadm
 | 4 | One status for every feature | Status was spread over two tables, a file for each feature, and Git. [Record](http://127.0.0.1:8000/dashboard/docs/features/feature-status/acceptance.html) | |
 | 5 | Review work that is already here | A published feature asks for Pull and build even when its own folder on this PC has the same commit, built. Asked for by Duncan on 2026-12-27 |  |
 | 6 | Any project on the dashboard | A list of projects that every page follows. Duncan will also use this with different tools at work. [Notes](#any-project-on-the-dashboard) | |
-| 7 | The dashboard as its own project | The dashboard and Configs are stored under ShootScroll today. Listing them as a project of their own, with their own history, tries several projects on real work | Any project on the dashboard |
+| 7 | The dashboard as its own project | Configs is listed as a project of its own, and its roadmap and finished work show there. Updates from before 2027-01-01 stay stored under ShootScroll. [Record](http://127.0.0.1:8000/dashboard/docs/features/dashboard-project/acceptance.html) | Any project on the dashboard |
 | 8 | Folders and clean up | Each pulled branch has its own folder, cleaned up one at a time by hand, and nothing lists every copy across the PC. It warns when a branch is in two folders or two sessions share one | The database |
 | 9 | Clash warnings | Estate guards and the art refresh changed 11 of the same files, and nothing said so before the merge |  |
 | 10 | Play reviews | Duncan plans to write reviews after play sessions, to make the game more fun. The format is not settled | The database, and one or two real reviews to base it on |

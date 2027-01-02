@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Configs as its own project, and status updates from every tool</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#1d2528;background:#fff}table{border-collapse:collapse;width:100%}td,th{border:1px solid #c8d0d3;padding:.45rem .6rem;text-align:left;vertical-align:top}code{background:#eef2f3;padding:.1rem .3rem}@media(prefers-color-scheme:dark){body{color:#e3eaec;background:#12191c}td,th{border-color:#37444a}code{background:#223036}a{color:#8fd3c0}}</style></head><body>
+<h1>Configs as its own project, and status updates from every tool</h1>
+<p>Asked for by Duncan on 2027-01-01: Empire and Configs tracked on the dashboard, and the notes needed so that status updates reach it. Done in place, with no design page.</p>
+<h2>What changed</h2>
+<ul>
+<li>Configs reports under its own key, <code>configs</code>. It used <code>shootscroll</code>, so its work was listed as ShootScroll's and its finished work on no Builds list.</li>
+<li>The infrastructure roadmap shows once: under Configs when Configs is listed, otherwise beside the first project's.</li>
+<li><a href="../../../shared/status-note.md">A shared note</a> tells every session to report its status, in any project. The installer writes it into the instructions file of Claude Code, Codex and Antigravity, and changes only its own part.</li>
+<li>The README says how to let Codex's protected mode save updates for the dashboard.</li>
+</ul>
+<h2>Checks</h2>
+<table><tr><th>What</th><th>Result</th></tr>
+<tr><td>Codex's protected mode, run with Codex's own sandbox command</td><td>Without the setting, neither the dashboard nor its folder could be reached. With it, the folder can be written, and the dashboard still can't be reached directly</td></tr>
+<tr><td>Both projects added to a trial dashboard</td><td>Each has its own list and roadmap. Any project on the dashboard shows as done under Configs</td></tr>
+<tr><td>Automatic tests</td><td>The roadmap shown once; the note in a new file, in a file with the user's own text, and with half a note. Full run: 219 tests, all OK, in 4 parallel parts</td></tr></table>
+<h2>Left as it is</h2>
+<ul>
+<li>Updates sent before 2027-01-01 stay stored under ShootScroll. Nothing in the database was moved. Configs' stages come from its own <code>progress.json</code> files, so they are right.</li>
+<li>Old records of some finished tooling features are still on ShootScroll's main, so those show under both projects.</li>
+<li>The note is an instruction. An agent can still forget it, and nothing forces an update.</li>
+<li>A feature kept on another feature's branch is not listed.</li>
+</ul>
+</body></html>

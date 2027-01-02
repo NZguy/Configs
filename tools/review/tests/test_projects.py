@@ -745,6 +745,28 @@ class SeveralProjectsEndToEnd(unittest.TestCase):
             self.assertEqual(dash.call("POST", "/api/review/projects", {"folder": other}, headers)[0], 403)
         self.assertEqual([p["key"] for p in dash.builds()["projects"]], ["first"])
 
+    def test_the_dashboards_roadmap_is_shown_once(self):
+        """Its own epics are beside the first project's until its repo is listed, then only there."""
+        dash = Dash(self)
+        own = dash.game("tooling", ready=False)
+        write(own, "docs/roadmap.json", json.dumps({"schema": 1, "epics": [{"id": "infra", "title": "Infrastructure", "features": [
+            {"slug": "later", "title": "Later", "summary": "Not started"}]}]}))
+        demo.commit(own, "roadmap")
+        patch = mock.patch.dict(os.environ, {"DASHBOARD_HOME": own})
+        patch.start()
+        self.addCleanup(patch.stop)
+
+        def shown():
+            dash.builds()
+            return json.dumps(dash.call("GET", "/api/review/roadmap")[1]).count('"title": "Infrastructure"')
+
+        dash.projects.first.press()
+        self.assertEqual(shown(), 1)
+        key = dash.add(own)
+        self.assertEqual(shown(), 1)
+        dash.call("POST", "/api/review/projects", {"key": key, "hidden": True})
+        self.assertEqual(shown(), 1)
+
     def test_hide_and_add_again(self):
         dash = Dash(self)
         other = dash.game("second")

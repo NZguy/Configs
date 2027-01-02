@@ -133,6 +133,7 @@ class Features:
         self.local = local
         # The dashboard's own roadmap and records go with one project only, the one the server was started for.
         self.own = True
+        self.own_roadmap = True  # not when the dashboard's repo is listed too: its roadmap is there
         self._manifests = {}  # these three are kept by commit, which never changes
         self._progress = {}
         self._remote = {}
@@ -396,7 +397,7 @@ class Features:
         return join_roadmaps(*self._roadmap[1:], self.more_roadmaps())
 
     def more_roadmaps(self):
-        if not self.own:
+        if not (self.own and self.own_roadmap):
             return list(self.config.more_roadmaps)
         return with_own_roadmap(self.config.root, self.config.more_roadmaps, self.pages)
 

@@ -37,6 +37,7 @@ retro                  what past sessions show is worth changing, when you ask
 | `docs/add-a-project.md` | How to put a project on the dashboard, for you and for agents |
 | `tools/`, `docs/index.html`, `docs/review/` | The dashboard's server, commands and pages |
 | `docs/features/` | Records of the dashboard's and this repo's features |
+| `shared/status-note.md` | The note the installer gives every agent tool: how to report status to the dashboard |
 | `software-skills/` | The nine skills. Each one stands on its own |
 | `.claude/agents/`, `.codex/agents/`, `.gemini/agents/` | The same five roles in each host's native format, with explicit model settings |
 
@@ -56,6 +57,8 @@ On Linux or macOS, including a cloud session, run `bash install.sh` instead.
 
 Skills are linked, so edits here apply in new sessions. If this folder is moved or renamed, run it again to repair the links. Agent files are copied, so run it again after changing one. It leaves anything already in those folders alone, apart from agent files with the same names.
 
+The installer also writes a short note on reporting status to the dashboard into each tool's own instructions file: `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md` with `-Codex`, and `~/.gemini/config/AGENTS.md` with `-Gemini`. It replaces only its own part, between two marker lines. Edit it in [shared/status-note.md](shared/status-note.md) and run the installer again. This needs Python.
+
 Check in a fresh session that the skills are listed, and that a `scout` run really uses the small model.
 
 ### Install for Codex alongside Claude
@@ -73,6 +76,15 @@ bash install.sh --codex
 The installer links the shared skills into `~/.codex/skills` and copies the checked-in TOML roles into `~/.codex/agents`. It uses `CODEX_HOME` if set. To choose test destinations, pass `-Destination` and `-CodexDestination` in PowerShell, or a positional Claude destination and `--codex-destination` in Bash.
 
 Role definitions are checked in separately as `.claude/agents/*.md`, `.codex/agents/*.toml` and `.gemini/agents/*.md`. Their instructions describe the same work, while each file states its host's model setting and tool permissions. Codex uses `gpt-6-luna` for all five worker roles. Run the installer again after changing an agent file, then start a fresh Codex session so it reloads the copied role files. An already-open session may still expose pinned `gpt-6.2-sol` role profiles; for those launches, use a generic worker with an empty fork, explicitly select `gpt-6-luna`, and pass the same narrow role instructions. After moving this repository, remove any stale skill links to the old location before reinstalling.
+
+In Codex's protected mode (`workspace-write`), a command can't reach the dashboard. To let status updates through, allow its work folder in `~/.codex/config.toml`:
+
+```toml
+[sandbox_workspace_write]
+writable_roots = ['C:\Users\<you>\.agent-work']
+```
+
+The updates are then saved there, and the dashboard collects them about every 3 minutes. The work database is in the same folder, so this lets Codex write to that too.
 
 ### Install for Gemini (Antigravity) alongside Claude
 
