@@ -50,7 +50,7 @@
   function card(c) {
     const project = B.data().projects.find(p => p.key === c.key);
     return el('button', { type: 'button', id: 'bd-' + c.id, class: 'bd-card' + (c.row && B.needsYou(c.row) ? ' bd-need' : ''), onclick: c.open },
-      project ? chip(project.name, 'rb-project') : null, el('span', { class: 'rb-title', text: c.title }),
+      project ? B.projectChip(c.key, project.name) : null, el('span', { class: 'rb-title', text: c.title }),
       c.column === 'off' ? chip(c.status.label || c.status.stage, '') : null, c.row && c.row.looksGood ? chip('Looks good', 'ok') : null, said(c),
       c.column === 'building' ? B.gateBar(c.status) : null);
   }

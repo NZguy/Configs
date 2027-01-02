@@ -4,7 +4,7 @@
   'use strict';
 
   const REFRESH_MS = 5000;
-  const { el, chip, stageChips, api, open, filesAt, copyButton } = window.RemoteBuilds;
+  const { el, chip, projectChip, stageChips, api, open, filesAt, copyButton, whenFree } = window.RemoteBuilds;
   const root = document.getElementById('view-roadmap');
   let showing = false;
   let drawn = null;  // what the page last showed, so a refresh that changes nothing leaves it alone
@@ -28,6 +28,10 @@
       return;
     }
     drawn = now;
+    whenFree('roadmap', () => show(data));
+  }
+
+  function show(data) {
     const active = document.activeElement && root.contains(document.activeElement) && document.activeElement.id;
     root.textContent = '';
     render(data);
@@ -54,7 +58,7 @@
     root.append(el('div', { class: 'rm-columns' }, ...picked.map(p => {
       const epics = data.epics.filter(e => e.key === p.key), other = data.other.filter(o => o.key === p.key);
       const found = sections(epics, other, p.key);
-      return el('div', { class: 'rm-project', id: 'rm-project-' + p.key, role: 'region', 'aria-label': p.name }, el('h2', {}, chip(p.name, 'rb-project')),
+      return el('div', { class: 'rm-project', id: 'rm-project-' + p.key, role: 'region', 'aria-label': p.name }, el('h2', {}, projectChip(p.key, p.name, data.projects)),
         ...p.errors.map(problem),
         p.state === 'reading' ? el('p', { class: 'muted', text: 'Reading...' }) : null,
         !found.length && p.state === 'ok' ? el('p', { class: 'muted', text: 'Nothing planned or in progress.' }) : null, ...found);

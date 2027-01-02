@@ -1,0 +1,134 @@
+// Runs the real docs/review/builds.js with a minimal stand-in for the page and the server, and checks that a panel
+// acts only on the project it was drawn for, and that a redraw never swallows a click. test_builds_page.py runs it.
+const fs = require('fs'), path = require('path'), vm = require('vm');
+
+class N {
+  constructor(tag) {
+    Object.assign(this, { tag, children: [], ev: {}, attrs: {}, style: {}, value: '', hidden: false, parent: null, id: '', className: '', text: '' });
+    this.classList = { toggle() {}, add() {}, remove() {}, contains() { return false; } };
+  }
+  set textContent(v) { this.text = v; this.children = []; }
+  get textContent() { return this.text + this.children.map(c => typeof c === 'string' ? c : c.textContent).join(''); }
+  append(...c) { for (const x of c) { if (x instanceof N) x.parent = this; this.children.push(x); } }
+  prepend(...c) { this.children.unshift(...c); }
+  replaceWith(n) { const p = this.parent; p.children[p.children.indexOf(this)] = n; n.parent = p; }
+  get firstChild() { return this.children[0] || null; }
+  setAttribute(k, v) { this.attrs[k] = v; if (k === 'id') this.id = v; if (k === 'value') this.value = v; }
+  addEventListener(k, f) { this.ev[k] = f; }
+  contains() { return false; }
+  querySelector(s) { return find(this, n => s[0] === '.' ? (' ' + n.className + ' ').includes(' ' + s.slice(1) + ' ') : n.tag === s); }
+  querySelectorAll() { return []; }
+  focus() {}
+}
+function find(n, ok) {
+  for (const c of n.children) {
+    if (!(c instanceof N)) continue;
+    if (ok(c)) return c;
+    const found = find(c, ok);
+    if (found) return found;
+  }
+  return null;
+}
+
+const root = new N('section');
+const heard = {};
+const document = {
+  createElement: t => new N(t), getElementById: id => id === 'view-builds' ? root : find(root, n => n.id === id),
+  addEventListener: (k, f) => { heard[k] = f; }, activeElement: null, hidden: false, title: 'D',
+};
+
+// A server with three projects. The first has no features, so that a and b are asked for with ?project=.
+const posts = [];
+let stall = false, notes = null, onConfirm = null;
+const ready = k => ({ key: k, id: 'door', group: 'ready', title: k + ' door', shown: { stage: 'ready-for-review' }, local: { slug: 'door' }, waiting: 'x', looksGood: false });
+const done = k => ({ key: k, id: 'old', group: 'done', title: k + ' old', main: { slug: 'old' }, review: { slug: 'old', status: 'merged', sha: null } });
+const project = k => ({ key: k, name: k, hidden: false, state: 'ok', errors: [], commands: [], job: null });
+function answer(url, options) {
+  if (options && options.method === 'POST') {
+    posts.push(url);
+    if (url.includes('/discard') && !options.body.includes('force')) return [409, { error: 'unsent commits', commits: [] }];
+    return [200, url.includes('/notes') ? { sent: true, folder: 'C:/x' } : {}];
+  }
+  const key = url.includes('project=b') ? 'b' : 'a';
+  if (url.endsWith('token')) return [200, { token: 't' }];
+  if (url.endsWith('builds')) return [200, { rows: [ready('a'), ready('b'), done('a'), done('b')], projects: ['z', 'a', 'b'].map(project), branches: [], unlisted: [] }];
+  if (url.endsWith('roadmap')) return [200, { epics: [], other: [], projects: [] }];
+  if (url.includes('branches/old')) return [200, { slug: 'old', pulled: true, sha: null, status: 'gone', uncommitted: [], localCommits: [], commits: [] }];
+  if (url.includes('merged/old')) return [200, { slug: 'old', title: 'Old', docs: [], manifest: null, hostResults: { tests: [] }, lastLog: [] }];
+  return [200, { slug: 'door', pages: [], commits: [], files: [], alsoIn: [], folder: 'C:/' + key, notesFolder: 'C:/' + key, notes, uncommitted: 0, ahead: 0, open: true }];
+}
+function fetch(url, options) {
+  if (stall && url.includes('project=b') && !(options && options.method === 'POST')) return new Promise(() => {});
+  const [status, data] = answer(url, options);
+  return Promise.resolve({ ok: status < 300, status, json: async () => data });
+}
+
+const window = { matchMedia: () => ({ matches: false }), confirm: () => (onConfirm && onConfirm(), true), scrollTo() {}, addEventListener() {} };
+const context = {
+  window, document, fetch, location: { hash: '#builds' }, history: { replaceState() {} }, localStorage: { getItem: () => null, setItem() {} },
+  setInterval() {}, setTimeout: (f, ms) => { if (!ms) setImmediate(f); return 0; }, clearTimeout() {}, console, encodeURIComponent,
+};
+vm.createContext(context);
+vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../docs/review/builds.js'), 'utf8'), context);
+
+const settle = async () => { for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r)); };
+const byId = id => document.getElementById(id);
+const heading = () => (find(root, n => n.tag === 'h2' && n.parent.className === 'rb-head') || { textContent: '' }).textContent;
+const button = text => find(root, n => n.tag === 'button' && n.textContent === text);
+let failed = 0;
+function check(what, ok, got) {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${ok ? '' : ': ' + JSON.stringify(got)}`);
+  if (!ok) failed++;
+}
+
+(async () => {
+  const B = window.RemoteBuilds;
+  B.visible(true);
+  await settle();
+
+  B.open('a/door');
+  await settle();
+  let box = byId('rb-notes');
+  box.value = 'about project A';
+  box.ev.input();
+  const send = byId('rb-send');
+  stall = true;  // b is slow to answer
+  B.open('b/door');
+  await settle();
+  check('the last feature\'s panel is gone while the next one loads', heading() !== 'a door' && !byId('rb-send'), heading());
+  send.ev.click();
+  await settle();
+  check('a button drawn for a project stays with it', posts.length === 1 && posts[0].endsWith('/door/notes?project=a'), posts);
+  stall = false;
+
+  B.open('b/door');
+  await settle();
+  check('a note about a is not in b\'s box', byId('rb-notes').value === '', byId('rb-notes').value);
+  box = byId('rb-notes');
+  box.value = 'sent';
+  box.ev.input();
+  byId('rb-send').ev.click();
+  await settle();
+  check('the box is empty once the note is sent', byId('rb-notes').value === '', byId('rb-notes').value);
+
+  posts.length = 0;
+  B.open('a/old');
+  await settle();
+  onConfirm = () => { onConfirm = null; B.open('b/old'); };  // the selection moves during the first question
+  button('Discard local copy').ev.click();
+  await settle();
+  check('both steps of Discard go to the project it was drawn for', posts.length === 2 && posts.every(p => p.endsWith('/old/discard?project=a')), posts);
+
+  B.open('a/door');
+  await settle();
+  const approve = byId('rb-approve');
+  heard.pointerdown({ button: 0 });
+  notes = 'changed while the button is held';
+  B.reload();
+  await settle();
+  check('no redraw replaces a button while the pointer is down', byId('rb-approve') === approve, null);
+  heard.pointerup({});
+  await settle();
+  check('the redraw follows the release', byId('rb-approve') !== approve, null);
+  process.exit(failed ? 1 : 0);
+})();

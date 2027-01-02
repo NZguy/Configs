@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const { el, chip, api, loadToken, reload, data } = window.RemoteBuilds;
+  const { el, chip, projectChip, api, loadToken, reload, data, needsCount, whenFree } = window.RemoteBuilds;
   const root = document.getElementById('view-projects');
   const GUIDE = '/dashboard/docs/add-a-project.md';
   let showing = false;
@@ -82,26 +82,27 @@
   function doing(p, rows) {
     if (p.state === 'reading') return 'Reading...';
     const mine = rows.filter(r => r.key === p.key);
-    const needs = mine.filter(window.RemoteBuilds.needsYou).length;
+    const needs = needsCount(p.key);
     const said = [needs ? `${needs} ${needs === 1 ? 'needs' : 'need'} you` : null, p.job ? 'a job is running' : null,
       mine.some(r => r.group === 'in-progress') ? 'work in progress' : null].filter(Boolean);
     return said.join(', ') || 'Nothing waiting';
   }
 
-  function card(p, rows, only) {
+  // The project the server was started for has no Remove: it takes in waiting reports and backs the database up.
+  function card(p, rows, first) {
     const facts = el('dl', { class: 'rb-facts' },
       el('dt', { text: 'Commands' }),
       el('dd', {}, p.commands.length ? readable(p.commands) : p.state === 'problem' ? 'not known' : 'none found: no run buttons'),
       el('dt', { text: 'Code' }), el('dd', { text: p.remote ? 'Has a GitHub copy' : 'No GitHub copy' }),
       el('dt', { text: 'Now' }), el('dd', { text: doing(p, rows) }));
     return el('article', { class: 'rb-section pj-card', id: 'pj-' + p.key },
-      el('div', { class: 'pj-top' }, chip(p.name, 'rb-project'),
+      el('div', { class: 'pj-top' }, projectChip(p.key, p.name),
         el('span', { class: 'muted' }, p.lastRead ? 'Last read ' : 'Not read yet', p.lastRead ? window.RemoteBuilds.agoText(p.lastRead) : null)),
       el('p', {}, el('code', { text: p.folder })),
       ...p.errors.map(e => el('div', { class: 'rb-message error', text: e })),
       facts,
       el('div', { class: 'pj-links' }, el('a', { href: '#roadmap', text: 'Open roadmap' }), el('a', { href: '#builds', text: 'Open Builds' }),
-        only ? null : el('button', { type: 'button', class: 'pj-remove', id: 'pj-remove-' + p.key, text: 'Remove from list', onclick: () => {
+        first ? null : el('button', { type: 'button', class: 'pj-remove', id: 'pj-remove-' + p.key, text: 'Remove from list', onclick: () => {
           if (window.confirm(`Remove ${p.name} from the list? It disappears from every page. Nothing is deleted, and adding the folder again brings it back.`)) {
             step({ key: p.key, hidden: true }, () => { done = `${p.name} is removed from the list.`; });
           }
@@ -129,7 +130,9 @@
     if (box) box.scrollIntoView({ block: 'center' });
   }
 
-  function draw() {
+  function draw() { whenFree('projects', drawNow); }
+
+  function drawNow() {
     const { projects, rows, unlisted } = data();
     const shown = projects.filter(p => !p.hidden), hidden = projects.filter(p => p.hidden);
     const focus = document.activeElement && root.contains(document.activeElement) ? document.activeElement : null;
@@ -139,11 +142,11 @@
     const main = el('div', { class: 'pj-main' }, adding(),
       el('h2', { class: 'pj-count', text: `Your projects (${shown.length})` }),
       ...(window.ProjectFilter ? window.ProjectFilter.line(shown.length - picked.length, 'project') : []),
-      el('div', { class: 'pj-cards' }, ...picked.map(p => card(p, rows, shown.length === 1))));
+      el('div', { class: 'pj-cards' }, ...picked.map(p => card(p, rows, p.key === projects[0].key))));
     if (unlisted.length) main.append(offered(unlisted));
     if (hidden.length) {
       main.append(el('details', { class: 'rb-section' }, el('summary', { text: `Removed from the list (${hidden.length})` }),
-        ...hidden.map(p => el('p', { class: 'pj-back' }, chip(p.name, 'rb-project'), ' ', el('code', { text: p.folder }), ' ',
+        ...hidden.map(p => el('p', { class: 'pj-back' }, projectChip(p.key, p.name), ' ', el('code', { text: p.folder }), ' ',
           el('button', { type: 'button', id: 'pj-back-' + p.key, text: 'Add back', onclick: () => step({ key: p.key, hidden: false }, () => { done = `${p.name} is back.`; }) })))));
     }
     const side = el('aside', { class: 'rb-section pj-side' }, el('h3', { text: 'What adding does' }),
@@ -160,8 +163,8 @@
   function changed() {
     if (!showing) return;
     const { projects, rows, unlisted } = data();
-    const now = JSON.stringify([projects.map(p => ({ ...p, lastRead: !!p.lastRead })), rows.map(r => [r.key, r.group, r.shown && r.shown.stage]),
-      unlisted.map(u => u.folder)]);
+    const now = JSON.stringify([projects.map(p => ({ ...p, lastRead: !!p.lastRead, job: !!p.job })), rows.map(r => [r.key, r.group, r.shown && r.shown.stage]),
+      projects.map(p => needsCount(p.key)), unlisted.map(u => u.folder)]);
     if (now !== drawn) { drawn = now; draw(); return; }
     for (const p of projects) {  // only the times moved on, so only they are rewritten
       const at = document.querySelector(`#pj-${p.key} [data-at]`);
@@ -170,7 +173,7 @@
   }
 
   window.Projects = {
-    changed() { drawn = null; changed(); },
+    changed,
     offer(folder) { location.hash = '#projects'; offer(folder); },
     visible(isVisible) {
       showing = isVisible;

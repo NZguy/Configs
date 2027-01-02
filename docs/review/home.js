@@ -12,7 +12,7 @@
   let showing = false;
 
   const shows = key => !window.ProjectFilter || window.ProjectFilter.shows(key);
-  const project = key => { const p = B.data().projects.find(x => x.key === key); return p ? chip(p.name, 'rb-project') : null; };
+  const project = key => { const p = B.data().projects.find(x => x.key === key); return p ? B.projectChip(key, p.name) : null; };
   const working = (sessions, key, slug) => sessions.find(s => s.group === 'working' && s.project === key && s.feature && s.feature.slug === slug);
 
   // How long ago, in one unit: "20 minutes".
@@ -84,9 +84,9 @@
   }
 
   // Each shown project with what is going on in it, the busiest first.
-  function summary(projects, needs, sessions) {
+  function summary(projects, sessions) {
     const found = projects.map(p => {
-      const need = needs.rows.filter(r => B.keyOf(r) === p.key).length + needs.sessions.filter(s => s.project === p.key).length;
+      const need = B.needsCount(p.key);
       const work = sessions.filter(s => s.group === 'working' && s.project === p.key).length;
       return { p, need, work };
     }).sort((a, b) => (b.need + b.work) - (a.need + a.work) || b.need - a.need || a.p.name.localeCompare(b.p.name));
@@ -132,11 +132,15 @@
     const third = el('div', {}, el('h2', { text: 'Finished lately' }),
       lately.length ? el('div', { class: 'hm-rows' }, ...lately.map(finishedRow)) : el('p', { class: 'muted', text: 'Nothing finished lately.' }),
       doneShown.length ? el('button', { type: 'button', class: 'hm-row', id: 'hm-all-done', onclick: () => B.showDone(), text: `All finished work (${doneShown.length})` }) : null,
-      ...summary(projects.filter(p => !p.hidden && shows(p.key)), everything, sessions));
+      ...summary(projects.filter(p => !p.hidden && shows(p.key)), sessions));
     B.paint(root, [...(window.ProjectFilter ? window.ProjectFilter.line(hidden, 'item') : []), el('div', { class: 'hm-cols' }, first, second, third)]);
-    // Bound here, as only these need more than their row's name.
-    for (const button of root.querySelectorAll('[data-folder]')) button.onclick = () => window.Projects.offer(button.dataset.folder);
   }
+
+  // Bound once to the page, as a redraw may wait for the pointer and these need more than their row's name.
+  root.addEventListener('click', e => {
+    const button = e.target.closest('[data-folder]');
+    if (button) window.Projects.offer(button.dataset.folder);
+  });
 
   window.Home = {
     changed() { if (showing) draw(); },

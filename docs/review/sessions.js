@@ -10,7 +10,7 @@
   const GROUPS = [['needs-you', 'Needs you'], ['finished', 'Finished'], ['working', 'Working'], ['idle', 'Idle']];
   const TONES = { 'needs-you': 'warn', finished: 'ok', working: 'loc' };  // the chip colours of builds.css
   const MARKED = ['needs-you', 'finished', 'working'];  // the most urgent first
-  const { el, chip, api, loadToken, openSlug } = window.RemoteBuilds;
+  const { el, chip, projectChip, api, loadToken, openSlug, whenFree } = window.RemoteBuilds;
   const root = document.getElementById('view-sessions');
   let showing = false;
   let answer = null;    // the newest answer, and when it came
@@ -81,7 +81,7 @@
     const f = s.feature;
     const project = window.RemoteBuilds.data().projects.find(p => p.key === s.project);
     return el('div', { class: 'ss-row' + (s.group === 'needs-you' ? ' ss-need' : '') },
-      el('div', { class: 'rb-meta' }, el('strong', { text: s.name }), project ? chip(project.name, 'rb-project') : null, chip(state, TONES[s.group]),
+      el('div', { class: 'rb-meta' }, el('strong', { text: s.name }), project ? projectChip(project.key, project.name) : null, chip(state, TONES[s.group]),
         s.running ? null : chip('Not running', ''), s.note ? chip(s.note, 'warn') : null),
       el('div', {}, f ? el('a', { id: 'ss-feature-' + s.id, href: '#builds', text: f.title, onclick: e => { e.preventDefault(); openSlug(f.slug, s.project); } })
         : el('span', { class: 'muted', text: 'No feature' })),
@@ -90,7 +90,9 @@
       s.group === 'finished' ? el('button', { type: 'button', id: 'ss-seen-' + s.id, text: 'Mark seen', onclick: () => markSeen(s) }) : null);
   }
 
-  function draw() {
+  function draw() { whenFree('sessions', drawNow); }
+
+  function drawNow() {
     const active = document.activeElement && root.contains(document.activeElement) && document.activeElement.id;
     const now = view();
     root.textContent = '';

@@ -35,15 +35,15 @@
   }
 
   function listed() {
-    const needs = window.RemoteBuilds.needs();
-    const count = key => needs.rows.filter(r => window.RemoteBuilds.keyOf(r) === key).length + needs.sessions.filter(s => s.project === key).length;
-    return window.RemoteBuilds.data().projects.filter(p => !p.hidden).map(p => ({ key: p.key, name: p.name, needs: count(p.key) }))
+    return window.RemoteBuilds.data().projects.filter(p => !p.hidden).map(p => ({ key: p.key, name: p.name, needs: window.RemoteBuilds.needsCount(p.key) }))
       .sort((a, b) => (b.needs > 0) - (a.needs > 0) || a.name.localeCompare(b.name));
   }
 
   const badge = n => n ? el('span', { class: 'badge', text: String(n) }) : null;
 
-  function draw() {
+  function draw() { window.RemoteBuilds.whenFree('filter', drawNow); }
+
+  function drawNow() {
     const all = listed();
     const needs = window.RemoteBuilds.needs();
     const total = needs.rows.length + needs.sessions.length;

@@ -87,6 +87,7 @@
       const p = window.RemoteBuilds.data().projects.find(x => x.key === key);
       return p ? p.name : key;
     }
+    function labelOf(key) { return window.RemoteBuilds.projectChip(key, nameOf(key)); }
 
     function makeLink(doc) {
       const a = document.createElement('a');
@@ -107,7 +108,7 @@
       for (const { d } of ranked) {
         const li = document.createElement('li');
         li.appendChild(makeLink(d));
-        if (several) li.append(' ', window.RemoteBuilds.chip(nameOf(d.key), 'rb-project'));
+        if (several) li.append(' ', labelOf(d.key));
         const path = document.createElement('span');
         path.className = 'muted';
         path.textContent = '  ' + d.path;
@@ -176,7 +177,7 @@
       else if (!several) renderNode(buildTree(list), tree, 0, '');
       else {
         for (const key of keysOf(list)) {
-          const box = folder(key + ':', window.RemoteBuilds.chip(nameOf(key), 'rb-project'), tree, true);
+          const box = folder(key + ':', labelOf(key), tree, true);
           renderNode(buildTree(list.filter(d => d.key === key)), box, 0, key + ':');
         }
       }
@@ -197,7 +198,7 @@
         if (loaded) return;  // keep the list shown
         problem = 'Could not load the documents (' + err.message + '). Start the server with tools/docs-server.ps1 start in the Configs repo.';
       }
-      drawDocs();
+      window.RemoteBuilds.whenFree('docs', drawDocs);
     }
 
     document.getElementById('search').addEventListener('input', drawDocs);

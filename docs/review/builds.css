@@ -26,7 +26,14 @@
 .rb-chip.warn { background: #43381c; color: var(--warn); }
 .rb-chip.loc { background: #1f3550; color: #a9cdfa; }
 .rb-item .rb-chip { white-space: normal; }
-.rb-chip.rb-project { white-space: normal; overflow-wrap: anywhere; }
+.rb-chip.rb-project { white-space: normal; overflow-wrap: anywhere; background: transparent; border: 1px solid currentColor; }
+/* One colour for each project, by its place in the list (projectChip in builds.js). All are light, to read on the panels. */
+.rb-chip.rb-p0 { color: #a9cdfa; }
+.rb-chip.rb-p1 { color: #8fe3c8; }
+.rb-chip.rb-p2 { color: #d9b8ff; }
+.rb-chip.rb-p3 { color: #ffb3d1; }
+.rb-chip.rb-p4 { color: #ffd0a1; }
+.rb-chip.rb-p5 { color: #d3e68c; }
 .rb-group-rows { display: flex; flex-direction: column; gap: .4rem; margin-bottom: .6rem; }
 .rb-group-rows h2 { margin: 0; font-size: .95rem; color: var(--muted); }
 .rb-gates { display: flex; flex-wrap: wrap; gap: .3rem; list-style: none; margin: .6rem 0; padding: 0; }
