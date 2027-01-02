@@ -35,13 +35,16 @@ Adding writes nothing into your folder. A folder on a network share can't be add
 
 ## The smallest example
 
-In a project you have added, run this from its folder:
+In a project you have added, run this from its folder. Work on a feature goes on a branch named `feature/<name>`, made before its first file:
 
 ```powershell
+git checkout -b feature/hello
 python <Configs>/tools/feature.py hello designing --session "me" --title "Hello"
 ```
 
-It writes `docs/features/hello/progress.json`. Within 15 seconds **Builds** shows **Hello** under **In progress**, marked **Designing**.
+It writes `docs/features/hello/progress.json`. Within a few seconds **Builds** shows **Hello** in the **In progress** group, marked **Designing**. If something does not show, press **Refresh** on **Builds**.
+
+The settings file and the roadmap, below, are for the whole project. Commit them on `main` or `master`, not on a feature's branch.
 
 ## What each file adds
 
@@ -67,7 +70,7 @@ All of these are optional. Paths are inside your project.
 }
 ```
 
-Use only the lines you need. Each command is a list: the program, then one entry for each argument. No shell reads it. `{worktree}` is the folder being run.
+Use only the lines you need. Each command is a list: the program, then one entry for each argument. No shell reads it. A program on your PATH, such as `python`, works by its name. `{worktree}` is the folder being run.
 
 | Setting | Button |
 | --- | --- |
@@ -106,7 +109,9 @@ Without `projectName` the folder's name is used. Without `projectKey` the dashbo
 }
 ```
 
-`slug` is the feature's folder name. Leave out `demoSlice` if there is no demo. The run buttons show when the work is on a branch named `feature/<name>`, in your folder or in a worktree of it.
+`slug` is the feature's folder name. Leave out `demoSlice` if there is no demo. The run buttons show when the work is on the branch `feature/<name>`, in your folder or in a worktree of it. **Play** starts the game, and the page says **The game is running.** until you close it.
+
+**Looks good** is kept by the dashboard, not in a file in your project. It ends when the work changes.
 
 Add what your build and tests write, such as `TestResults/`, to `.gitignore`. Otherwise it counts as uncommitted work.
 
@@ -123,11 +128,14 @@ Run these from the project's folder, or add `--root <project>`. Use your session
 | To | Run | Check |
 | --- | --- | --- |
 | Start a feature | `python <Configs>/tools/feature.py <name> designing --session "<session>" --title "<title>"` | It prints `Reported to the dashboard.` |
+| Start its branch, before its first file | `git checkout -b feature/<name>` | `git branch --show-current` |
 | Say how far it is | `python <Configs>/tools/feature.py <name> building --session "<session>" --gate 2 --next "<next step>"` | `python <Configs>/tools/feature.py <name>` shows the stage |
 | Say you are stuck | `python <Configs>/tools/feature.py <name> --blocked "<question>" --session "<session>"` | **Builds** shows it under **Needs you** |
 | Send a note or picture | `python <Configs>/tools/report.py <name> --session "<session>" --note "<text>" --picture <file.png>` | It prints `Reported on <title>: note`, and how many pictures |
-| Ask for review | Write `acceptance.html` and `review.json` in the feature's folder, commit, then `python <Configs>/tools/feature.py <name> ready-for-review --session "<session>"` | It prints `It can be tested and played from this folder on Builds.` |
+| Ask for review | Write `acceptance.html` and `review.json` in the feature's folder, run `python <Configs>/tools/feature.py <name> ready-for-review --session "<session>"`, then commit everything | The command checks the folder before your commit, so it may warn about uncommitted files |
 
-Commit `progress.json` with your work. The user's notes are in `docs/features/<name>/playtest-notes.md`.
+`--gate` is the number of delivery gates passed, 0 to 5. The page names the one you are on, so `--gate 2` reads **gate 3 of 6**.
+
+`ready-for-review` rewrites `progress.json`, which is why you commit after it. Commit `progress.json` with your work at other stages too. The user's notes are in `docs/features/<name>/playtest-notes.md`.
 
 If a command prints `Saved for later: the dashboard is off.`, the report is stored when the dashboard next starts. If it prints neither that nor `Reported`, the project is not added on this computer and has no `projectKey`, so add it first.

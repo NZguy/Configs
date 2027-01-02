@@ -104,7 +104,7 @@ The **Projects** page lists the projects and adds more. [Add a project](add-a-pr
 - **Remove from list** hides a project from every page, after asking. Nothing is deleted. **Removed from the list** holds them, each with **Add back**. The project the server was started for has no **Remove from list**.
 - **What adding does** says what is read and written. **Adding a project trusts it:** its run buttons run the commands in its `tools/review.config.json`.
 
-The server reads one project at a time in turns: every 10 seconds while you are using it or its agents are, otherwise every 5 minutes. A report shows within seconds. The list is in the work database, so it needs one ([below](#the-work-database)). It is also written to `projects.json` beside the database, which is how the report commands find a project that has no `projectKey`.
+The server reads one project at a time in turns: every 10 seconds while you are using it or its agents are, otherwise every 5 minutes. A report or a button puts its project next, at once, and the page never waits for another project's read. The list is in the work database, so it needs one ([below](#the-work-database)). It is also written to `projects.json` beside the database, which is how the report commands find a project that has no `projectKey`.
 
 ## Set up once
 
@@ -387,7 +387,8 @@ python -m unittest discover -s tools/review/tests -t tools
 | Test | What it checks |
 | --- | --- |
 | `test_api_contract.py` | Every address the server answers and the shape of every answer, kept as a list in the test. Changes only add. A new address or field is recorded there in the same commit; `API_CONTRACT_PRINT=1` prints the new shapes |
-| `test_projects.py` | Several projects: reading a project with no GitHub copy from its own folder, an existing database, adding and what is refused, documents, unlisted folders, sessions' projects, two games from add to run, no commands, no commits, gaining a GitHub copy, hiding and adding back, the same feature name in two, twelve projects being read, notes and Looks good, and the report commands finding a folder's key |
+| `test_projects.py` | Several projects: reading a project with no GitHub copy from its own folder, an existing database, adding and what is refused, documents, unlisted folders, sessions' projects, two games from add to run, no commands, no commits, gaining a GitHub copy, hiding and adding back, the same feature name in two, two projects in subfolders of one repo, the first project never removed, review home clashes, twelve projects being read without a page waiting, buttons following a job and a game ending, notes and Looks good, and the report commands finding a folder's key |
+| `test_builds_page.py` | `builds.js` on a stand-in page in Node, skipped without it (`builds_panel.js`): a panel's buttons, both steps of Discard included, act on the project they were drawn for; the last feature's panel goes at once; no redraw replaces a button while the pointer is down; a sent note leaves the box |
 | `test_end_to_end` | The whole flow through the real HTTP API against throwaway git repos: a pushed branch appears within one poll; pull, build, the test runs and both Play buttons run the configured commands with the right arguments; notes reach the remote branch; ahead and behind counts; an updated branch keeps local commits on pull; discard and delete-remote |
 | `test_security` | Wrong token, Origin, Host or content type are refused on every POST and run nothing; branch files carry a sandbox CSP; traversal paths are refused; the token is never saved |
 | `test_manifest_rules`, `test_invalid_branch_runs_nothing` | Every `review.json` rule, reserved Windows names, and that an invalid branch can't run |
