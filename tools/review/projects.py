@@ -164,7 +164,7 @@ class Projects:
         if config is None:
             p.stamp = settings_stamp(p.folder)
             config = load_config(p.folder)
-        if not config.named:
+        if not config.named and not p.first:  # the first keeps "this project", as it always read
             config.project_name = p.name
         service = ReviewService(config, self.token, added=not p.first)
         service.url_prefix = "" if p.first else f"/projects/{p.key}"
