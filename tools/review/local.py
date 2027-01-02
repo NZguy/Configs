@@ -14,14 +14,11 @@ from urllib.parse import urlsplit
 from . import manifest as mf
 from . import status as st
 from .config import read_text, remote_address
-from .gitops import GitError, norm
+from .gitops import GitError, folder_prefix, norm, read_git, repo_top
 
-READ_COMMANDS = {"for-each-ref", "status", "log", "rev-list", "show"}
 FEATURES = "docs/features"
-# Settings that stop git from starting other programs. An empty core.fsmonitor turns it off: before git 2.36, "false"
-# would be run as a program. An empty LFS process also turns off LFS's own clean command.
-NO_PROGRAMS = ["-c", "core.fsmonitor=", "-c", "log.showSignature=false", "-c", "filter.lfs.process=",
-               "-c", "filter.lfs.required=false"]
+# The user's own playtest notes. Never counted as work: not as an uncommitted file, nor as a change to the folder.
+NOTES = re.compile(r"^docs/features/[^/]+/playtest-notes\.md$")
 CACHE_SECONDS = 3
 COMMITS_SHOWN = 10
 FILES_SHOWN = 50
@@ -85,24 +82,13 @@ def _stamp(folder, name):
 
 
 class LocalGit:
+    def __init__(self, root=None):
+        """root: a project's folder that is inside its repo, so git may look above it for the repo."""
+        self.root = root
+
     def run(self, folder, args, check=True, binary=False):
-        if args[0] not in READ_COMMANDS and args[:2] != ["worktree", "list"]:
-            raise GitError(f"git {args[0]} is not allowed in a local folder")
-        env = {k: v for k, v in os.environ.items()
-               if k not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY")}
-        env["GIT_OPTIONAL_LOCKS"] = "0"
-        env["GIT_TERMINAL_PROMPT"] = "0"
-        env["GIT_CEILING_DIRECTORIES"] = os.path.dirname(os.path.abspath(folder))
-        try:
-            proc = subprocess.run(["git", *NO_PROGRAMS, *args], cwd=folder, env=env, stdin=subprocess.DEVNULL,
-                                  capture_output=True, timeout=30)
-        except (OSError, subprocess.TimeoutExpired) as e:
-            raise GitError(f"git {args[0]} did not run: {e}")
-        if proc.returncode != 0:
-            if check:
-                raise GitError(proc.stderr.decode("utf-8", "replace").strip() or f"git {args[0]} failed")
-            return None
-        return proc.stdout if binary else proc.stdout.decode("utf-8", "replace")
+        inside = self.root and (norm(folder) + os.sep).startswith(norm(self.root) + os.sep)
+        return read_git(folder, args, check, binary, top=repo_top(folder) if inside else None)
 
     def lines(self, folder, args):
         """Split only at line feeds: a commit subject may hold other characters that splitlines() would split at."""
@@ -117,7 +103,8 @@ def said(folder, message):
 class LocalFeatures:
     def __init__(self, config):
         self.config = config
-        self.git = LocalGit()
+        self.git = LocalGit(config.root)
+        self._prefix = None  # the project's place inside its repo, which is "" for almost every project
         self.cache_seconds = CACHE_SECONDS
         self.more_folders = None  # gives the folders agents reported from. Set when there is a work database
         self._lock = threading.Lock()
@@ -127,6 +114,19 @@ class LocalFeatures:
         self._changes = {}  # commits -> the files they changed
         self._shown = {}  # (commit, slug) -> the status file there, for a branch that isn't open
         self._progress = {}  # file -> [last good text, whether it already stood in for an unreadable one]
+
+    @property
+    def prefix(self):
+        if self._prefix is None:
+            self._prefix = folder_prefix(self.config.root) if os.path.isdir(self.config.root) else ""
+        return self._prefix
+
+    def _within(self, trees):
+        """The project's folder in each worktree of its repo."""
+        if not self.prefix:
+            return trees
+        found = [{**t, "path": os.path.normpath(os.path.join(t["path"], self.prefix)), "prefix": self.prefix} for t in trees]
+        return [t for t in found if os.path.isdir(t["path"])]
 
     def scan(self, main_commits, main_features, main_sha, taken=frozenset):
         """({slug: feature}, [errors]). Reused for a few seconds, so open tabs don't multiply the git calls.
@@ -153,7 +153,7 @@ class LocalFeatures:
                 seen.update(_real(t["path"]) for t in trees)
                 top = trees[0]["path"] if trees else folder  # a bare repo has no folder of files
                 repo = self._repo(top, trees, main_commits, main_features)
-                found = list(self._places(top, trees, repo, errors))
+                found = list(self._places(top, self._within(trees) if repo["own"] else trees, repo, errors))
                 if repo["own"]:
                     for slug, place in found:
                         places.setdefault(slug, []).append(place)
@@ -318,6 +318,7 @@ class LocalFeatures:
                 branches[slug] = {"sha": sha, "time": int(at), "subject": subject, "ahead": ahead}
 
         opened = set()
+        inside = self.prefix if trees and trees[0].get("prefix") else ""
         for tree in trees:
             try:
                 found = list(self._places_in(tree, branches, main_features))
@@ -329,27 +330,28 @@ class LocalFeatures:
         for slug, info in branches.items():
             if info["ahead"] and slug not in opened:
                 yield slug, {"folder": trees[0]["path"] if trees else folder, "open": False, "branch": f"{prefix}{slug}",
+                             "prefix": inside,
                              "sha": info["sha"], "time": info["time"], "subject": info["subject"],
                              "ahead": info["ahead"], "uncommitted": []}
 
     def _places_in(self, tree, branches, main_features):
         prefix = self.config.local_prefix
-        path, own = tree["path"], None
+        path, own, inside = tree["path"], None, tree.get("prefix", "")
         if tree["branch"] and tree["branch"].startswith(prefix):
             own = tree["branch"][len(prefix):]
-        changed = self._changed(path)
+        changed = self._changed(path, inside)
         for slug in self._feature_folders(path) | ({own} if own in branches else set()):
             under = [f for f in changed if f.startswith(f"{FEATURES}/{slug}/")]
             new = main_features is not None and slug not in main_features and self._has_files(path, slug)
             if new and slug != own and own is not None:
                 # A branch built on another feature carries that feature's folder. Only a folder never committed is new work.
-                new = slug not in self._committed_folders(path, tree["head"])
+                new = slug not in self._committed_folders(path, tree["head"], inside)
             # Without a main, nothing tells a new folder from a finished one but its uncommitted files.
             again = bool(under) and (main_features is None or slug == own or f"{FEATURES}/{slug}/progress.json" in under)
             info = branches.get(slug) if slug == own else None
             if not (new or again or (info and info["ahead"])):
                 continue
-            yield slug, {"folder": path, "open": True, "branch": f"{prefix}{slug}" if info else None,
+            yield slug, {"folder": path, "open": True, "prefix": inside, "branch": f"{prefix}{slug}" if info else None,
                          "sha": info["sha"] if info else None, "time": info["time"] if info else 0,
                          "subject": info["subject"] if info else None, "ahead": info["ahead"] if info else [],
                          "uncommitted": changed if info else under}
@@ -365,11 +367,24 @@ class LocalFeatures:
 
     def snapshot(self, folder):
         """The folder's branch, commit and changed files, each with its size and time. Asks git now, not the last scan."""
-        tree = next((t for t in self._worktrees(folder) if norm(t["path"]) == norm(folder)), None)
+        trees = self._worktrees(folder)
+        tree = next((t for t in trees if norm(t["path"]) == norm(folder)), None)
+        inside = ""
+        if tree is None and self.prefix:
+            tree = next((t for t in self._within(trees) if norm(t["path"]) == norm(folder)), None)
+            inside = self.prefix
         if tree is None:
             raise GitError("it is no longer a folder of the repo")
         return {"branch": tree["branch"], "head": tree["head"],
-                "files": {name: _stamp(folder, name) for name in self._changed(folder)}}
+                "files": {name: _stamp(folder, name) for name in self._changed(folder, inside)}}
+
+    def committed_between(self, folder, old, new):
+        """The files that differ between two commits, as paths from the project's folder."""
+        if old == new:
+            return set()
+        inside = self.prefix if norm(folder).endswith(norm(self.prefix or ".")) else ""
+        out = self.git.run(folder, ["diff-tree", "-r", "-z", "--name-only", "--no-renames", old, new])
+        return {f[len(inside):] for f in out.split("\0") if f and f.startswith(inside)}
 
     def differs(self, folder, before):
         """Why the folder is no longer as the snapshot found it, or None when it is."""
@@ -390,8 +405,8 @@ class LocalFeatures:
             self._history[sha] = tuple(self.git.run(folder, ["rev-list", sha]).split())
         return self._history[sha]
 
-    def _changed(self, path):
-        """Every changed or untracked file, as repo paths with forward slashes."""
+    def _changed(self, path, inside=""):
+        """Every changed or untracked file, as paths from the project's folder with forward slashes, notes aside."""
         parts = self.git.run(path, ["status", "--porcelain", "-z", "--untracked-files=all"]).split("\0")
         files, i = [], 0
         while i < len(parts):
@@ -400,7 +415,7 @@ class LocalFeatures:
                 if "R" in parts[i][:2] or "C" in parts[i][:2]:
                     i += 1  # a rename is followed by its old name
             i += 1
-        return files
+        return [f[len(inside):] for f in files if f.startswith(inside) and not NOTES.match(f[len(inside):])]
 
     def _feature_folders(self, path):
         base = os.path.join(path, *FEATURES.split("/"))
@@ -411,9 +426,9 @@ class LocalFeatures:
     def _has_files(self, path, slug):
         return any(files for _, _, files in os.walk(os.path.join(path, *FEATURES.split("/"), slug)))
 
-    def _committed_folders(self, path, head):
+    def _committed_folders(self, path, head, inside=""):
         if head not in self._folders:
-            text = self.git.run(path, ["show", f"{head}:{FEATURES}"], check=False) or ""
+            text = self.git.run(path, ["show", f"{head}:{inside}{FEATURES}"], check=False) or ""
             self._folders[head] = {line[:-1] for line in text.splitlines()[2:] if line.endswith("/")}
         return self._folders[head]
 
@@ -425,7 +440,7 @@ class LocalFeatures:
         progress, error, ignored = (None, None, []) if raw is None else st.parse_progress(raw, slug)
         pages = [p for p in ("design.html", "acceptance.html") if self._has_page(slug, p, place)]
         file = f"{FEATURES}/{slug}/progress.json"
-        files = self._changes_in(place["folder"], place["ahead"]) | set(place["uncommitted"])
+        files = self._changes_in(place["folder"], place["ahead"], place.get("prefix", "")) | set(place["uncommitted"])
         copy = {"progress": progress, "code": any(not f.startswith("docs/") for f in files), "acceptance": "acceptance.html" in pages,
                 "only_progress": files == {file},
                 "worked": self._worked(place, [f for f in place["uncommitted"] if f != file])}
@@ -441,13 +456,13 @@ class LocalFeatures:
             "copies": [progress, *(p for p in (self._other_copy(slug, place) for place in places[1:]) if p)],
         }
 
-    def _changes_in(self, folder, commits):
+    def _changes_in(self, folder, commits, inside=""):
         """The files these commits changed. Merges, such as main merged into the branch, don't count."""
         key = tuple(commits[:COMMITS_READ])
         if key and key not in self._changes:
             out = self.git.run(folder, ["log", "--no-walk", "--no-merges", "--name-only", "--format=", "-z", *key])
             self._changes[key] = {f.strip("\n") for f in out.split("\0")} - {""}
-        return self._changes.get(key, set())
+        return {f[len(inside):] for f in self._changes.get(key, set()) if f.startswith(inside) and not NOTES.match(f[len(inside):])}
 
     def _own_time(self, folder, commits):
         """When the newest of these commits was made, leaving out merges."""
@@ -476,7 +491,7 @@ class LocalFeatures:
     def read(self, slug, relpath, place):
         """A file from the feature's folder: from disk where the branch is open, else from its last commit."""
         if not place["open"]:
-            return self.git.run(place["folder"], ["show", f"{place['sha']}:{FEATURES}/{slug}/{relpath}"],
+            return self.git.run(place["folder"], ["show", f"{place['sha']}:{place.get('prefix', '')}{FEATURES}/{slug}/{relpath}"],
                                 check=False, binary=True)
         expected = os.path.join(os.path.realpath(place["folder"]), *FEATURES.split("/"), slug)
         base = os.path.realpath(expected)

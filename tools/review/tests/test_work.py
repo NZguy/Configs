@@ -21,7 +21,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
 
 import docs_server
-from feature import FolderGit
+from feature import HereGit
 from review import status as st
 from review.config import Config
 from review.features import Features
@@ -348,6 +348,9 @@ class ReportCommandTests(unittest.TestCase):
         """AC-05: only an answer about the report counts as a refusal."""
         fx = StatusFixture(self)
         outbox = os.path.join(fx.work_home, "outbox")
+        # Its first background refresh could still be going, and would take in the reports this test counts.
+        fx.stop()
+        fx.start(poll=False)
 
         class Other(BaseHTTPRequestHandler):
             token, code = b"{}", 404
@@ -607,7 +610,7 @@ class ReadInTests(unittest.TestCase):
         config.clone_dir = root
         # The records as this branch holds them, so they count before it is merged.
         config.remote, config.main_branch = "none", git(root, "rev-parse", "--abbrev-ref", "HEAD")
-        git_here = FolderGit(config)
+        git_here = HereGit(config)
         features = Features(config, git_here, LocalFeatures(config))
         work = Work(folder, "game", "Game")
         self.addCleanup(work.close)

@@ -299,7 +299,7 @@ def tell(args, after, planned_title):
 # Listing and showing. Both only read.
 
 
-class FolderGit(Git):
+class HereGit(Git):
     """Reads the branches git has in this folder, where the dashboard would use its own clone."""
 
     def main_ref(self):
@@ -315,7 +315,7 @@ def gather(root):
     """
     config = Config.load(root, os.path.join(root, "tools", "review.config.json"))
     config.clone_dir = root
-    git = FolderGit(config)
+    git = HereGit(config)
     main = git.main_sha()
     in_main = git.reachable(main) if main else frozenset()
     features = Features(config, git, LocalFeatures(config))
