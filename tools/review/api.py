@@ -89,9 +89,9 @@ def handle_get(handler, projects, port):
         elif route == "branches":
             send_json(handler, 200, service.branches())
         elif route == "builds":
-            send_json(handler, 200, service.builds())
+            send_json(handler, 200, projects.builds())
         elif route == "roadmap":
-            send_json(handler, 200, service.roadmap())
+            send_json(handler, 200, projects.roadmap())
         elif REMOTE.match(route):
             send_json(handler, 200, service.remote_detail(unquote(REMOTE.match(route).group(1))))
         elif MERGED.match(route):
@@ -195,6 +195,8 @@ def handle_post(handler, projects, port):
         send_json(handler, e.status, e.payload)
     except GitError as e:
         send_json(handler, 502, {"error": f"git: {e}"})
+    finally:
+        projects.used(changed=True)  # whatever was pressed, the next answer reads the project again
 
 
 def _projects(projects, body):

@@ -432,11 +432,13 @@ SHAPES = {
 .uncommitted[] = *:s
 """,
     "GET builds 200": """
-. = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n localErrors:a remoteUrl:s reviewHome:s rows:a work:o
-.branches[] = error:z gameRunning:b host:b publisher:o pulledSha:s|z sha:s slug:s status:s sync:o title:s
+. = branches:a cloneDir:s cloneReady:b fetchError:z fetchNote:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a work:o
+.branches[] = error:z gameRunning:b host:b key:s publisher:o pulledSha:s|z sha:s slug:s status:s sync:o title:s
 .branches[].publisher = kind:s session:s
 .branches[].sync = ahead:n behind:n
-.rows[] = group:s id:s local:o|z main:o|z project:s remote:o|z review:o|z shown:o slug:s title:s waiting:s|z
+.projects[] = cloneReady:b commands:a errors:a folder:s hidden:b job:z key:s lastRead:n name:s remote:b state:s
+.projects[].commands[] = *:s
+.rows[] = group:s id:s key:s local:o|z main:o|z project:s remote:o|z review:o|z shown:o slug:s title:s waiting:s|z
 .rows[].local = ahead:n branch:s folder:s lastCommit:o mergedBefore:b newer:n open:b session:s slug:s slugTaken:b uncommitted:n
 .rows[].local.lastCommit = at:n subject:s
 .rows[].main = docs:a merged:s slug:s title:s
@@ -451,7 +453,10 @@ SHAPES = {
 .work = error:z project:s refused:n refusedFolder:s
 """,
     "GET builds before setup 200": """
-. = branches:a cloneDir:s cloneReady:b fetchError:z godotFound:b job:z lastChecked:n localErrors:a remoteUrl:s reviewHome:s rows:a work:o
+. = branches:a cloneDir:s cloneReady:b fetchError:z godotFound:b job:z lastChecked:n localErrors:a projects:a remoteUrl:s reviewHome:s rows:a work:o
+.projects[] = cloneReady:b commands:a errors:a folder:s hidden:b job:z key:s lastRead:n name:s remote:b state:s
+.projects[].commands[] = *:s
+.projects[].errors[] = *:s
 .work = error:z project:s refused:n refusedFolder:s
 """,
     "GET job 200": """
@@ -499,14 +504,16 @@ SHAPES = {
 .pages[] = *:s
 """,
     "GET roadmap 200": """
-. = cloneReady:b epics:a error:z other:a
-.epics[] = done:n features:a id:s page:s title:s
+. = cloneReady:b epics:a error:z other:a projects:a
+.epics[] = done:n features:a id:s key:s page:s title:s
 .epics[].features[] = merged:s|z next_up:b prompt:s|z row:s|z shown:o slug:s summary:s title:s where:s|z
 .epics[].features[].shown = blocked:s|z fromGit:b gatesPassed:n|z guess:b history:a kind:z label:s next:s|z reason:z session:s|z stage:s stale:b title:s|z updated:s|z
 .epics[].features[].shown.history[] = at:s blocked:s session:s stage:s
-.other[] = merged:z next_up:b prompt:z row:s shown:o slug:s summary:z title:s where:s
+.other[] = key:s merged:z next_up:b prompt:z row:s shown:o slug:s summary:z title:s where:s
 .other[].shown = blocked:s|z fromGit:b gatesPassed:n guess:b history:a kind:z label:s next:s reason:z session:s stage:s stale:b title:s updated:s
 .other[].shown.history[] = at:s blocked:s session:s stage:s
+.projects[] = cloneReady:b commands:a errors:a folder:s hidden:b job:z key:s lastRead:n name:s remote:b state:s
+.projects[].commands[] = *:s
 """,
     "GET token 200": """
 . = port:n token:s

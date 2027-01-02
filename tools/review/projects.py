@@ -288,10 +288,8 @@ class Projects:
             out = {"branches": [], "lastChecked": None, "fetchError": None, "job": None, "godotFound": True, "cloneReady": True,
                    "reviewHome": first.config.review_home, "cloneDir": first.config.clone_dir, "remoteUrl": ""}
         running = first.runner.busy_with()
-        out.update(lastChecked=first.last_checked, fetchError=first.fetch_error, job=running.snapshot(since=10 ** 9) if running else None,
+        out.update(job=running.snapshot(since=10 ** 9) if running else None,
                    work=first.work.summary() if first.work else None, branches=[], rows=[], localErrors=[])
-        if "fetchNote" in out:
-            out["fetchNote"] = first.fetch_note
         for p in self.shown():
             if not p.cache:
                 continue
