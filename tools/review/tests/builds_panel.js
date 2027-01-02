@@ -40,7 +40,7 @@ const document = {
 };
 
 // A server with three projects. The first has no features, so that a and b are asked for with ?project=.
-const posts = [];
+const posts = [], bodies = [];
 let stall = false, notes = null, onConfirm = null, cloneReady = true, looksGood = false, gone = false;
 const ready = k => ({ key: k, id: 'door', group: 'ready', title: k + ' door', shown: { stage: 'ready-for-review' }, local: { slug: 'door' }, waiting: 'x', looksGood: false });
 const done = k => ({ key: k, id: 'old', group: 'done', title: k + ' old', main: { slug: 'old' }, review: { slug: 'old', status: 'merged', sha: null } });
@@ -49,6 +49,7 @@ const project = k => ({ key: k, name: k, hidden: false, state: 'ok', errors: [],
 function answer(url, options) {
   if (options && options.method === 'POST') {
     posts.push(url);
+    bodies.push(options.body);
     if (url.includes('/discard') && !options.body.includes('force')) return [409, { error: 'unsent commits', commits: [] }];
     return [200, url.includes('/notes') ? { sent: true, folder: 'C:/x' } : {}];
   }
@@ -146,13 +147,19 @@ function check(what, ok, got) {
   await settle();
   check('Set up is the first project\'s, whichever feature is open', posts.length === 1 && posts[0] === '/api/review/setup', posts);
 
-  posts.length = 0;
+  posts.length = bodies.length = 0;
   B.open('a/pub');
   await settle();
+  // Playtested was just ticked and the panel is not drawn again yet: the box is what counts.
+  const boxes = []; (function walk(n) { if (n.attrs && n.attrs.type === 'checkbox') boxes.push(n); for (const c of n.children || []) if (typeof c !== 'string') walk(c); })(root);
+  const [playtested, approved] = boxes.slice(-2);
+  playtested.checked = false;
+  approved.checked = false;
   check('a pulled copy shows the folder\'s "Looks good" with its own Take back', !!byId('rb-unapprove'), root.textContent.slice(0, 200));
   if (byId('rb-unapprove')) byId('rb-unapprove').ev.click();
   await settle();
   check('Take back goes to the project of the panel', posts.length === 1 && posts[0].endsWith('/pub/mark?project=a'), posts);
+  check('Take back sends the boxes as they show', bodies[0] === JSON.stringify({ playtested: false, approved: false }), bodies);
 
   // The Projects page, with a removed project and the selector.
   const off = new Set();

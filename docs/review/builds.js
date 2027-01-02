@@ -1330,11 +1330,11 @@
     section.append(el('p', {}, el('label', {}, playtested, ' Playtested'), '   ', el('label', {}, approved, ' Approved locally (merging to main is still a separate step)')));
 
     // The row's "Looks good" with this copy's box unticked was said for the feature's own folder. Sending the two boxes
-    // as they are changes nothing of this copy's, and takes that one back.
+    // as they show (not as last read) changes nothing of this copy's, and takes that one back.
     if (rowOf(selected).looksGood && !d.approved) {
       section.append(el('p', {}, chip('Looks good', 'ok'), ' Said for the work in the feature\'s own folder. It is not an approval of this pulled copy.'),
         el('div', { class: 'rb-actions' }, el('button', { type: 'button', id: 'rb-unapprove', text: 'Take back “Looks good”',
-          onclick: () => go(`branches/${slug}/mark`, { playtested: d.playtested, approved: false }) })));
+          onclick: save })));
     }
 
     if (d.uncommitted.length) {
