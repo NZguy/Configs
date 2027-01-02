@@ -169,3 +169,40 @@ a.rm-name { text-decoration: none; }
 @media (hover: none) { #pf-panel li .pf-only { visibility: visible; } }
 .pf-line { margin: 0 0 .6rem; color: var(--muted); font-size: .9rem; }
 #view-roadmap > .pf-line, #view-sessions > .pf-line { max-width: none; }
+
+/* Home: what needs you, what is being worked on, and what finished */
+.hm-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 1.2rem; align-items: start; }
+.hm-cols > div { min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.hm-cols h2, .bd-col h2 { margin: .4rem 0 0; font-size: .95rem; color: var(--muted); }
+.hm-card, .bd-card { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; width: 100%; box-sizing: border-box; margin: 0; padding: .6rem .8rem; text-align: left; font: inherit; color: var(--ink); background: var(--panel); border: 1px solid #2a3d43; border-radius: 8px; overflow-wrap: anywhere; cursor: pointer; }
+div.hm-card { cursor: default; }
+.hm-card > .rb-meta { align-self: stretch; }
+.hm-card .rb-title, .bd-card .rb-title { font-weight: 600; }
+.hm-when { margin-left: auto; font-size: .85rem; }
+.hm-go { padding: .3rem .8rem; border-radius: 4px; background: var(--edge); color: #10191d; font-weight: 600; font-size: .92rem; }
+.hm-card button { padding: .45rem .8rem; font: inherit; background: var(--field); color: var(--ink); border: 1px solid var(--edge); border-radius: 4px; cursor: pointer; }
+.hm-card .rb-gates, .bd-card .rb-gates { align-self: stretch; flex-wrap: nowrap; gap: .2rem; margin: .2rem 0 0; }
+.hm-card .rb-gates li, .bd-card .rb-gates li { flex: 1; height: .35rem; padding: 0; font-size: 0; }
+.hm-card .rb-gates .done, .bd-card .rb-gates .done { background: var(--ok); }
+.hm-card .rb-gates .now, .bd-card .rb-gates .now { background: var(--warn); }
+.hm-rows { display: flex; flex-direction: column; }
+.hm-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; padding: .35rem .1rem; font: inherit; color: var(--ink); text-align: left; text-decoration: none; background: none; border: 0; border-bottom: 1px solid #2a3d43; cursor: pointer; }
+.hm-row .rb-title { font-weight: 600; overflow-wrap: anywhere; }
+.hm-row > .muted { margin-left: auto; font-size: .85rem; }
+.hm-cols summary { cursor: pointer; color: var(--muted); }
+@media (max-width: 1100px) { .hm-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 760px) { .hm-cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* Board: a column for each stage, view only */
+.bd-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1rem; margin-bottom: .6rem; }
+.bd-top details { margin: 0; }
+.bd-top summary { cursor: pointer; }
+.bd-cols { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem; align-items: stretch; }
+.bd-col { display: flex; flex-direction: column; gap: .5rem; min-width: 0; padding: .3rem .5rem .6rem; background: #0d1518; border-radius: 8px; }
+.bd-col details { margin: 0; }
+.bd-col details > .bd-card { margin-top: .5rem; }
+.bd-col summary { cursor: pointer; color: var(--muted); }
+.bd-card.bd-need { border-color: var(--warn); }
+.bd-dot { color: #a9cdfa; }
+@media (max-width: 900px) { .bd-cols { grid-template-columns: minmax(0, 1fr); } }
+.bd-card .rb-blocked { color: var(--bad); }

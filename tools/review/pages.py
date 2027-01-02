@@ -20,7 +20,7 @@ a{display:block;padding:8px 13px;border-radius:4px;color:#a4e7d2;text-decoration
 a:hover,a:focus-visible{background:#1d3033}
 .where{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 </style><div class="bar"><button type="button" popovertarget="menu" aria-label="Menu" title="Switch view">&#9776;</button>
-<nav id="menu" popover><a href="/docs/#builds">Builds</a><a href="/docs/#roadmap">Roadmap</a><a href="/docs/#docs">Docs</a><a href="/docs/#sessions">Sessions</a><a href="/docs/#projects">Projects</a></nav>
+<nav id="menu" popover><a href="/docs/#home">Home</a><a href="/docs/#builds">Builds</a><a href="/docs/#board">Board</a><a href="/docs/#roadmap">Roadmap</a><a href="/docs/#docs">Docs</a><a href="/docs/#sessions">Sessions</a><a href="/docs/#projects">Projects</a></nav>
 <span class="where">WHERE</span></div></template></div>
 """
 

@@ -4,7 +4,7 @@
   'use strict';
 
   const REFRESH_MS = 5000;
-  const { el, chip, stageChips, api, open, filesAt } = window.RemoteBuilds;
+  const { el, chip, stageChips, api, open, filesAt, copyButton } = window.RemoteBuilds;
   const root = document.getElementById('view-roadmap');
   let showing = false;
   let drawn = null;  // what the page last showed, so a refresh that changes nothing leaves it alone
@@ -97,21 +97,7 @@
       el('div', { class: 'rm-text' }, name, f.summary ? el('span', { class: 'muted', text: f.summary }) : null),
       el('div', { class: 'rb-meta' }, ...chips, f.where ? chip(f.where === 'local' ? 'Local' : 'Remote', f.where === 'local' ? 'loc' : '') : null,
         f.record && f.row ? el('a', { href: f.record, text: 'Record' }) : null,
-        f.prompt ? copyButton(f, at) : null));
-  }
-
-  function copyButton(f, at) {
-    const button = el('button', { type: 'button', id: 'rm-copy-' + at + f.slug, class: 'rm-copy', title: 'Paste it into any session, on this PC or in the cloud', text: 'Copy start prompt' });
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(f.prompt);
-        button.textContent = 'Copied';
-      } catch (e) {
-        window.prompt('Copy this prompt:', f.prompt);  // the browser refused to use the clipboard
-      }
-      setTimeout(() => { button.textContent = 'Copy start prompt'; }, 2000);
-    });
-    return button;
+        f.prompt ? copyButton(f.prompt, 'rm-copy-' + at + f.slug) : null));
   }
 
   setInterval(() => { if (showing && !document.hidden) load(); }, REFRESH_MS);

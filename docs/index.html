@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
   <title>Dashboard</title>
   <style>
     :root { --bg: #10191d; --ink: #e8f0ed; --link: #a4e7d2; --code: #ffe2a6; --field: #1d3033; --edge: #82cdb4; --muted: #9fb3ad; --panel: #16242a; --ok: #8fe3a4; --bad: #ff9d8a; --warn: #ffd27a; }
@@ -33,7 +34,9 @@
   <header class="topbar">
     <h1>Dashboard</h1>
     <nav class="menu" id="menu" aria-label="Pages">
-      <a href="#builds" data-view="builds">Builds<span id="builds-badge" class="badge" hidden></span></a>
+      <a href="#home" data-view="home">Home<span id="home-badge" class="badge" hidden></span></a>
+      <a href="#builds" data-view="builds">Builds</a>
+      <a href="#board" data-view="board">Board</a>
       <a href="#roadmap" data-view="roadmap">Roadmap</a>
       <a href="#docs" data-view="docs">Docs</a>
       <a href="#sessions" data-view="sessions">Sessions<span id="sessions-badge" class="badge" hidden></span></a>
@@ -42,14 +45,16 @@
     <button type="button" id="pf-button" popovertarget="pf-panel">All projects</button>
     <div id="pf-panel" popover aria-label="Projects to show"></div>
   </header>
-  <section id="view-docs">
+  <section id="view-docs" hidden>
     <p class="muted">Every listed project's <code>docs/</code> folder and README. A new file shows within a few seconds.</p>
-    <input id="search" type="search" placeholder="Search by file name, title or folder (fuzzy)" autofocus>
+    <input id="search" type="search" placeholder="Search by file name, title or folder (fuzzy)">
     <div id="docs-hidden"></div>
     <div id="results"></div>
     <div id="tree"></div>
   </section>
+  <section id="view-home" hidden></section>
   <section id="view-builds" hidden></section>
+  <section id="view-board" hidden></section>
   <section id="view-roadmap" hidden></section>
   <section id="view-sessions" hidden></section>
   <section id="view-projects" hidden></section>
@@ -198,20 +203,29 @@
     document.getElementById('search').addEventListener('input', drawDocs);
     setInterval(() => { if (!document.hidden && !document.getElementById('view-docs').hidden) loadDocs(); }, 5000);
 
-    // Views: #docs (default), #builds and #roadmap, switched from the top menu. The hash keeps the view across reloads.
-    const views = ['docs', 'builds', 'roadmap', 'sessions', 'projects'];
+    // Views: #home (the start page) and the rest of the top menu. The hash keeps the view across reloads.
+    // #builds/<project>/<name> opens one feature, also one that is only on a roadmap.
+    const views = ['home', 'builds', 'board', 'roadmap', 'docs', 'sessions', 'projects'];
     const menu = document.getElementById('menu');
     function showView() {
-      const view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'docs';
+      const [name_, project, feature] = location.hash.slice(1).split('/').map(decodeURIComponent);
+      const view = views.includes(name_) ? name_ : 'home';
       for (const name of views) document.getElementById('view-' + name).hidden = name !== view;
       for (const a of menu.querySelectorAll('a')) {
         if (a.dataset.view === view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       }
-      if (window.RemoteBuilds) window.RemoteBuilds.visible(view === 'builds');
+      if (window.RemoteBuilds) {
+        window.RemoteBuilds.visible(view === 'builds');
+        window.RemoteBuilds.live(['home', 'board', 'projects'].includes(view));
+        if (view === 'builds' && feature) window.RemoteBuilds.route(project, feature);
+      }
+      if (window.Home) window.Home.visible(view === 'home');
+      if (window.Board) window.Board.visible(view === 'board');
       if (window.Roadmap) window.Roadmap.visible(view === 'roadmap');
       if (window.Sessions) window.Sessions.visible(view === 'sessions');
       if (window.Projects) window.Projects.visible(view === 'projects');
       if (view === 'docs') loadDocs();
+      document.getElementById('search').focus({ preventScroll: true });
     }
     window.addEventListener('hashchange', showView);
   </script>
@@ -219,6 +233,8 @@
   <script src="review/roadmap.js"></script>
   <script src="review/sessions.js"></script>
   <script src="review/projects.js"></script>
+  <script src="review/home.js"></script>
+  <script src="review/board.js"></script>
   <script src="review/filter.js"></script>
   <script>showView();</script>
 </body>

@@ -28,6 +28,7 @@
   let rows = [];
   let projects = [];    // every listed project, removed ones too. The first is the one the server was started for
   let unlisted = [];    // folders that reported and are not listed, as {folder, lastReport}
+  let plan = null;      // the roadmap answer, for Home, Board and a feature with no row
   const jobs = {};      // each project's job, by its key: one runs at a time in each
   const timers = {};
   let selected = null;  // a row's id, with its project's key in front: "key/id"
@@ -44,6 +45,7 @@
   let job = null;       // the selected row's project's job
   let started = false;
   let showing = false;
+  let liveView = false;  // Home, Board or Projects is in front
   let fetchInfo = { lastChecked: null, fetchError: null, godotFound: true };
   // Typed text and ticked tests survive the list refresh, which redraws the page.
   const drafts = { notes: {}, commit: {}, picked: {}, filter: {}, pickerOpen: {}, open: {} };
@@ -103,7 +105,10 @@
 
   function keyOf(row) { return row.key || firstKey(); }
 
-  function selectedKey() { return keyOf(rowOf(selected)); }
+  function selectedKey() { return planned(selected) ? planned(selected)[0] : keyOf(rowOf(selected)); }
+
+  // A feature with no row is selected as "plan:key/slug", and its address holds the same two.
+  function planned(id) { return id && id.startsWith('plan:') ? id.slice('plan:'.length).split('/') : null; }
 
   function projectOf(key) { return projects.find(p => p.key === key); }
 
@@ -199,7 +204,7 @@
     const waits = needsList();
     const count = waits.rows.length + waits.sessions.length;
     const total = unreadable ? (count || '') + '?' : String(count || '');
-    setBadge('builds-badge', String(count || ''));
+    setBadge('home-badge', String(count || ''));
     if (window.ProjectFilter) window.ProjectFilter.draw();
     setBadge('sessions-badge', unreadable ? '?' : String(needs.length || ''));
     const base = document.title.replace(/^\((?:\d+\??|\?)\) /, '');
@@ -228,8 +233,9 @@
     loading = true;
     const mine = ++loads;
     try {
-      const r = await api('GET', 'builds');
+      const [r, roads] = await Promise.all([api('GET', 'builds'), api('GET', 'roadmap')]);
       if (mine !== loads) return;
+      if (roads.ok) plan = roads.data;  // else the last good one stays
       if (!r.ok) { loadError = r.data.error || 'Could not load builds'; redrawChanged(); return; }
       loadError = null;
       const was = rows.find(x => x.id === selected);
@@ -238,13 +244,16 @@
       branches = r.data.branches;
       rows = r.data.rows.map(row => ({ ...row, id: `${row.key || ''}/${row.id}` }));
       followSelected(was);
+      // A feature opened from the roadmap has a row once its work starts.
+      const named = planned(selected), started = named && rowFor(...named);
+      if (started) select(started.id);
       fetchInfo = r.data;
       for (const p of projects) if (p.job) watchIfIdle(p.key);
       if (r.data.job) watchIfIdle(firstKey());
       updateAlerts();
-      if (window.Projects) window.Projects.changed();
+      for (const page of [window.Projects, window.Home, window.Board]) if (page) page.changed();
       if (wanted) { const [slug, key] = wanted; wanted = null; if (selectSlug(slug, key)) return; }
-      if (selected && !rows.some(x => x.id === selected)) { selected = null; detail = null; local = null; remote = null; merged = null; }
+      if (selected && !planned(selected) && !rows.some(x => x.id === selected)) { selected = null; detail = null; local = null; remote = null; merged = null; }
       await loadSelected(force);
     } catch (e) {
       if (mine === loads) { loadError = 'The docs server is not answering. Trying again every few seconds.'; redrawChanged(); }
@@ -254,6 +263,8 @@
   }
 
   function rowOf(id) { return rows.find(x => x.id === id) || {}; }
+
+  function rowFor(key, slug) { return rows.find(x => keyOf(x) === key && slugOf(x) === slug); }
 
   // A review branch that waits for the user: there, and not merged.
   function isPublished(row) { return !!(row.review && row.review.sha && row.review.status !== 'merged'); }
@@ -312,6 +323,7 @@
 
   function select(id) {
     selected = id;
+    if (location.hash.startsWith('#builds/') && !planned(id)) history.replaceState(null, '', '#builds');
     message = null;
     detail = null;
     local = null;
@@ -370,7 +382,7 @@
     return {
       bar: JSON.stringify([bar, told, loadError]),
       list: JSON.stringify([rows, selected, rows.map(markOf), waitingSessions().map(x => [x.id, x.since]), filtered()]),
-      detail: JSON.stringify([selected, { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }, local && local.pages]),
+      detail: JSON.stringify([selected, planned(selected) && [!!plan, onRoadmap(...planned(selected))], { ...detail, lastLog: null, lastJob: null }, !!(job && job.state === 'running'), rowOf(selected).shown, remote, rowOf(selected).group === 'ready' && detail ? null : local && { ...local, ready: local.ready && { ...local.ready, lastLog: null, lastJob: null } }, merged && { ...merged, lastLog: null, lastJob: null }, local && local.pages]),
       log: JSON.stringify([detail, local && local.ready, merged].map(d => d && [d.lastLog, d.lastJob])),
       local: JSON.stringify(local),
       history: JSON.stringify(history && history.updates),
@@ -1131,6 +1143,7 @@
     const box = el('div', { class: 'rb-detail' });
     if (selected) box.append(el('button', { type: 'button', class: 'rb-back', text: '‹ All builds', onclick: back }));
     if (message) box.append(renderMessage());
+    if (planned(selected)) { renderPlanned(box, ...planned(selected)); return box; }
     const row = rowOf(selected);
     const finished = ['done', 'small-change'].includes(row.group);
     if (merged && finished) { renderMerged(box); return box; }
@@ -1163,8 +1176,73 @@
     return box;
   }
 
+  // The roadmap's entry for a feature, with its epic and its place in it.
+  function onRoadmap(key, slug) {
+    for (const epic of plan ? plan.epics.filter(e => e.key === key) : []) {
+      const i = epic.features.findIndex(f => f.slug === slug);
+      if (i >= 0) return { epic, feature: epic.features[i], number: i + 1 };
+    }
+    const other = plan && plan.other.find(f => f.key === key && f.slug === slug);
+    return other ? { epic: null, feature: other } : null;
+  }
+
+  // A feature with no row: nothing of it is on this PC or GitHub, so there is only what the roadmap says.
+  function renderPlanned(box, key, slug) {
+    const found = onRoadmap(key, slug);
+    if (!found) { box.append(el('p', { class: 'rb-empty', text: plan ? 'This feature is not on a roadmap any more.' : 'Loading...' })); return; }
+    const { epic, feature: f, number } = found;
+    const s = f.shown, p = several() && projectOf(key);
+    box.append(el('div', { class: 'rb-head' }, el('h2', { text: f.title }),
+      el('div', { class: 'rb-meta' }, ...[projectChip(p && p.name), ...(f.next_up ? [chip('Planned, next', 'loc')] : stageChips(s))].filter(Boolean)),
+      el('span', { class: 'muted rb-said', text: epic ? `${epic.title}, feature ${number} of ${epic.features.length}` : 'Not on an epic' })));
+    const heading = { planned: 'Not started yet', parked: 'Parked', dropped: 'Dropped', done: 'Done', approved: 'Approved, not started' }[s.stage] || stageText(s);
+    const said = s.stage === 'done' ? 'Finished, with nothing here to run.' : 'Nothing has been built, so there is nothing to test or play.';
+    box.append(el('section', { class: 'rb-section rb-next', 'aria-label': heading }, el('h3', { text: heading }), el('p', { text: said }),
+      f.prompt ? el('div', { class: 'rb-actions' }, copyButton(f.prompt, 'rb-copy'), el('span', { class: 'muted', text: 'Paste it into any session, on this PC or in the cloud.' })) : null));
+    if (f.summary) box.append(el('section', { class: 'rb-section' }, el('h3', { text: 'What it adds' }), el('p', { text: f.summary })));
+    const docs = [];
+    if (epic && epic.page) docs.push([`${epic.title} plan`, /^https?:/i.test(epic.page) ? epic.page : `${filesAt(key)}/${epic.page}`, 'the epic’s page']);
+    if (f.record) docs.push(['Record', f.record, 'its acceptance page']);
+    if (docs.length) {
+      box.append(el('section', { class: 'rb-section' }, el('h3', { text: 'Documents' }), el('div', { class: 'rb-docs' },
+        ...docs.map(([name, href, note]) => el('div', { class: 'rb-doc' }, el('a', { href, target: '_blank', rel: 'noopener' }, el('strong', { text: name }), el('span', { class: 'muted', text: note })))))));
+    }
+  }
+
+  function copyButton(prompt, id) {
+    const button = el('button', { type: 'button', id, class: 'rm-copy', title: 'Paste it into any session, on this PC or in the cloud', text: 'Copy start prompt' });
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(prompt);
+        button.textContent = 'Copied';
+      } catch (e) {
+        window.prompt('Copy this prompt:', prompt);  // the browser refused to use the clipboard
+      }
+      setTimeout(() => { button.textContent = 'Copy start prompt'; }, 2000);
+    });
+    return button;
+  }
+
+  // For Home and Board: puts the nodes in place only when they differ, so a refresh leaves focus and scrolling alone.
+  function paint(target, nodes) {
+    const next = el('div', {}, ...nodes);
+    if (target.innerHTML === next.innerHTML) return;
+    const focus = target.contains(document.activeElement) && document.activeElement.id;
+    target.replaceChildren(...next.childNodes);
+    const again = focus && document.getElementById(focus);
+    if (again) again.focus({ preventScroll: true });
+  }
+
+  // A fold that stays as the user left it across refreshes.
+  function keptFold(id, summary, children) {
+    const box = el('details', { id, open: !!drafts.open[id] }, el('summary', { text: summary }), ...children);
+    box.addEventListener('toggle', () => { drafts.open[id] = box.open; });
+    return box;
+  }
+
   // On a narrow screen the list and one feature are two screens.
   function back() {
+    if (location.hash.startsWith('#builds/')) history.replaceState(null, '', '#builds');
     selected = null;
     message = null;
     detail = null; local = null; remote = null; merged = null; history = null;
@@ -1275,22 +1353,41 @@
     if (started) return;
     started = true;
     loadToken().catch(() => {}).then(() => loadBuilds(true));
-    setInterval(() => { if (showing && !document.hidden) loadBuilds(); }, VISIBLE_REFRESH_MS);
+    const shown = () => showing || liveView;
+    setInterval(() => { if (shown() && !document.hidden) loadBuilds(); }, VISIBLE_REFRESH_MS);
     // In the background, only often enough for the badge and alerts.
-    setInterval(() => { if (document.hidden ? showing : !showing) loadBuilds(); }, LIST_REFRESH_MS);
+    setInterval(() => { if (document.hidden ? shown() : !shown()) loadBuilds(); }, LIST_REFRESH_MS);
   }
 
   window.RemoteBuilds = {
     el, chip, stageChips, api, loadToken,  // for roadmap.js, sessions.js and projects.js
     needsYou, agoText, keyOf, filesAt,
     needs: needsList,  // every project's, whatever the selector shows
+    slugOf, gateBar, shortStage, statusLine: stageText, finishedDay, dayText, copyButton, paint, keptFold,
+    data: () => ({ projects, rows, unlisted, plan }),
+    // The address #builds/<project>/<name>: its row, or what the roadmap says of it.
+    route(key, slug) {
+      const row = rowFor(key, slug);
+      select(row ? row.id : `plan:${key}/${slug}`);
+    },
+    // Home's "All finished work": Builds with its Done list open.
+    showDone() {
+      drafts.open.done = true;
+      location.hash = '#builds';
+      back();
+    },
+    openPlanned(key, slug) { location.hash = `#builds/${encodeURIComponent(key)}/${encodeURIComponent(slug)}`; },
+    // Home, Board and Projects refresh as often as Builds while they are in front.
+    live(isLive) {
+      if (isLive && !liveView) loadBuilds(true);
+      liveView = isLive;
+    },
     // The selector changed. A feature open from a project it now hides is closed.
     filterChanged() {
       if (selected && !shows(selectedKey())) back();
       else if (root.firstChild) render();
     },
     reload: () => loadBuilds(true),
-    data: () => ({ projects, rows, unlisted }),
     open(id) { location.hash = '#builds'; select(id); },
     openSlug(slug, key) {
       location.hash = '#builds';
@@ -1299,6 +1396,7 @@
     // For sessions.js, after each answer: the badges, title, notifications and the rows' session marks.
     updateAlerts() {
       updateAlerts();
+      for (const page of [window.Home, window.Board]) if (page) page.changed();
       if (root.firstChild) redrawChanged();
     },
     visible(isVisible) {
