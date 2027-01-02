@@ -34,7 +34,8 @@
     const s = row.shown || {};
     const ready = row.group === 'ready';
     const ask = s.blocked ? line('Question:', `“${s.blocked}”`)
-      : line('You:', row.looksGood ? 'ask its session to merge it.' : s.stage === 'awaiting-approval' ? 'read the design and approve it in its session.' : 'test and play it, then say what to change.');
+      : line('You:', row.looksGood ? 'ask its session to merge it.' : s.stage === 'awaiting-approval' ? 'read the design and approve it in its session.'
+        : B.openOnly(row) ? 'read its acceptance page and try it, then say what to change.' : 'test and play it, then say what to change.');
     const chips = [...(s.blocked ? [chip('Blocked', 'bad')] : B.shortStage(row.shown)), row.looksGood ? chip('Looks good', 'ok') : null].filter(Boolean);
     return el('button', { type: 'button', class: 'hm-card', id: 'hm-need-' + row.id, onclick: () => B.open(row.id) },
       head(B.keyOf(row), row.title, chips, s.updated && Date.parse(s.updated) / 1000), ask,

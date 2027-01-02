@@ -13,6 +13,9 @@ class N {
   prepend(...c) { this.children.unshift(...c); }
   replaceWith(n) { const p = this.parent; p.children[p.children.indexOf(this)] = n; n.parent = p; }
   get firstChild() { return this.children[0] || null; }
+  get innerHTML() { return this.textContent; }  // what paint() compares before it redraws Home and Board
+  get childNodes() { return [...this.children]; }
+  replaceChildren(...c) { this.children = []; this.append(...c); }
   setAttribute(k, v) { this.attrs[k] = v; if (k === 'id') this.id = v; if (k === 'value') this.value = v; }
   addEventListener(k, f) { this.ev[k] = f; }
   contains() { return false; }
@@ -33,15 +36,20 @@ function find(n, ok) {
 const root = new N('section');
 const heard = {};
 const pages = new N('section');  // the Projects page
+const homePage = new N('section'), boardPage = new N('section');
 const document = {
   createElement: t => new N(t), querySelector: () => null,
-  getElementById: id => id === 'view-builds' ? root : id === 'view-projects' ? pages : find(root, n => n.id === id) || find(pages, n => n.id === id),
+  getElementById: id => id === 'view-builds' ? root : id === 'view-projects' ? pages : id === 'view-home' ? homePage : id === 'view-board' ? boardPage : find(root, n => n.id === id) || find(pages, n => n.id === id),
   addEventListener: (k, f) => { heard[k] = f; }, activeElement: null, hidden: false, title: 'D',
 };
 
 // A server with three projects. The first has no features, so that a and b are asked for with ?project=.
 const posts = [], bodies = [];
-let stall = false, notes = null, onConfirm = null, cloneReady = true, looksGood = false, gone = false, folderGood = false;
+let stall = false, notes = null, onConfirm = null, cloneReady = true, looksGood = false, gone = false, folderGood = false, elsewhere = false;
+// Ready for review, which the server keeps in progress: another repo's work, and a folder it can't use. The last two must
+// not count, whatever their stage says.
+const ready2 = (id, group, open) => ({ key: 'a', id, group, project: 'Configs', title: id + ' work', shown: { stage: 'ready-for-review' }, local: { slug: id, open } });
+const others = () => elsewhere ? [ready2('cfg', 'in-progress', true), ready2('lost', 'in-progress', false), ready2('parked', 'stopped', true), ready2('shipped', 'done', true)] : [];
 const ready = k => ({ key: k, id: 'door', group: 'ready', title: k + ' door', shown: { stage: 'ready-for-review' }, local: { slug: 'door' }, waiting: 'x', looksGood: false });
 const done = k => ({ key: k, id: 'old', group: 'done', title: k + ' old', main: { slug: 'old' }, review: { slug: 'old', status: 'merged', sha: null } });
 const published = k => ({ key: k, id: 'pub', group: 'ready', title: k + ' pub', shown: { stage: 'ready-for-review' }, review: { slug: 'pub', status: 'built', sha: 'abcdef1234' }, waiting: 'y', looksGood: true });
@@ -55,8 +63,10 @@ function answer(url, options) {
   }
   const key = url.includes('project=b') ? 'b' : 'a';
   if (url.endsWith('token')) return [200, { token: 't' }];
-  if (url.endsWith('builds')) return [200, { cloneReady, rows: [{ ...ready('a'), looksGood }, ready('b'), done('a'), done('b'), published('a')], projects: [...['z', 'a', 'b'].map(project), ...(gone ? [{ ...project('y'), hidden: true }] : [])], branches: [], unlisted: [] }];
+  if (url.endsWith('builds')) return [200, { cloneReady, rows: [{ ...ready('a'), looksGood }, ready('b'), done('a'), done('b'), published('a'), ...others()], projects: [...['z', 'a', 'b'].map(project), ...(gone ? [{ ...project('y'), hidden: true }] : [])], branches: [], unlisted: [] }];
   if (url.endsWith('roadmap')) return [200, { epics: [], other: [], projects: [] }];
+  if (url.includes('local/cfg')) return [200, { slug: 'cfg', pages: ['acceptance.html'], commits: [], files: [], alsoIn: [], folder: 'C:/cfg', notesFolder: null, uncommitted: 0, ahead: 1, open: true,
+    ready: { slug: 'cfg', here: null, why: "This is Configs's work.", noPage: null, uncommitted: null, acceptancePage: '/files/acceptance.html', hereResults: {}, gameRunning: false, lastLog: [] } }];
   if (url.includes('branches/pub')) return [200, { slug: 'pub', pulled: true, sha: 'abcdef1234', status: 'built', pulledSha: 'abcdef1234', playtested: true, approved: false,
     uncommitted: [], localCommits: [], commits: [], tests: [], results: {}, hereResults: {}, lastLog: [] }];
   if (url.includes('branches/old')) return [200, { slug: 'old', pulled: true, sha: null, status: 'gone', uncommitted: [], localCommits: [], commits: [] }];
@@ -179,5 +189,35 @@ function check(what, ok, got) {
   window.Projects.changed();  // what filter.js does on a change
   check('the Projects page follows the selector', cards().join() === 'pj-a' && pages.textContent.includes('filter hides'), cards());
   check('a fold opened on Projects stays open across a redraw', fold().attrs.open === '', fold().attrs);
+
+  // Ready for review where it can't be tried: it needs the user on every page, and nothing offers to test or play it.
+  off.clear();
+  window.Projects.visible(false);
+  const before = window.RemoteBuilds.needsCount('a');
+  elsewhere = true;
+  B.reload();
+  await settle();
+  check('both ready rows are counted, the stopped and done ones not', B.needsCount('a') === before + 2, [before, B.needsCount('a')]);
+  const group = name => find(root, n => n.attrs && n.attrs['aria-label'] === name) || { textContent: '' };
+  check('they are listed under Needs you', ['cfg work', 'lost work'].every(t => group('Needs you').textContent.includes(t)) && !group('In progress').textContent.includes('work'), group('In progress').textContent);
+  check('a stopped or done row is not', !group('Needs you').textContent.includes('parked work') && !group('Needs you').textContent.includes('shipped work'), group('Needs you').textContent);
+  const line = byId('rb-row-a/cfg').textContent;
+  check('the list says to read its acceptance page', line.includes('read its acceptance page and try it, then say what to change.') && !line.includes('test and play'), line);
+  B.open('a/cfg');
+  await settle();
+  const next = find(root, n => n.attrs && n.attrs['aria-label'] === 'Next step') || { textContent: '' };
+  check('its panel has a Next step box that does not promise Test and play', next.textContent.includes('Read its acceptance page and try it') && !next.textContent.includes('Test and play'), next.textContent);
+  check('with the documents under it', root.textContent.indexOf('Documents') > root.textContent.indexOf('Read its acceptance page'), root.textContent.slice(0, 300));
+  for (const file of ['home.js', 'board.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../../../docs/review', file), 'utf8'), context);
+  window.Home.visible(true);
+  window.Board.visible(true);
+  const card = id => find(homePage, n => n.id === 'hm-need-' + id) || { textContent: '' };
+  check('Home has its card, with Open', card('a/cfg').textContent.includes('read its acceptance page') && card('a/cfg').textContent.endsWith('Open'), card('a/cfg').textContent);
+  const board = find(boardPage, n => n.id === 'bd-a/cfg') || { textContent: '', className: '' };
+  check('Board marks its card and says the same', board.className.includes('bd-need') && board.textContent.includes('You: read its acceptance page and try it.'), [board.className, board.textContent]);
+  window.Projects.visible(true);
+  window.Projects.changed();
+  const now = find(pages, n => n.id === 'pj-a') || { textContent: '' };
+  check('the Projects card counts them', now.textContent.includes(`${before + 2} need you`), now.textContent);
   process.exit(failed ? 1 : 0);
 })();

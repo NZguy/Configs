@@ -4,7 +4,7 @@
 (function () {
   'use strict';
 
-  const { el, chip, projectChip, api, loadToken, reload, data, needsCount, whenFree } = window.RemoteBuilds;
+  const { el, chip, projectChip, api, loadToken, reload, data, needsCount, openOnly, whenFree } = window.RemoteBuilds;
   const root = document.getElementById('view-projects');
   const GUIDE = '/dashboard/docs/add-a-project.md';
   let showing = false;
@@ -85,7 +85,7 @@
     const mine = rows.filter(r => r.key === p.key);
     const needs = needsCount(p.key);
     const said = [needs ? `${needs} ${needs === 1 ? 'needs' : 'need'} you` : null, p.job ? 'a job is running' : null,
-      mine.some(r => r.group === 'in-progress') ? 'work in progress' : null].filter(Boolean);
+      mine.some(r => r.group === 'in-progress' && !openOnly(r)) ? 'work in progress' : null].filter(Boolean);
     return said.join(', ') || 'Nothing waiting';
   }
 

@@ -40,7 +40,8 @@
     if (c.column === 'done') return c.day && !isNaN(c.day) ? el('span', { class: 'muted', text: B.dayText(c.day) }) : null;
     if (s.blocked) return el('span', {}, el('strong', { class: 'rb-blocked', text: 'Blocked. ' }), s.blocked);
     if (c.row && B.needsYou(c.row)) {
-      return el('span', {}, el('strong', { text: 'You: ' }), c.row.looksGood ? 'ask its session to merge it.' : s.stage === 'awaiting-approval' ? 'approve the design.' : 'test and play it.');
+      return el('span', {}, el('strong', { text: 'You: ' }), c.row.looksGood ? 'ask its session to merge it.' : s.stage === 'awaiting-approval' ? 'approve the design.'
+        : B.openOnly(c.row) ? 'read its acceptance page and try it.' : 'test and play it.');
     }
     if (c.session) return el('span', { class: 'muted' }, el('span', { class: 'bd-dot', text: '● ' }), `“${c.session.name}” working`);
     if (c.column === 'off') return s.reason ? el('span', { class: 'muted', text: s.reason }) : null;

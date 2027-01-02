@@ -592,10 +592,14 @@
       el('span', { class: 'muted', title: u.branch || null, text: from }));
   }
 
+  // Ready for review where the dashboard can't test or play it: another repo's work, or no folder it can use. The server
+  // keeps such a row in progress.
+  function openOnly(row) { return row.group === 'in-progress' && !!row.shown && row.shown.stage === 'ready-for-review'; }
+
   // What waits for the user: work that is ready, and a blocked or unapproved feature.
   function needsYou(row) {
     const s = row.shown;
-    return row.group === 'ready' || (row.group === 'in-progress' && !!s && (!!s.blocked || s.stage === 'awaiting-approval'));
+    return row.group === 'ready' || openOnly(row) || (row.group === 'in-progress' && !!s && (!!s.blocked || s.stage === 'awaiting-approval'));
   }
 
   // The stage chips, with a block as one short chip: the question itself is written out beside them.
@@ -611,6 +615,7 @@
     if (needsYou(row)) {
       if (s.blocked) return line('Question:', s.blocked);
       if (row.looksGood) return line('You:', 'ask its session to merge it.');
+      if (openOnly(row)) return line('You:', 'read its acceptance page and try it, then say what to change.');
       return line('You:', s.stage === 'awaiting-approval' ? 'read the design, then approve it.' : 'test and play it, then say what to change.');
     }
     return row.group === 'in-progress' && s.next ? line('Next:', s.next) : null;
@@ -958,6 +963,7 @@
         el('p', { class: 'muted', text: (s.session ? `Answer in the session “${s.session}”.` : 'Answer in its session.') + ' The dashboard cannot answer it yet.' })];
     }
     if (s.stage === 'awaiting-approval') return [el('p', { text: 'Read the design, then approve it in its session or say what to change.' })];
+    if (openOnly(row)) return [el('p', { text: 'Read its acceptance page and try it, then say what to change or ask for the merge.' })];
     const m = detail && detail.manifest;
     const what = m && !m.acceptanceTests.length && !m.demoSlice && !detail.here ? 'Look it over' : 'Test and play it';
     return [el('p', { text: what + (detail && detail.pulled ? ', then send notes or merge it.' : ', then say what to change or ask for the merge.') })];
@@ -1074,7 +1080,8 @@
     if (w && w.commits.length && !published) git.push(el('h4', { text: 'Latest commits not on main' }), commitList(w.commits));
     // Why there are no buttons, unless that is already said.
     if (!published && !ready && !(w && w.taken) && !(remote && remote.why)) {
-      git.push(el('p', { class: 'muted', text: (merged ? 'The new work is view only. ' : 'View only. ') + 'Build, test and play unlock when this is ready for review.' + (merged ? ' The merged version can be cleaned up once this work is merged too.' : '') }));
+      const unlock = openOnly(row) ? 'The dashboard can\'t build, test or play it from here.' : 'Build, test and play unlock when this is ready for review.';
+      git.push(el('p', { class: 'muted', text: (merged ? 'The new work is view only. ' : 'View only. ') + unlock + (merged ? ' The merged version can be cleaned up once this work is merged too.' : '') }));
     }
     if (extra) git.push(el('h4', { text: 'The published version' }), ...extra.git);
 
@@ -1439,7 +1446,7 @@
 
   window.RemoteBuilds = {
     el, chip, projectChip, stageChips, api, loadToken, whenFree,  // for roadmap.js, sessions.js and projects.js
-    needsYou, agoText, keyOf, filesAt,
+    needsYou, openOnly, agoText, keyOf, filesAt,
     needs: needsList,  // every project's, whatever the selector shows
     needsCount,
     slugOf, gateBar, shortStage, statusLine: stageText, finishedDay, dayText, copyButton, paint, keptFold,
